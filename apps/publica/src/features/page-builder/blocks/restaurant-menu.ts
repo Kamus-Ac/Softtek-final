@@ -1,5 +1,5 @@
 import type { Component, Editor } from "grapesjs";
-import { getMenuWidgetDefaults, type MenuWidgetData, type MenuWidgetOptions } from "../types/menu-widget";
+import { editableMenuDefaults, type MenuWidgetData, type MenuWidgetOptions } from "../types/menu-widget";
 
 export const menuWidgetType = "restaurant-menu";
 
@@ -74,12 +74,10 @@ function renderMenu(root: HTMLElement, menu: MenuWidgetData | null, options: Men
 }
 
 export function registerMenuWidget(editor: Editor, menu: MenuWidgetData | null) {
-  const defaults = getMenuWidgetDefaults(menu?.name);
-
   editor.Components.addType(menuWidgetType, {
     model: {
       defaults: {
-        ...defaults,
+        ...editableMenuDefaults,
         tagName: "section",
         name: "Menú dinámico",
         classes: ["builder-menu"],

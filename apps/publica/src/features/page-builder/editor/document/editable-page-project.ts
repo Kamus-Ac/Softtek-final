@@ -11,27 +11,30 @@ export interface EditablePageProjectV1 extends PageDocumentIdentity {
   project: ProjectData;
 }
 
-export function createProjectDiagnostic(editor: Editor, identity: PageDocumentIdentity, menuDefaults: MenuWidgetOptions) {
-  // Created on the first editor load, before the user can change the preset rules.
-  const presetRules: unknown[] = editor.getProjectData().styles;
-  let captured: EditablePageProjectV1 | undefined;
+export function readEditableProject(editor: Editor, identity: PageDocumentIdentity): EditablePageProjectV1 {
+  requirePageValue(!editor.getEditing(), "project", "Termina la edición de texto y vuelve a intentarlo.");
+  return { formatVersion: 1, editor: "grapesjs", editorVersion: "0.23.9", ...identity, project: editor.getProjectData() };
+}
 
-  function readCurrentProject() {
-    requirePageValue(!editor.getEditing(), "project", "Termina la edición de texto antes de usar el diagnóstico.");
-    return editor.getProjectData();
-  }
+export function createProjectDiagnostic(
+  editor: Editor,
+  identity: PageDocumentIdentity,
+  menuDefaults: MenuWidgetOptions,
+  presetRules: readonly unknown[] = editor.getProjectData().styles,
+) {
+  let captured: EditablePageProjectV1 | undefined;
 
   return {
     capture() {
       captured = undefined;
-      const project = readCurrentProject();
-      const normalized = convertEditableProject(project, identity, presetRules, menuDefaults);
-      captured = { formatVersion: 1, editor: "grapesjs", editorVersion: "0.23.9", ...identity, project };
+      const editable = readEditableProject(editor, identity);
+      const normalized = convertEditableProject(editable.project, identity, presetRules, menuDefaults);
+      captured = editable;
       return { editable: captured, normalized };
     },
     reload() {
       requirePageValue(captured, "project", "Valida el proyecto antes de recargar.");
-      requirePageValue(JSON.stringify(readCurrentProject()) === JSON.stringify(captured.project),
+      requirePageValue(JSON.stringify(readEditableProject(editor, identity).project) === JSON.stringify(captured.project),
         "project", "El lienzo cambió. Vuelve a validar el diseño actual.");
       convertEditableProject(captured.project, identity, presetRules, menuDefaults);
       editor.loadProjectData(structuredClone(captured.project));

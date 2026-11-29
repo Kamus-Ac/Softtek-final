@@ -14,6 +14,7 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 1.6.2 | Biblioteca de 13 bloques, composiciones responsivas y widget experimental de menú. |
 | 1.6.3.A | Proyecto editable y documento V1 normalizado con diagnóstico y recarga en memoria. |
 | 1.6.3.B | Widgets experimentales para horarios, ubicación, contacto, disponibilidad y reservaciones. |
+| 1.6.4 | Guardado manual y recuperación local de borradores versionados para Casa Oliva. |
 
 ## Instalación y ejecución
 
@@ -57,6 +58,7 @@ Desde `apps/publica`, con Node.js 24:
 npm run lint
 npm run typecheck
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-draft.test.mjs
 npm run build
 ```
 
@@ -66,7 +68,9 @@ Las pruebas usan el ejecutor nativo de Node.js y comprueban integridad de datos,
 
 Abre [/editor/demo-restaurant](http://localhost:3000/editor/demo-restaurant) con el servidor de desarrollo activo. **Bloques** reúne 18 elementos. En **Restaurante** encontrarás la portada, el menú dinámico, los horarios comerciales, la ubicación, el contacto, la disponibilidad y las reservaciones. **Ajustes** edita las opciones de presentación y **Estilos** controla el aspecto por dispositivo. Los datos de Casa Oliva provienen de los servicios de demostración.
 
-En **Diagnóstico del documento**, **Validar documento** muestra el JSON V1 derivado y **Recargar en memoria** reconstruye los widgets a partir del contexto público. V1 admite los cinco tipos nuevos y conserva el formato de los bloques anteriores. La disponibilidad muestra dos consultas fijas y el botón de reservaciones está deshabilitado en el lienzo. Quedan pendientes el flujo real de reserva, el renderizado público, la persistencia, la publicación y la autorización en servidor. Consulta la [documentación de page-builder](src/features/page-builder/README.md).
+Pulsa **Guardar borrador** cuando termines de editar. El workspace muestra la revisión y la fecha del último guardado. Al volver a abrir el editor con el mismo perfil y origen, se verifica y restaura el último borrador. Si aparece un error de recuperación, **Abrir diseño inicial** permite seguir editando. El borrador previo se conserva hasta que confirmes su eliminación.
+
+En **Diagnóstico del documento**, **Validar documento** muestra el JSON V1 derivado y **Recargar en memoria** reconstruye los widgets a partir del contexto público. La disponibilidad muestra dos consultas fijas y el botón de reservaciones está deshabilitado en el lienzo. La vista previa conserva su presentación provisional. El renderizador independiente corresponde a la Fase 1.6.5. Consulta el [modelo de borrador y los pasos de prueba](src/features/page-builder/README.md#borrador-local).
 
 ## Arquitectura modular
 
@@ -145,7 +149,7 @@ src/
 - Importa los archivos concretos y usa `@/*` para resolver desde `src/*` cuando facilite la lectura. Evita las dependencias circulares y los `index.ts` globales que reexportan módulos completos.
 - Mantén el renderizador público libre de dependencias del editor. Las fichas públicas podrán componer el renderizador desde `app/`. Consulta los [límites de page-builder](src/features/page-builder/README.md).
 
-Los directorios reservados contienen `.gitkeep` para que Git los incluya antes de incorporar su primera implementación. Las pantallas actuales son demostrativas. La consulta de disponibilidad real, las reservas, la autenticación y la persistencia siguen pendientes.
+Los directorios reservados contienen `.gitkeep` para que Git los incluya antes de incorporar su primera implementación. Las pantallas actuales son demostrativas. La consulta de disponibilidad real, las reservas, la autenticación y la persistencia en servidor siguen pendientes.
 
 ## Modelos de dominio
 

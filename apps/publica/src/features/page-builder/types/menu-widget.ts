@@ -19,6 +19,9 @@ export function getMenuWidgetDefaults(menuName?: string): MenuWidgetOptions {
   };
 }
 
+// An empty editorial title lets the view use the current menu name.
+export const editableMenuDefaults = getMenuWidgetDefaults("");
+
 type PublicMenuItem = Readonly<Pick<MenuItem, "name" | "description" | "isAvailable"> & {
   priceLabel: string;
   image?: Readonly<RestaurantImage>;

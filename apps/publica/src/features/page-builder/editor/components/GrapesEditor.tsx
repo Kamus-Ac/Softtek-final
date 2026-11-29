@@ -1,65 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Editor } from "grapesjs";
+import { useState } from "react";
 import "grapesjs/dist/css/grapes.min.css";
-import { getMenuWidgetDefaults } from "../../types/menu-widget";
+import { useGrapesWorkspace } from "../../hooks/use-grapes-workspace";
 import type { PageDocumentV1 } from "../../types/page-document";
 import type { EditorRestaurantContext } from "../../types/restaurant-widgets";
-import { createGrapesEditorConfig } from "../config/grapes-editor-config";
-import { createPageId } from "../document/block-identity";
-import { createProjectDiagnostic } from "../document/editable-page-project";
 import styles from "./GrapesEditor.module.css";
 
+const saveDate = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "medium" });
+const buttonStyle = "rounded border px-3 py-1 disabled:opacity-50";
+
 export function GrapesEditor({ context }: { context: EditorRestaurantContext | null }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const diagnosticRef = useRef<ReturnType<typeof createProjectDiagnostic> | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const { containerRef, actions, view } = useGrapesWorkspace(context);
+  const { phase, dirty, saved, error, blocked, canRemove, pending } = view;
   const [document, setDocument] = useState<PageDocumentV1>();
   const [diagnosticMessage, setDiagnosticMessage] = useState("");
   const [diagnosticFailed, setDiagnosticFailed] = useState(false);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    let cancelled = false;
-    let editor: Editor | undefined;
-
-    async function initializeEditor(container: HTMLDivElement) {
-      try {
-        const { default: grapesjs } = await import("grapesjs");
-        if (cancelled) return;
-
-        editor = grapesjs.init(createGrapesEditorConfig(container, context));
-        editor.once("load", () => {
-          if (cancelled || !editor) return;
-          if (context) {
-            diagnosticRef.current = createProjectDiagnostic(
-              editor, { documentId: createPageId("page"), restaurantId: context.restaurantId },
-              getMenuWidgetDefaults(context.menu?.name),
-            );
-          }
-          setStatus("ready");
-        });
-      } catch (error) {
-        if (cancelled) return;
-        console.error("Error al iniciar GrapesJS", error);
-        setStatus("error");
-      }
-    }
-
-    void initializeEditor(container);
-
-    return () => {
-      cancelled = true;
-      diagnosticRef.current = null;
-      editor?.destroy();
-    };
-  }, [context]);
-
   function runDiagnostic(action: "capture" | "reload") {
-    const diagnostic = diagnosticRef.current;
+    const diagnostic = actions.current?.diagnostic;
     if (!diagnostic) return;
     try {
       if (action === "capture") {
@@ -79,16 +38,46 @@ export function GrapesEditor({ context }: { context: EditorRestaurantContext | n
 
   return (
     <div className="overflow-x-auto">
-      {status === "loading" && <p role="status">Cargando el editor…</p>}
-      {status === "error" && <p role="alert">No se pudo cargar el editor.</p>}
-      <div className={styles.workspace}>
+      {phase === "loading-editor" && <p role="status">Cargando el editor…</p>}
+      {phase === "loading-draft" && <p role="status">Cargando borrador…</p>}
+      {error && (
+        <p role="alert" className="break-words">
+          {phase === "recovery-error" ? "Error de recuperación. " : phase === "ready" && !blocked ? "Error de guardado. " : ""}
+          {error}
+        </p>
+      )}
+      {phase === "recovery-error" && (
+        <button type="button" className={buttonStyle} onClick={() => actions.current?.openDemo()}>
+          Abrir diseño inicial
+        </button>
+      )}
+      {phase === "ready" && (context ? (
+        <section aria-label="Borrador local" className="mb-3 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={buttonStyle} disabled={blocked || pending !== null}
+              onClick={() => void actions.current?.save()}>Guardar borrador</button>
+            {canRemove && (
+              <button type="button" className={buttonStyle} disabled={pending !== null}
+                onClick={() => void actions.current?.remove()}>Eliminar borrador anterior…</button>
+            )}
+            <p role="status">
+              {pending === "saving" ? "Guardando…" : pending === "removing" ? "Eliminando borrador…"
+                : dirty ? "Cambios sin guardar." : blocked ? "Guardado no disponible."
+                  : error ? "" : saved ? "Borrador guardado." : "Sin borrador guardado."}
+            </p>
+          </div>
+          {saved && <p>Último guardado <time dateTime={saved.updatedAt}>{saveDate.format(new Date(saved.updatedAt))}</time> · Revisión {saved.revision}</p>}
+        </section>
+      ) : <p className="mb-3">El guardado está disponible en el editor de demostración de Casa Oliva.</p>)}
+      <div className={styles.workspace} inert={phase !== "ready"}
+        style={{ visibility: phase === "ready" ? "visible" : "hidden" }}>
         <div ref={containerRef} />
       </div>
-      {status === "ready" && context && (
+      {phase === "ready" && context && (
         <section aria-label="Diagnóstico del documento" className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="rounded border px-3 py-1" onClick={() => runDiagnostic("capture")}>Validar documento</button>
-            <button type="button" className="rounded border px-3 py-1 disabled:opacity-50"
+            <button type="button" className={buttonStyle} onClick={() => runDiagnostic("capture")}>Validar documento</button>
+            <button type="button" className={buttonStyle}
               disabled={!document} onClick={() => runDiagnostic("reload")}>Recargar en memoria</button>
           </div>
           {diagnosticMessage && <p role={diagnosticFailed ? "alert" : "status"}>{diagnosticMessage}</p>}
