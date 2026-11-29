@@ -14,7 +14,7 @@ registerHooks({
   },
 });
 
-const { convertEditableProject } = await import("../src/features/page-builder/editor/document/project-conversion.ts");
+const { convertEditableProject } = await import("../src/features/page-builder/schemas/project-conversion.ts");
 const { createProjectDiagnostic } = await import("../src/features/page-builder/editor/document/editable-page-project.ts");
 const { validatePageDocument } = await import("../src/features/page-builder/schemas/page-document.ts");
 const { pageLimits } = await import("../src/features/page-builder/schemas/page-values.ts");

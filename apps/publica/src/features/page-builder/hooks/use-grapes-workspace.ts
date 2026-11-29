@@ -3,11 +3,12 @@ import type { Editor } from "grapesjs";
 import { createGrapesEditorConfig } from "../editor/config/grapes-editor-config";
 import { createPageId } from "../editor/document/block-identity";
 import { createProjectDiagnostic, readEditableProject } from "../editor/document/editable-page-project";
-import { createDraftContentValidator } from "../schemas/page-draft";
+import { validateDemoDraftContent } from "../schemas/page-draft";
 import { createLocalPageDraftRepository } from "../services/local-page-draft-repository";
 import { editableMenuDefaults } from "../types/menu-widget";
+import { demoPresetRules } from "../theme/demo-preset-rules";
 import type { PageDraftV1 } from "../types/page-draft";
-import type { EditorRestaurantContext } from "../types/restaurant-widgets";
+import type { RestaurantPageContext } from "../types/restaurant-widgets";
 
 interface WorkspaceView {
   phase: "loading-editor" | "loading-draft" | "recovery-error" | "ready" | "editor-error";
@@ -34,9 +35,10 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-export function useGrapesWorkspace(context: EditorRestaurantContext | null) {
+export function useGrapesWorkspace(context: RestaurantPageContext | null) {
   const containerRef = useRef<HTMLDivElement>(null);
   const actions = useRef<WorkspaceActions | null>(null);
+  const hasChangesForPreview = useRef<(() => boolean) | null>(null);
   const [view, setView] = useState(initialView);
 
   useEffect(() => {
@@ -54,18 +56,7 @@ export function useGrapesWorkspace(context: EditorRestaurantContext | null) {
     }
 
     async function recover(instance: Editor) {
-      if (!context) {
-        publish({ phase: "ready" });
-        return;
-      }
-      publish({ phase: "loading-draft" });
-      const { restaurantId } = context;
-      const identity = { restaurantId, documentId: createPageId("page") };
       const demo = instance.getProjectData();
-      const presetRules = structuredClone(demo.styles);
-      const repository = createLocalPageDraftRepository(createDraftContentValidator(presetRules, editableMenuDefaults));
-      let token: string | null = null;
-      let restoreAttempted = false;
       let baseline = "";
       let textInput = false;
       let refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -96,6 +87,40 @@ export function useGrapesWorkspace(context: EditorRestaurantContext | null) {
         refreshTimer = setTimeout(refreshDirty, 0);
       }
 
+      function ready() {
+        baseline = JSON.stringify(instance.getProjectData());
+        hasChangesForPreview.current = () => textInput || Boolean(instance.getEditing())
+          || JSON.stringify(instance.getProjectData()) !== baseline;
+        instance.on("update", refreshDirty);
+        instance.on("component:input", markTextInput);
+        instance.on("rte:disable", refreshAfterText);
+        stopTracking = () => {
+          clearTimeout(refreshTimer);
+          instance.off("update", refreshDirty);
+          instance.off("component:input", markTextInput);
+          instance.off("rte:disable", refreshAfterText);
+          window.removeEventListener("beforeunload", warnBeforeUnload);
+        };
+        publish({ phase: "ready" });
+      }
+
+      if (!context) {
+        ready();
+        return;
+      }
+
+      publish({ phase: "loading-draft" });
+      const { restaurantId } = context;
+      const identity = { restaurantId, documentId: createPageId("page") };
+      const repository = createLocalPageDraftRepository(validateDemoDraftContent);
+      let token: string | null = null;
+      let restoreAttempted = false;
+
+      function readyWithDiagnostics() {
+        session.diagnostic = createProjectDiagnostic(instance, identity, editableMenuDefaults, demoPresetRules);
+        ready();
+      }
+
       const session: WorkspaceActions = {
         diagnostic: null,
         async save() {
@@ -121,7 +146,7 @@ export function useGrapesWorkspace(context: EditorRestaurantContext | null) {
           if (current.phase !== "recovery-error") return;
           try {
             if (restoreAttempted) loadProject(demo);
-            ready();
+            readyWithDiagnostics();
           } catch {
             publish({ phase: "editor-error", error: "No se pudo abrir el diseño inicial. Recarga la página." });
           }
@@ -149,22 +174,6 @@ export function useGrapesWorkspace(context: EditorRestaurantContext | null) {
         instance.clearDirtyCount();
       }
 
-      function ready() {
-        baseline = JSON.stringify(instance.getProjectData());
-        session.diagnostic = createProjectDiagnostic(instance, identity, editableMenuDefaults, presetRules);
-        instance.on("update", refreshDirty);
-        instance.on("component:input", markTextInput);
-        instance.on("rte:disable", refreshAfterText);
-        stopTracking = () => {
-          clearTimeout(refreshTimer);
-          instance.off("update", refreshDirty);
-          instance.off("component:input", markTextInput);
-          instance.off("rte:disable", refreshAfterText);
-          window.removeEventListener("beforeunload", warnBeforeUnload);
-        };
-        publish({ phase: "ready" });
-      }
-
       try {
         const result = await repository.get(restaurantId);
         if (!active) return;
@@ -177,7 +186,7 @@ export function useGrapesWorkspace(context: EditorRestaurantContext | null) {
           const { revision, updatedAt } = result.draft;
           publish({ saved: { revision, updatedAt } });
         }
-        ready();
+        readyWithDiagnostics();
       } catch (error) {
         publish({
           phase: "recovery-error", blocked: true, canRemove: token !== null,
@@ -207,10 +216,11 @@ export function useGrapesWorkspace(context: EditorRestaurantContext | null) {
     return () => {
       active = false;
       actions.current = null;
+      hasChangesForPreview.current = null;
       stopTracking?.();
       editor?.destroy();
     };
   }, [context]);
 
-  return { containerRef, actions, view };
+  return { containerRef, actions, view, hasChangesForPreview };
 }

@@ -1,6 +1,6 @@
 # Páginas personalizadas de restaurantes
 
-La Fase 1.6.4 incorpora el guardado manual y la recuperación de borradores para el editor experimental. El motor usa **GrapesJS Core 0.23.9**, de licencia **BSD-3-Clause**. [Código y licencia de GrapesJS](https://github.com/GrapesJS/grapesjs/blob/v0.23.9/packages/core/LICENSE)
+La Fase 1.6.6 cierra la prueba de concepto y adopta **GrapesJS Core 0.23.9** como motor de edición para desarrollo. La vista previa del borrador usa el renderizador React independiente. [ADR 001](../../../docs/adr/001-adopcion-grapesjs.md) · [Aviso BSD-3-Clause](../../../docs/licenses/grapesjs-core-0.23.9.txt)
 
 ## Prueba de concepto del editor
 
@@ -15,13 +15,13 @@ Desde `apps/publica`, ejecuta `npm ci` y `npm run dev`. Abre [/editor/demo-resta
 
 Arrastra un contenedor a una sección, un grupo de columnas al contenedor y texto o imágenes a las columnas. Puedes mover el contenido entre columnas y duplicar o eliminar el grupo completo. Las columnas individuales se conservan para mantener la estructura del bloque. El botón de ejemplo es decorativo y las imágenes locales ofrecen texto alternativo en **Ajustes**.
 
-El lienzo usa CSS Grid. Los grupos de tres columnas y la galería pasan a dos a 768 px. Todos esos grupos se apilan a 480 px. El menú en cuadrícula también se apila a ese ancho. El selector muestra escritorio, tablet de 768 px y móvil de 375 px. Los cambios de estilo en tablet y móvil generan reglas `max-width` que se aplican en cascada. Un ajuste móvil conserva su ámbito de 375 px.
+El lienzo usa CSS Grid. Los grupos de tres columnas y la galería pasan a dos a 768 px. Todos esos grupos se apilan a 480 px. El menú en cuadrícula también se apila a ese ancho. El selector muestra escritorio, tablet de 768 px y móvil de 375 px. Los cambios de estilo en tablet y móvil generan reglas `max-width` que se aplican en cascada. Un ajuste móvil conserva su ámbito de 375 px. Las galerías admiten imágenes y el panel de estilos aplica los cambios a la instancia seleccionada.
 
 **Estilos** ofrece familia, tamaño, peso, color, alineación e interlineado de texto. También ofrece ancho, alto, ancho máximo, márgenes, padding, modo de distribución, separación y alineación de elementos, fondo, bordes, radio, sombras y opacidad. Los controles dependen del elemento elegido. Por ejemplo, el espaciador expone la altura y el widget de menú expone estilos de presentación de la sección.
 
 ### Contexto público y widgets
 
-El workspace llama a `getEditorRestaurant` en el servidor. La asociación de demostración `demo-restaurant` → `rest-casa-oliva` solicita la ficha canónica `casa-oliva` a `RestaurantService`. La proyección compartida contiene identidad, nombre, horarios semanales, ubicación sin coordenadas, contacto público, menú y ejemplos de disponibilidad. El menú se reutiliza de la ficha y `getMenu` queda como alternativa cuando la ficha carece de ese campo. Otros identificadores conservan el editor y muestran estados sin datos. La asociación identifica una muestra pública. Las rutas administrativas requieren autorización real en servidor.
+El workspace y la vista previa llaman a `getRestaurantPageContext` en el servidor. La asociación de demostración `demo-restaurant` → `rest-casa-oliva` solicita la ficha canónica `casa-oliva` a `RestaurantService`. La proyección compartida contiene identidad, nombre, horarios semanales, ubicación sin coordenadas, contacto público, menú y ejemplos de disponibilidad. El menú se reutiliza de la ficha y `getMenu` queda como alternativa cuando la ficha carece de ese campo. Otros identificadores conservan el editor y muestran un estado sin asociación en la vista previa. Las rutas administrativas requieren autorización real en servidor.
 
 | Tipo | Opciones en Ajustes | Información operativa en el lienzo |
 | --- | --- | --- |
@@ -38,9 +38,9 @@ Los nuevos widgets ofrecen tamaño e interlineado del texto, color, fondo, márg
 
 - `editor/components/GrapesEditor.tsx` importa el CSS oficial en el workspace. `hooks/use-grapes-workspace.ts` carga el motor con `import()`, inicializa una instancia y recupera el borrador antes de habilitar el lienzo. El desmontaje cancela la inicialización pendiente, retira los listeners y llama a `destroy()` si ya existe una instancia. `editor/components/GrapesEditor.module.css` limita los ajustes de tamaño al workspace.
 - `editor/config/grapes-editor-config.ts` configura el motor y las restricciones del lienzo. `editor-style-sectors.ts` define los sectores del Style Manager y `grapes-editor-demo.ts` contiene el documento inicial. `grapesjs-locale.d.ts` declara el submódulo oficial de traducción al español.
-- `registry/register-editor-blocks.ts` registra los tipos personalizados y los bloques. `types/restaurant-widgets.ts` define el catálogo de opciones que usan Ajustes y el validador. `theme/restaurant-widget-canvas-styles.ts` aplica estilos a las vistas del editor fuera del CSS serializado, de modo que las capturas de la fase 1.6.3.A conservan su tema base.
+- `registry/register-editor-blocks.ts` registra los tipos personalizados y los bloques. `types/restaurant-widgets.ts` define el catálogo de opciones que usan Ajustes y el validador. `theme/restaurant-widget-canvas-styles.ts` aporta estilos compartidos de widgets fuera del CSS serializado, de modo que las capturas de la fase 1.6.3.A conservan su tema base.
 - GrapesJS 0.23.9 puede programar un reinicio del contenedor temporal de arrastre después de destruir el editor. La configuración cancela ese callback antes de que se retire el lienzo. Al actualizar GrapesJS, vuelve a probar la navegación inmediatamente después de arrastrar un bloque y revisa si se puede retirar la solución.
-- `EditorWorkspaceScreen.tsx` carga el contexto compartido en el servidor. La vista previa vive en un segmento hermano y muestra contenido provisional independiente del lienzo. Las fichas públicas conservan su renderizado en servidor.
+- `EditorWorkspaceScreen.tsx` y el segmento hermano de vista previa resuelven el contexto compartido en el servidor. Las fichas públicas conservan su renderizado en servidor.
 
 ## Proyecto editable y documento V1
 
@@ -205,43 +205,83 @@ El workspace muestra carga, estado sin borrador, cambios pendientes, guardado en
 
 El adaptador compara la entrada exacta que leyó la pestaña antes de escribir o borrar. Si detecta una revisión ajena, pide recargar para recuperar la más reciente. Guarda aparte cualquier texto que quieras conservar antes de recargar. `localStorage` carece de transacciones entre pestañas y dos escrituras simultáneas todavía pueden competir. Los datos pertenecen al perfil y origen actuales, incluido el puerto. Borrar datos del sitio o cerrar un perfil privado puede eliminarlos. El almacenamiento local ofrece persistencia experimental y requiere validación y autorización en servidor antes de publicar.
 
+## Vista previa local
+
+`/editor/[restaurantId]/preview` resuelve el restaurante en el servidor. El componente cliente de `preview/` lee una sola vez al abrir mediante `PageDraftRepository` y muestra la revisión y fecha guardadas. El repositorio valida el sobre y ambas representaciones con la conversión pura en `schemas/`. Las reglas canónicas de GrapesJS 0.23.9 en `theme/demo-preset-rules.ts` permiten verificar los borradores V1 existentes y proporcionan el tema base de ambos renderizados.
+
+`PageRenderer` comprueba el documento V1 y el propietario esperado, y verifica que el contexto operativo corresponda al mismo restaurante. `BlockRenderer` recorre el árbol, usa el ID estable de cada bloque como clave y produce elementos React. Representa los 18 tipos internos. Conserva niveles de encabezado, variantes de sección y contenedor, grupos de dos y tres columnas, galerías, portada, separador, espaciador, imagen con texto alternativo y botón genérico inerte. El texto se compone con nodos de texto, marcas anidadas de énfasis y saltos. Los componentes pueden renderizarse en servidor cuando el documento y el contexto ya están disponibles.
+
+`RestaurantWidget` aplica las opciones editoriales al menú, los horarios, la ubicación, el contacto, la disponibilidad y las reservaciones. Reutiliza formateadores y proyecciones operativas del lienzo. Las imágenes del menú se limitan a rutas locales autorizadas. La disponibilidad identifica los resultados de demostración. El enlace de reservas usa `routes.reserve` con el slug del contexto comprobado por el servidor.
+
+Cada documento tiene un contenedor de consultas CSS y un selector por instancia de React. Sus reglas apuntan al contenido raíz o a un ID de bloque previamente validado. La gramática V1 controla las declaraciones y la cascada aplica base, tableta hasta 768 px y móvil hasta 375 px en ese orden. El tema reduce a dos las rejillas de tres columnas entre 481 y 768 px y apila las rejillas a 480 px. Incluso con una ventana amplia, el selector de ancho cambia el contenedor que evalúa esas reglas. Los valores `vw` se ajustan al ancho del documento mediante `cqw`.
+
+El contenedor recorta el desbordamiento, aísla la pintura y crea un contexto de apilamiento, por lo que los márgenes negativos, sombras o dimensiones grandes se quedan dentro del documento. La barra de vista previa queda fuera de los selectores y de ese recorte. Las referencias de recursos y el texto pasan por la validación V1. Las diferencias visuales deliberadas son los controles de edición exclusivos del lienzo, el botón genérico deshabilitado, el enlace funcional de reserva en la vista previa y el recorte de contenido que rebasa sus límites. Las medidas `vh` siguen el viewport del navegador en la vista previa y pueden diferir de la altura del iframe del editor.
+
+La ruta distingue carga, ausencia de borrador, falta de restaurante asociado, incompatibilidad, almacenamiento bloqueado y fallo de lectura. Los errores de validación conservan el registro local. El enlace **Volver al editor** está disponible en todos los estados. Al abrir desde el workspace con cambios pendientes, **Guardar borrador** permite incorporarlos primero. Si se continúa tras la confirmación, la vista previa abre la revisión ya guardada. La confirmación se aplica al enlace del workspace y `beforeunload` cubre las salidas del documento que admita el navegador.
+
 ### Pruebas
 
 ```sh
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-draft.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs tests/page-draft.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-renderer.test.mjs
 ```
 
 Las 6 pruebas de servicios y las 15 pruebas de documentos cubren documentos y proyectos válidos, límites, claves peligrosas, propietario, estructura, estilos y recarga. Las pruebas de widgets incluyen disposiciones, campos prohibidos, estados sin datos, intervalos separados y cierres al día siguiente. Los controles nativos existentes de GrapesJS pueden producir clases, estados, reglas compartidas o valores fuera de V1. El diagnóstico señala la ruta incompatible.
 
 Las pruebas de borrador usan un almacenamiento simulado para comprobar recuperación, revisiones, aislamiento, rechazo de registros inválidos, fallos de almacenamiento y conservación de la revisión válida.
 
+Las pruebas del renderizador usan React DOM Server para cubrir el catálogo completo, el texto enriquecido, las opciones operativas, la identidad, el destino de reserva, el CSS acotado y el rechazo de datos inválidos. El ejecutor falla si el renderizador o sus dependencias intentan cargar GrapesJS.
+
+En Chrome con Playwright, el flujo de edición, guardado, vista previa y regreso pasó en desarrollo y producción local. La comparación verificó color, fuente, espaciado, dimensiones y rejillas a 1184, 769, 768, 600, 481, 480, 376 y 375 px. También se comprobaron la segunda revisión, la confirmación con cambios pendientes, la reserva canónica, los estados de error, el recorte de CSS y la ausencia del motor y su CSS en una carga directa de la vista previa.
+
 1. Abre `/editor/demo-restaurant` en un perfil de prueba. Inserta un contenedor, añade columnas y agrega texto dentro de una columna. Inserta los widgets y cambia alguna opción en **Ajustes**.
 2. Edita un título, cambia su color en escritorio y en móvil y guarda. Comprueba la fecha y la revisión 1. Usa **Deshacer** y **Rehacer** para comprobar el historial.
 3. Recarga y vuelve a abrir el editor con el mismo perfil. Revisa el anidamiento, los estilos, los ajustes de los widgets y los datos del contexto. En almacenamiento del sitio compara `documentId` y los `pageBlockId` entre revisiones.
 4. Abre otra pestaña con el mismo borrador. Guarda una revisión nueva en la primera pestaña. Intenta guardar desde la segunda y comprueba el conflicto y la revisión almacenada. En `/editor/rest-kumo` verifica que el guardado esté deshabilitado.
 5. En un perfil de prueba, modifica la entrada local para que contenga JSON inválido y recarga. Comprueba que se conserva la entrada. Abre el diseño inicial y cancela la confirmación de eliminación. Confirma la eliminación únicamente para limpiar ese borrador de prueba.
+6. Guarda una composición con portada, texto enriquecido, grupos de dos y tres columnas, galería y widgets. Abre **Abrir vista previa** y compara con el lienzo al mismo ancho. Prueba **Tableta**, **Móvil** y una ventana de ancho intermedio. Cambia un bloque al volver al editor y comprueba la confirmación al salir y la revisión mostrada después de guardar.
+7. Abre la ruta de vista previa en un perfil sin borrador y en `/editor/rest-kumo/preview`. En una revisión válida, verifica que **Reservar mesa** abra la ruta demostrativa de Casa Oliva.
+
+## Auditoría y compatibilidad
+
+Los tres [fixtures de compatibilidad](../../../tests/fixtures/page-builder/) capturan el editor real con Core 0.23.9. Cada caso conserva su editable, salida V1, IDs, y metadatos de almacenamiento. La regresión verifica conversión equivalente, recuperación por repositorio, renderizado de los mismos IDs y límites de dependencias. Se preservan las pruebas de documentos históricos. Consulta el [ADR 001](../../../docs/adr/001-adopcion-grapesjs.md) para las responsabilidades de cada versión, la estrategia de migración, las deudas, las mediciones y los pendientes de backend.
+
+Desde `apps/publica`:
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs tests/page-draft.test.mjs tests/page-renderer.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-builder-compatibility.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/benchmark-page-builder.mjs
+```
+
+La regresión de navegador usa Playwright disponible en el entorno y Chrome instalado. En PowerShell, asigna a `PLAYWRIGHT_MODULE` la ruta al paquete existente si Node no puede resolverlo desde la aplicación. Con el proceso correspondiente activo, usa el puerto de desarrollo o producción. El script crea perfiles aislados y registra tres muestras de carga por ruta.
+
+```powershell
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/page-builder-audit.mjs http://localhost:3000
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/page-builder-audit.mjs http://localhost:3100
+```
 
 ### Siguiente fase
 
-La Fase 1.6.5 podrá usar el documento normalizado validado para componer la vista previa con un renderizador independiente de GrapesJS y resolver los widgets desde servicios operativos. La futura integración con FastAPI y PostgreSQL podrá sustituir el adaptador local tras acordar el contrato, la autorización, la validación, las revisiones y las migraciones.
+Antes de la adopción definitiva de GrapesJS, conviene conservar borradores representativos como fixtures de compatibilidad y comparar la salida al actualizar el motor o ampliar el catálogo V1. La futura integración con FastAPI y PostgreSQL podrá sustituir el adaptador local tras acordar la autorización en servidor, el contrato de almacenamiento, las revisiones y las migraciones.
 
 ### Alcance y pendientes
 
 - El gestor de almacenamiento automático de GrapesJS, la telemetría, los iconos desde CDN, la carga de imágenes y la entrada de URL de recursos están desactivados. El selector de imágenes ofrece el recurso local de la demostración.
 - Los bloques tienen contenido definido en el código. El lienzo acepta pegado como texto plano y restringe la ejecución de scripts y la carga de recursos externos mediante CSP. Se deshabilitan las entradas de HTML externo y no se publica el resultado del editor.
 - El workspace y su vista previa requieren autenticación y autorización en servidor, incluida la comprobación de permisos sobre el restaurante. La prueba es para uso local.
-- Casa Oliva ofrece seis productos sin imágenes de platillos. El control de visibilidad se aplica cuando el servicio proporciona una imagen local admitida. Quedan pendientes la persistencia autorizada y el renderizador público independiente.
+- Casa Oliva ofrece seis productos sin imágenes de platillos. El control de visibilidad se aplica cuando el servicio proporciona una imagen local admitida. Queda pendiente conectar el renderizador al contenido publicado de las fichas públicas.
 
 ## Directorios
 
 | Directorio | Responsabilidad |
 | --- | --- |
 | `blocks/` | Definiciones de biblioteca, columnas anidables y vista del menú dinámico. |
-| `editor/` | Interfaz, configuración y adaptador experimental del proyecto editable. |
-| `renderer/` | Presentación del contenido personalizado en la ficha pública y en la vista previa. Actualmente contiene solo la presentación temporal de la vista previa. |
+| `editor/` | Interfaz, configuración y captura del proyecto editable. |
+| `preview/` | Lectura local de borradores y controles y estados de la vista previa. |
+| `renderer/` | Composición, bloques, widgets y estilos React reutilizables en servidor. |
 | `registry/` | Registro de tipos y bloques en GrapesJS para cada instancia. |
-| `schemas/` | Validación de documentos, valores JSON y declaraciones de estilos de V1. |
+| `schemas/` | Conversión y validación de documentos, valores JSON y declaraciones de estilos de V1. |
 | `theme/` | Configuración visual de colores, tipografía y estilos. |
 | `hooks/` | Estado e interacción específicos del editor. |
 | `services/` | Contexto operativo del editor, interfaz de borradores y adaptador local. |
@@ -254,4 +294,4 @@ La Fase 1.6.5 podrá usar el documento normalizado validado para componer la vis
 - El contenido personalizado se representará mediante documentos serializables y versionados. Se distinguirán los borradores del contenido publicado. El renderizado público usará contenido publicado y la vista previa de borradores requerirá autorización.
 - Los bloques de menú, horarios, ubicación, disponibilidad y reservas consumirán datos autorizados del restaurante. Los precios, la disponibilidad de productos y los horarios reservables son datos operativos. Los ajustes de tema, contenido y composición respetarán las reglas de negocio de reservas.
 - La persistencia en servidor, la publicación y la autorización dependerán de contratos acordados con backend.
-- La adopción definitiva de GrapesJS y el contrato de almacenamiento quedan pendientes.
+- La adopción para desarrollo queda registrada en el ADR. La publicación depende del contrato de almacenamiento y autorización del servidor.

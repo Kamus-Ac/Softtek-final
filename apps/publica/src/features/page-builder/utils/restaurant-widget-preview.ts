@@ -1,7 +1,8 @@
 import type { AvailabilityResult } from "@/features/availability/types/availability";
 import type { OpeningHours } from "@/features/restaurants/types/opening-hours";
 import { routes } from "@/config/routes";
-import type { AvailabilityExample, EditorRestaurantContext } from "../types/restaurant-widgets";
+import type { MenuWidgetOptions } from "../types/menu-widget";
+import type { AvailabilityExample, RestaurantPageContext, RestaurantWidgetOptions } from "../types/restaurant-widgets";
 
 const weekdays = [
   ["monday", "Lunes"], ["tuesday", "Martes"], ["wednesday", "Miércoles"], ["thursday", "Jueves"],
@@ -36,6 +37,39 @@ export function describeAvailability(times: AvailabilityExample["times"]): strin
   return times.length ? times.join(" · ") : "Sin horarios disponibles.";
 }
 
-export function getReservationPath(context: Pick<EditorRestaurantContext, "slug"> | null) {
+export function getReservationPath(context: Pick<RestaurantPageContext, "slug"> | null) {
   return context ? routes.reserve(context.slug) : null;
+}
+
+export function isLocalMenuImage(url: string) {
+  return /^\/images\/(?:[\w-]+\/)*[\w-]+\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(url);
+}
+
+export function getMenuHeading(title: MenuWidgetOptions["menuTitle"], context: RestaurantPageContext | null) {
+  return title.trim() || context?.menu?.name || context?.name || "Menú";
+}
+
+export function getLocationRows(location: RestaurantPageContext["location"], options: RestaurantWidgetOptions<"restaurant-location">) {
+  const { city, state, country } = location;
+  return [
+    ...(options.showCity && city ? [{ label: "Ciudad", value: city }] : []),
+    ...(options.showState && state ? [{ label: "Estado", value: state }] : []),
+    ...(options.showCountry && country ? [{ label: "País", value: country }] : []),
+  ];
+}
+
+export function getContactRows(contact: RestaurantPageContext["contact"], options: RestaurantWidgetOptions<"restaurant-contact">) {
+  const { phone, email, websiteUrl } = contact ?? {};
+  return [
+    ...(options.showPhone && phone ? [{ label: "Teléfono", value: phone }] : []),
+    ...(options.showEmail && email ? [{ label: "Correo electrónico", value: email }] : []),
+    ...(options.showWebsite && websiteUrl ? [{ label: "Sitio web", value: websiteUrl }] : []),
+  ];
+}
+
+export function getAvailabilityRows(examples: readonly AvailabilityExample[]) {
+  return examples.map(({ date, partySize, times }) => ({
+    label: `${date} · ${partySize} ${partySize === 1 ? "persona" : "personas"}`,
+    value: describeAvailability(times),
+  }));
 }

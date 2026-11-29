@@ -68,7 +68,8 @@ export function checkJson(value: unknown, path: string) {
     if (item === null || typeof item === "boolean" || (typeof item === "number" && Number.isFinite(item))) return;
     requirePageValue(typeof item === "object" && item !== null && !ancestors.has(item), at, "Valor no serializable en JSON.");
     const list = Array.isArray(item);
-    if (!list) readRecord(item, at);
+    if (list) requirePageValue(Object.getPrototypeOf(item) === Array.prototype, at, "Se esperaba un arreglo JSON simple.");
+    else readRecord(item, at);
     const entries = Object.getOwnPropertyDescriptors(item);
     requirePageValue(Object.getOwnPropertySymbols(item).length === 0, at, "Los símbolos no son JSON.");
     ancestors.add(item);

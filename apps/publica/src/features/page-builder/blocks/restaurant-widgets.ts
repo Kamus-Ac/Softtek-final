@@ -1,9 +1,11 @@
 import type { Component, Editor } from "grapesjs";
 import {
   getRestaurantWidgetDefaults, getRestaurantWidgetFields, restaurantWidgetClass, restaurantWidgets,
-  type EditorRestaurantContext, type RestaurantWidgetOptions, type RestaurantWidgetType,
+  type RestaurantPageContext, type RestaurantWidgetOptions, type RestaurantWidgetType,
 } from "../types/restaurant-widgets";
-import { describeAvailability, formatOpeningHours, getReservationPath } from "../utils/restaurant-widget-preview";
+import {
+  describeAvailability, formatOpeningHours, getAvailabilityRows, getContactRows, getLocationRows, getReservationPath,
+} from "../utils/restaurant-widget-preview";
 
 const widgetStyleProperties = ["font-size", "line-height", "color", "background-color", "margin", "padding", "opacity"];
 
@@ -33,38 +35,25 @@ function appendRows(
 }
 
 const previews: {
-  [T in RestaurantWidgetType]: (root: HTMLElement, context: EditorRestaurantContext | null, options: RestaurantWidgetOptions<T>) => void;
+  [T in RestaurantWidgetType]: (root: HTMLElement, context: RestaurantPageContext | null, options: RestaurantWidgetOptions<T>) => void;
 } = {
   "restaurant-hours"(root, context, { showClosedDays }) {
     appendRows(root, formatOpeningHours(context?.hours ?? null, showClosedDays),
       context?.hours ? "No hay días abiertos para mostrar." : "Sin horarios comerciales publicados.");
   },
-  "restaurant-location"(root, context, { showCity, showState, showCountry }) {
+  "restaurant-location"(root, context, options) {
     if (!context?.location) {
       appendText(root, "p", "Sin ubicación pública.");
       return;
     }
-    const { address, city, state, country } = context.location;
-    appendText(root, "address", address);
-    appendRows(root, [
-      ...(showCity && city ? [{ label: "Ciudad", value: city }] : []),
-      ...(showState && state ? [{ label: "Estado", value: state }] : []),
-      ...(showCountry && country ? [{ label: "País", value: country }] : []),
-    ], "Sin campos de ubicación adicionales para mostrar.");
+    appendText(root, "address", context.location.address);
+    appendRows(root, getLocationRows(context.location, options), "Sin campos de ubicación adicionales para mostrar.");
   },
-  "restaurant-contact"(root, context, { showPhone, showEmail, showWebsite }) {
-    const { phone, email, websiteUrl } = context?.contact ?? {};
-    appendRows(root, [
-      ...(showPhone && phone ? [{ label: "Teléfono", value: phone }] : []),
-      ...(showEmail && email ? [{ label: "Correo electrónico", value: email }] : []),
-      ...(showWebsite && websiteUrl ? [{ label: "Sitio web", value: websiteUrl }] : []),
-    ], "Sin canales públicos para mostrar.");
+  "restaurant-contact"(root, context, options) {
+    appendRows(root, getContactRows(context?.contact ?? null, options), "Sin canales públicos para mostrar.");
   },
   "restaurant-availability"(root, context) {
-    appendRows(root, (context?.availability ?? []).map(({ date, partySize, times }) => ({
-      label: `${date} · ${partySize} ${partySize === 1 ? "persona" : "personas"}`,
-      value: describeAvailability(times),
-    })), describeAvailability(null));
+    appendRows(root, getAvailabilityRows(context?.availability ?? []), describeAvailability(null));
     appendText(root, "small", "Ejemplos fijos del servicio simulado.");
   },
   "restaurant-reservation"(root, context, { description, buttonText, alignment }) {
@@ -80,7 +69,7 @@ const previews: {
   },
 };
 
-function registerWidget<T extends RestaurantWidgetType>(editor: Editor, type: T, context: EditorRestaurantContext | null) {
+function registerWidget<T extends RestaurantWidgetType>(editor: Editor, type: T, context: RestaurantPageContext | null) {
   const { label } = restaurantWidgets[type];
   const entries = getRestaurantWidgetFields(type);
   const defaults = getRestaurantWidgetDefaults(type);
@@ -133,6 +122,6 @@ function registerWidget<T extends RestaurantWidgetType>(editor: Editor, type: T,
   editor.BlockManager.add(type, { label, category: "Restaurante", content: { type } });
 }
 
-export function registerRestaurantWidgets(editor: Editor, context: EditorRestaurantContext | null) {
+export function registerRestaurantWidgets(editor: Editor, context: RestaurantPageContext | null) {
   for (const type of Object.keys(restaurantWidgets) as RestaurantWidgetType[]) registerWidget(editor, type, context);
 }

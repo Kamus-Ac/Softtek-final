@@ -1,15 +1,9 @@
-import type { Editor, ProjectData } from "grapesjs";
+import type { Editor } from "grapesjs";
 import { requirePageValue } from "../../schemas/page-values";
+import { convertEditableProject } from "../../schemas/project-conversion";
 import type { MenuWidgetOptions } from "../../types/menu-widget";
+import type { EditablePageProjectV1 } from "../../types/page-draft";
 import type { PageDocumentIdentity } from "../../types/page-document";
-import { convertEditableProject } from "./project-conversion";
-
-export interface EditablePageProjectV1 extends PageDocumentIdentity {
-  formatVersion: 1;
-  editor: "grapesjs";
-  editorVersion: "0.23.9";
-  project: ProjectData;
-}
 
 export function readEditableProject(editor: Editor, identity: PageDocumentIdentity): EditablePageProjectV1 {
   requirePageValue(!editor.getEditing(), "project", "Termina la edición de texto y vuelve a intentarlo.");

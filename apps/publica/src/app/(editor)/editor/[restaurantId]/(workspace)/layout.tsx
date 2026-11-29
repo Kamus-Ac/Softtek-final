@@ -5,12 +5,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function EditorLayout({
+export default function EditorLayout({
   children,
-  params,
 }: LayoutProps<"/editor/[restaurantId]">) {
-  const { restaurantId: segment } = await params;
-  const restaurantId = decodeURIComponent(segment);
-
-  return <EditorShell restaurantId={restaurantId}>{children}</EditorShell>;
+  return <EditorShell>{children}</EditorShell>;
 }

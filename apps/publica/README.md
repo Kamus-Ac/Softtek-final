@@ -15,6 +15,8 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 1.6.3.A | Proyecto editable y documento V1 normalizado con diagnóstico y recarga en memoria. |
 | 1.6.3.B | Widgets experimentales para horarios, ubicación, contacto, disponibilidad y reservaciones. |
 | 1.6.4 | Guardado manual y recuperación local de borradores versionados para Casa Oliva. |
+| 1.6.5 | Vista previa del último borrador mediante un renderizador React independiente del editor. |
+| 1.6.6 | Auditoría y cierre de la prueba de concepto. GrapesJS Core 0.23.9 adoptado como motor de edición de desarrollo. |
 
 ## Instalación y ejecución
 
@@ -57,8 +59,9 @@ Desde `apps/publica`, con Node.js 24:
 ```sh
 npm run lint
 npm run typecheck
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-draft.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs tests/page-draft.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-renderer.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-builder-compatibility.test.mjs
 npm run build
 ```
 
@@ -70,7 +73,11 @@ Abre [/editor/demo-restaurant](http://localhost:3000/editor/demo-restaurant) con
 
 Pulsa **Guardar borrador** cuando termines de editar. El workspace muestra la revisión y la fecha del último guardado. Al volver a abrir el editor con el mismo perfil y origen, se verifica y restaura el último borrador. Si aparece un error de recuperación, **Abrir diseño inicial** permite seguir editando. El borrador previo se conserva hasta que confirmes su eliminación.
 
-En **Diagnóstico del documento**, **Validar documento** muestra el JSON V1 derivado y **Recargar en memoria** reconstruye los widgets a partir del contexto público. La disponibilidad muestra dos consultas fijas y el botón de reservaciones está deshabilitado en el lienzo. La vista previa conserva su presentación provisional. El renderizador independiente corresponde a la Fase 1.6.5. Consulta el [modelo de borrador y los pasos de prueba](src/features/page-builder/README.md#borrador-local).
+Después de guardar, abre **Abrir vista previa** para ver la revisión local en React con los seis widgets. Puedes comparar el ancho disponible, el de tableta y el de móvil. El enlace **Volver al editor** recupera el borrador para continuar trabajando. Si intentas abrir la vista previa con cambios pendientes, el editor pide confirmación antes de salir.
+
+En **Diagnóstico del documento**, **Validar documento** muestra el JSON V1 derivado y **Recargar en memoria** reconstruye los widgets a partir del contexto público. La disponibilidad muestra dos consultas fijas. El botón de reservaciones del lienzo está deshabilitado y el enlace de la vista previa conduce a la reserva demostrativa. Consulta la [arquitectura y los pasos de prueba](src/features/page-builder/README.md#vista-previa-local).
+
+El cierre de la Fase 1.6 mantiene el editor en GrapesJS 0.23.9 y la presentación en React. Los fixtures del editor congelan la forma del borrador y su salida V1. Para publicar quedan pendientes autorización, validación y almacenamiento transaccional en servidor. Consulta el [ADR de adopción](docs/adr/001-adopcion-grapesjs.md) y los [comandos de regresión y medición](src/features/page-builder/README.md#auditoría-y-compatibilidad).
 
 ## Arquitectura modular
 
@@ -99,6 +106,7 @@ src/
 │   └── page-builder/
 │       ├── blocks/
 │       ├── editor/
+│       ├── preview/
 │       ├── renderer/
 │       ├── registry/
 │       ├── schemas/
@@ -139,7 +147,7 @@ src/
 | `reservations` | Flujo de reserva y confirmación. Incluye ambas pantallas temporales. |
 | `auth` | Acceso y registro de clientes. Incluye las pantallas temporales de inicio de sesión y registro. |
 | `account` | Perfil y consulta del historial de reservas del cliente. Incluye ambas pantallas temporales. |
-| `page-builder` | Editor visual experimental y presentación provisional de la vista previa. |
+| `page-builder` | Editor visual experimental, borradores locales y renderizador React para la vista previa. |
 
 ### Convenciones de código y dependencias
 

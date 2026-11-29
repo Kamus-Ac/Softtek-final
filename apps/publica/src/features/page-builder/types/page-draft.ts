@@ -1,7 +1,13 @@
-import type { EditablePageProjectV1 } from "../editor/document/editable-page-project";
-import type { PageDocumentV1 } from "./page-document";
+import type { PageDocumentIdentity, PageDocumentV1 } from "./page-document";
 
 export const pageDraftStorageVersion = 1;
+
+export interface EditablePageProjectV1 extends PageDocumentIdentity {
+  formatVersion: 1;
+  editor: "grapesjs";
+  editorVersion: "0.23.9";
+  project: Record<string, unknown>;
+}
 
 export interface PageDraftV1 {
   storageVersion: typeof pageDraftStorageVersion;

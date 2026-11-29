@@ -1,7 +1,7 @@
 import "server-only";
 
 import { dataServices } from "@/lib/data-services";
-import type { EditorRestaurantContext } from "../types/restaurant-widgets";
+import type { RestaurantPageContext } from "../types/restaurant-widgets";
 import { projectAvailabilityExample } from "../utils/restaurant-widget-preview";
 import { getEditorMenu, projectMenuFromDetail } from "./get-editor-menu";
 
@@ -9,7 +9,7 @@ const demoAssociation = { editorId: "demo-restaurant", restaurantId: "rest-casa-
 const demoDates = ["2036-06-10", "2036-06-09"] as const;
 const demoPartySize = 2;
 
-export async function getEditorRestaurant(editorId: string): Promise<EditorRestaurantContext | null> {
+export async function getRestaurantPageContext(editorId: string): Promise<RestaurantPageContext | null> {
   if (editorId !== demoAssociation.editorId) return null;
 
   const restaurant = await dataServices.restaurants.getBySlug(demoAssociation.slug);

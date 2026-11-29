@@ -3,8 +3,7 @@ import "server-only";
 import type { Menu, MenuItem } from "@/features/restaurants/types/menu";
 import { dataServices } from "@/lib/data-services";
 import type { MenuWidgetData } from "../types/menu-widget";
-
-const localImagePath = /^\/images\/(?:[\w-]+\/)*[\w-]+\.(?:avif|gif|jpe?g|png|svg|webp)$/i;
+import { isLocalMenuImage } from "../utils/restaurant-widget-preview";
 
 function formatMenuPrice({ amountMinor, currency }: MenuItem["price"]) {
   const formatter = new Intl.NumberFormat("es-MX", { style: "currency", currency, currencyDisplay: "code" });
@@ -28,7 +27,7 @@ export function projectMenuFromDetail(menu: Menu): MenuWidgetData {
     categories: menu.categories.map(({ name, items }) => ({
       name,
       items: items.map(({ name, description, isAvailable, price, images }) => {
-        const image = images?.find(({ url }) => localImagePath.test(url));
+        const image = images?.find(({ url }) => isLocalMenuImage(url));
         return {
           name,
           description,

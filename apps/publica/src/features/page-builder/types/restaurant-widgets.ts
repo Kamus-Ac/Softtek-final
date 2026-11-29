@@ -10,7 +10,7 @@ export interface AvailabilityExample {
   times: readonly string[] | null;
 }
 
-export interface EditorRestaurantContext {
+export interface RestaurantPageContext {
   restaurantId: string;
   slug: string;
   name: string;

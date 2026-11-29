@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import "grapesjs/dist/css/grapes.min.css";
+import { routes } from "@/config/routes";
 import { useGrapesWorkspace } from "../../hooks/use-grapes-workspace";
 import type { PageDocumentV1 } from "../../types/page-document";
-import type { EditorRestaurantContext } from "../../types/restaurant-widgets";
+import type { RestaurantPageContext } from "../../types/restaurant-widgets";
 import styles from "./GrapesEditor.module.css";
 
 const saveDate = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "medium" });
 const buttonStyle = "rounded border px-3 py-1 disabled:opacity-50";
 
-export function GrapesEditor({ context }: { context: EditorRestaurantContext | null }) {
-  const { containerRef, actions, view } = useGrapesWorkspace(context);
+export function GrapesEditor({ restaurantId, context }: { restaurantId: string; context: RestaurantPageContext | null }) {
+  const { containerRef, actions, view, hasChangesForPreview } = useGrapesWorkspace(context);
   const { phase, dirty, saved, error, blocked, canRemove, pending } = view;
   const [document, setDocument] = useState<PageDocumentV1>();
   const [diagnosticMessage, setDiagnosticMessage] = useState("");
@@ -67,8 +69,16 @@ export function GrapesEditor({ context }: { context: EditorRestaurantContext | n
             </p>
           </div>
           {saved && <p>Último guardado <time dateTime={saved.updatedAt}>{saveDate.format(new Date(saved.updatedAt))}</time> · Revisión {saved.revision}</p>}
+          {dirty && <p>Guarda los cambios para verlos en la vista previa.</p>}
         </section>
       ) : <p className="mb-3">El guardado está disponible en el editor de demostración de Casa Oliva.</p>)}
+      <nav aria-label="Navegación del editor" className="mb-3">
+        <Link href={routes.editorPreview(restaurantId)} onNavigate={(event) => {
+          if (pending || (hasChangesForPreview.current?.() && !window.confirm(
+            "La vista previa solo muestra el último borrador guardado. Si sales ahora, perderás los cambios actuales. ¿Abrir la vista previa?",
+          ))) event.preventDefault();
+        }}>Abrir vista previa</Link>
+      </nav>
       <div className={styles.workspace} inert={phase !== "ready"}
         style={{ visibility: phase === "ready" ? "visible" : "hidden" }}>
         <div ref={containerRef} />

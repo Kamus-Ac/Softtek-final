@@ -1,13 +1,13 @@
 import type { Component, Editor, EditorConfig } from "grapesjs";
 import es from "grapesjs/locale/es.mjs";
 import { registerEditorBlocks } from "../../registry/register-editor-blocks";
-import { builderCanvasStyles } from "../../theme/builder-canvas-styles";
+import { demoPresetRules } from "../../theme/demo-preset-rules";
 import { pageDeviceWidths, pageImageResource } from "../../theme/page-preset";
-import { restaurantWidgetCanvasStyles } from "../../theme/restaurant-widget-canvas-styles";
-import type { EditorRestaurantContext } from "../../types/restaurant-widgets";
+import { restaurantWidgetStyles } from "../../theme/restaurant-widget-canvas-styles";
+import type { RestaurantPageContext } from "../../types/restaurant-widgets";
 import { registerPageBlockIdentity } from "../document/block-identity";
 import { editorStyleSectors } from "./editor-style-sectors";
-import { demoComponents, demoStyles } from "./grapes-editor-demo";
+import { demoComponents } from "./grapes-editor-demo";
 
 function cancelPendingDragCleanup(editor: Editor) {
   const { shallow, events } = editor.Components;
@@ -28,12 +28,13 @@ function cancelPendingDragCleanup(editor: Editor) {
   }
 }
 
-export function createGrapesEditorConfig(container: HTMLElement, context: EditorRestaurantContext | null): EditorConfig {
+export function createGrapesEditorConfig(container: HTMLElement, context: RestaurantPageContext | null): EditorConfig {
   return {
     container,
     height: "max(38rem, calc(100dvh - 9rem))",
     width: "auto",
     storageManager: false,
+    noticeOnUnload: false,
     telemetry: false,
     cssIcons: "",
     jsInHtml: false,
@@ -75,14 +76,16 @@ export function createGrapesEditorConfig(container: HTMLElement, context: Editor
       ],
     },
     components: demoComponents,
-    style: demoStyles + builderCanvasStyles,
-    canvasCss: restaurantWidgetCanvasStyles,
-    selectorManager: { componentFirst: true },
+    canvasCss: restaurantWidgetStyles + ".builder-restaurant-widget-preview { pointer-events: none; user-select: none; }",
+    // V1 persists styles per instance and device. Shared classes and selector states stay fixed.
+    selectorManager: { componentFirst: true, custom: true, states: [] },
     styleManager: { sectors: editorStyleSectors },
     plugins: [
       registerPageBlockIdentity,
       (editor) => registerEditorBlocks(editor, context),
       (editor) => {
+        // Seed the saved representation directly so CSSOM normalization cannot vary by browser.
+        editor.addStyle(structuredClone(demoPresetRules));
         const { Panels } = editor;
         Panels.removeButton("options", "export-template");
         Panels.removeButton("options", "preview");

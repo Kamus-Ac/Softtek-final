@@ -1,5 +1,4 @@
-import type { EditablePageProjectV1 } from "../editor/document/editable-page-project";
-import type { PageDraftError, PageDraftV1 } from "../types/page-draft";
+import type { EditablePageProjectV1, PageDraftError, PageDraftV1 } from "../types/page-draft";
 
 export interface StoredPageDraft {
   kind: "found";

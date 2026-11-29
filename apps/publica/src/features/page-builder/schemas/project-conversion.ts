@@ -1,19 +1,19 @@
-import { validatePageDocument } from "../../schemas/page-document";
-import { readDeclarations } from "../../schemas/page-styles";
-import { readRestaurantWidgetOptions } from "../../schemas/restaurant-widgets";
+import { validatePageDocument } from "./page-document";
+import { readDeclarations } from "./page-styles";
+import { readRestaurantWidgetOptions } from "./restaurant-widgets";
 import {
   allowKeys, checkJson, pageLimits, readArray, readId, readRecord, readText, requirePageValue,
-} from "../../schemas/page-values";
-import { pageImageResource, pageMediaQueries, pageThemePreset } from "../../theme/page-preset";
+} from "./page-values";
+import { pageImageResource, pageMediaQueries, pageThemePreset } from "../theme/page-preset";
 import {
   pageSchemaVersion, type InlineContent, type PageBlock, type PageBreakpoint,
   type PageDocumentIdentity, type PageDocumentV1, type PageStyles,
-} from "../../types/page-document";
-import type { MenuWidgetOptions } from "../../types/menu-widget";
+} from "../types/page-document";
+import type { MenuWidgetOptions } from "../types/menu-widget";
 import {
   getRestaurantWidgetDefaults, isRestaurantWidgetType, restaurantWidgetClass, restaurantWidgets,
   type RestaurantWidgetBlock,
-} from "../../types/restaurant-widgets";
+} from "../types/restaurant-widgets";
 
 type StyleTarget = { styles?: PageStyles };
 type RawNode = Record<string, unknown>;
@@ -181,7 +181,7 @@ export function convertEditableProject(
         if (classes === "builder-spacer") requirePageValue(attrs["aria-hidden"] === "true", path, "Espaciador inválido.");
         block = { ...base, type: tag === "hr" ? "divider" : "spacer" };
       } else {
-        requirePageValue(false, path, "La etiqueta, clases o estructura del bloque no tienen una representación en V1.");
+        requirePageValue(false, path, "La etiqueta, clases o estructura del bloque no tienen una representación en V1. Revisa el bloque en Capas.");
       }
     }
     mapStyles(node, attrs, block, path);

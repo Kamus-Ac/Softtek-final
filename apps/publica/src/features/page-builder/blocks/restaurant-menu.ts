@@ -1,5 +1,7 @@
 import type { Component, Editor } from "grapesjs";
-import { editableMenuDefaults, type MenuWidgetData, type MenuWidgetOptions } from "../types/menu-widget";
+import { editableMenuDefaults, type MenuWidgetOptions } from "../types/menu-widget";
+import type { RestaurantPageContext } from "../types/restaurant-widgets";
+import { getMenuHeading } from "../utils/restaurant-widget-preview";
 
 export const menuWidgetType = "restaurant-menu";
 
@@ -18,14 +20,15 @@ function getMenuOptions(model: Component): MenuWidgetOptions {
   };
 }
 
-function renderMenu(root: HTMLElement, menu: MenuWidgetData | null, options: MenuWidgetOptions) {
+function renderMenu(root: HTMLElement, context: RestaurantPageContext | null, options: MenuWidgetOptions) {
+  const menu = context?.menu;
   const doc = root.ownerDocument;
   const preview = doc.createElement("div");
   preview.className = "builder-menu-preview";
   preview.dataset.layout = options.menuLayout;
   preview.contentEditable = "false";
   const title = doc.createElement("h2");
-  title.textContent = options.menuTitle || menu?.name || "Menú";
+  title.textContent = getMenuHeading(options.menuTitle, context);
   preview.append(title);
 
   if (!menu?.categories.length) {
@@ -73,7 +76,7 @@ function renderMenu(root: HTMLElement, menu: MenuWidgetData | null, options: Men
   root.replaceChildren(preview);
 }
 
-export function registerMenuWidget(editor: Editor, menu: MenuWidgetData | null) {
+export function registerMenuWidget(editor: Editor, context: RestaurantPageContext | null) {
   editor.Components.addType(menuWidgetType, {
     model: {
       defaults: {
@@ -98,10 +101,10 @@ export function registerMenuWidget(editor: Editor, menu: MenuWidgetData | null) 
     view: {
       init() {
         this.listenTo(this.model, "change:menuTitle change:menuLayout change:showDescriptions change:showImages",
-          () => renderMenu(this.el, menu, getMenuOptions(this.model)));
+          () => renderMenu(this.el, context, getMenuOptions(this.model)));
       },
       onRender({ el, model }) {
-        renderMenu(el, menu, getMenuOptions(model));
+        renderMenu(el, context, getMenuOptions(model));
       },
     },
   });

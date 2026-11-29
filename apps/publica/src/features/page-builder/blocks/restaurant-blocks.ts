@@ -1,4 +1,4 @@
-import type { BlockProperties, ComponentDefinition, Editor } from "grapesjs";
+import type { BlockProperties, Component, ComponentDefinition, Editor } from "grapesjs";
 import { pageImageResource } from "../theme/page-preset";
 
 const columnsType = "layout-columns";
@@ -44,7 +44,10 @@ export const restaurantBlocks: (BlockProperties & { id: string })[] = [
   },
   {
     id: "gallery", label: "Galería local", category: "Multimedia",
-    content: { tagName: "div", name: "Galería", classes: ["builder-gallery"], components: [image(), image(), image()] },
+    content: {
+      tagName: "div", name: "Galería", classes: ["builder-gallery"],
+      components: [image(), image(), image()],
+    },
   },
   {
     id: "cover", label: "Portada", category: "Restaurante",
@@ -56,6 +59,12 @@ export const restaurantBlocks: (BlockProperties & { id: string })[] = [
 ];
 
 export function registerLayoutComponents(editor: Editor) {
+  editor.on("component:create", (component) => {
+    // Reapply this built-in policy on load. The editor omits callbacks from project JSON.
+    if (component.getClasses().includes("builder-gallery") && component.get("droppable") === true) {
+      component.set("droppable", (source: Component) => source.is("image"), { silent: true });
+    }
+  });
   editor.Components.addType(columnsType, {
     model: { defaults: { name: "Grupo de columnas", droppable: ".builder-column" } },
   });

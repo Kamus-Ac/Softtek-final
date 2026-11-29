@@ -1,10 +1,10 @@
-import type { ProjectData } from "grapesjs";
-import { convertEditableProject } from "../editor/document/project-conversion";
-import type { MenuWidgetOptions } from "../types/menu-widget";
+import { demoPresetRules } from "../theme/demo-preset-rules";
+import { editableMenuDefaults, type MenuWidgetOptions } from "../types/menu-widget";
 import { PageDraftError, pageDraftStorageVersion, type PageDraftContent, type PageDraftV1 } from "../types/page-draft";
 import { pageSchemaVersion } from "../types/page-document";
 import { validatePageDocument } from "./page-document";
 import { allowKeys, checkJson, pageLimits, readId, readRecord, requirePageValue } from "./page-values";
+import { convertEditableProject } from "./project-conversion";
 
 export type ValidateDraftContent = (input: unknown, restaurantId: string) => PageDraftContent;
 
@@ -20,13 +20,16 @@ export function createDraftContentValidator(
     }
     requirePageValue(record.restaurantId === restaurantId, "draft.editable.restaurantId", "El borrador pertenece a otro restaurante.");
     const identity = { documentId: readId(record.documentId, "draft.editable.documentId"), restaurantId };
-    const normalized = convertEditableProject(record.project, identity, presetRules, menuDefaults);
+    const project = readRecord(record.project, "project");
+    const normalized = convertEditableProject(project, identity, presetRules, menuDefaults);
     return {
-      editable: { formatVersion: 1, editor: "grapesjs", editorVersion: "0.23.9", ...identity, project: record.project as ProjectData },
+      editable: { formatVersion: 1, editor: "grapesjs", editorVersion: "0.23.9", ...identity, project },
       normalized,
     };
   };
 }
+
+export const validateDemoDraftContent = createDraftContentValidator(demoPresetRules, editableMenuDefaults);
 
 function readTimestamp(value: unknown, path: string) {
   requirePageValue(typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
