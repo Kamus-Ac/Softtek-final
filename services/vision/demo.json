@@ -1,0 +1,9 @@
+{
+  "restaurant_id": "demo",
+  "mesa_id": "mesa-1",
+  "fps": 5,
+  "umbral_seg": 2,
+  "zona": [[225, 135], [640, 130], [665, 415], [185, 472]],
+  "cliente": {"id": 1, "cuadro": 0, "puntos": [[500, 255], [560, 170]]},
+  "mesero": {"id": 2, "cuadro": 13, "puntos": [[70, 400], [70, 300]]}
+}
