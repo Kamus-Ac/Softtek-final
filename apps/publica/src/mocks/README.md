@@ -45,3 +45,5 @@ Los horarios simulados se devuelven como instantes RFC 3339 en UTC (`Z`) junto c
 | Kumo | Jueves a sábado | 23:30 para 4 |
 
 La pantalla web de reserva usa estos escenarios. Un jueves futuro con dos personas muestra horarios en los tres restaurantes. Con siete personas, los tres devuelven una lista vacía.
+
+El adaptador simulado de reservas vuelve a consultar ese mismo horario antes de confirmar y emite una referencia de demostración por solicitud aceptada. Los escenarios se calculan a partir de los fixtures semanales. Para probar conflictos, las pruebas pueden hacer que el servicio controlado retire un horario antes de confirmar.

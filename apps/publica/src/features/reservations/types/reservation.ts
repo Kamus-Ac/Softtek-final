@@ -1,4 +1,14 @@
-import type { OffsetDateTime } from "@/types/date-time";
+import type { OffsetDateTime, TimeZone } from "@/types/date-time";
+
+export interface ReservationSchedule {
+  restaurantName: string;
+  date: string;
+  localDate: string;
+  partySize: number;
+  timeZone: TimeZone;
+  startsAt: OffsetDateTime;
+  label: string;
+}
 
 export interface ReservationContact {
   fullName: string;

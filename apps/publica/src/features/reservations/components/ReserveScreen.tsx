@@ -6,6 +6,8 @@ import { AvailabilitySearchSession } from "@/features/availability/components/Av
 import { formatLocalDate, getLocalDateFormatter } from "@/features/availability/utils/availability-date";
 import { readAvailabilitySearch, type AvailabilitySearchParams } from "@/features/availability/utils/availability-params";
 import type { RestaurantDetail } from "@/features/restaurants/types/restaurant";
+import { submitDemoReservation } from "../actions/submit-demo-reservation";
+import { ReservationJourney } from "./ReservationJourney";
 
 export function ReserveScreen({ restaurant, params, now }: {
   restaurant: RestaurantDetail;
@@ -33,7 +35,9 @@ export function ReserveScreen({ restaurant, params, now }: {
           {search.status === "valid" && (
             <Suspense fallback={<p role="status">Consultando disponibilidad…</p>}>
               <AvailabilityResults query={{ restaurantId: id, ...search.criteria }} timeZone={timeZone}
-                now={now} restaurantName={name} />
+                now={now} renderSlots={(options) => (
+                  <ReservationJourney options={options} restaurantName={name} submitAction={submitDemoReservation.bind(null, slug)} />
+                )} />
             </Suspense>
           )}
         </AvailabilitySearchSession>

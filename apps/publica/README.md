@@ -22,6 +22,7 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 2.3 | Filtros por varias cocinas, eliminación individual y orden por nombre. |
 | 2.4 | Fichas públicas con datos operativos y una ficha personalizada de demostración servida desde un documento V1 validado. |
 | 2.5 | Consulta interactiva de disponibilidad simulada y selección preliminar de horarios. |
+| 2.6 | Reserva simulada de invitado con revisión, revalidación del horario y comprobante temporal. |
 
 ## Instalación y ejecución
 
@@ -72,6 +73,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-dire
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-advanced-search.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-profile.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/availability.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/reservation.test.mjs
 npm run build
 ```
 
@@ -210,7 +212,7 @@ src/
 | `discovery` | Directorio, filtros de búsqueda y lectura y construcción de parámetros. |
 | `restaurants` | Fichas públicas y acceso a restaurantes y menús mediante un servicio. |
 | `availability` | Formulario, validación, consulta simulada y selección de horarios por restaurante, fecha y número de personas. |
-| `reservations` | Flujo de reserva y confirmación. Incluye ambas pantallas temporales. |
+| `reservations` | Contacto de invitado, revisión, solicitud simulada y comprobante de confirmación. |
 | `auth` | Acceso y registro de clientes. Incluye las pantallas temporales de inicio de sesión y registro. |
 | `account` | Perfil y consulta del historial de reservas del cliente. Incluye ambas pantallas temporales. |
 | `page-builder` | Editor visual experimental, borradores locales y renderizador React para la vista previa. |
@@ -266,8 +268,9 @@ El tema, la composición y el contenido editorial pertenecen a la personalizaci�
 | `RestaurantService` | `list(filters?)`, `listPage(filters)`, `getBySlug(slug)` y `getMenu(restaurantId)`. |
 | `AvailabilityService` | `getAvailability({ restaurantId, date, partySize })`. |
 | `PublishedPageService` | `getByRestaurantId(restaurantId)` para obtener la revisión publicada. |
+| `ReservationService` | `create(request)` para solicitar una reserva de demostración. |
 
-`src/lib/data-services.ts` selecciona los adaptadores del servidor. Los tres usan las fuentes locales de `src/mocks/`, también en la compilación local de producción. Cada adaptador futuro deberá traducir los DTO del backend a modelos de dominio.
+`src/lib/data-services.ts` selecciona los adaptadores del servidor. Los de restaurantes, publicaciones y disponibilidad usan las fuentes locales de `src/mocks/`. El de reservas compone los servicios de restaurantes y disponibilidad. Cada adaptador futuro deberá traducir los DTO del backend a modelos de dominio.
 
 El layout obtiene los slugs de `RestaurantService.list()` mediante `generateStaticParams` y añade el alias de `config/routes.ts`. La ficha pública usa esa lista para prerenderizar y necesita un nuevo build para incorporar otros slugs. La ruta de reserva se renderiza por solicitud porque lee los parámetros de consulta y necesita la hora actual. Resuelve el slug antes de mostrar la carga de disponibilidad para conservar el HTTP 404. Los indicadores de carga general se aplican a los grupos público y editor. [Generación de parámetros estáticos](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) · [Streaming y códigos HTTP](https://nextjs.org/docs/app/api-reference/file-conventions/loading)
 
@@ -313,7 +316,7 @@ La pantalla inicia sin consultar, con la fecha del restaurante y dos personas. U
 
 `AvailabilitySearchForm` sirve el formulario. `AvailabilityResults` consulta el `AvailabilityService` existente en servidor y verifica identidad, criterios, zona e instantes. Distingue carga, resultados, lista vacía, respuesta incompatible y fallo de servicio. Una zona inválida o ausente bloquea la consulta y muestra un aviso. Los instantes se presentan en español, por orden cronológico y en la zona del restaurante. Se excluyen los que ya empezaron. Como criterio provisional, el resultado puede incluir horas del día consultado o del siguiente. Estas últimas llevan el rótulo **día siguiente**. Las horas repetidas se distinguen por el desplazamiento horario cuando corresponde.
 
-`AvailabilitySlotPicker` presenta un grupo de selección única y el resumen preliminar. Cambiar los criterios limpia la selección. Cambiar de restaurante o recibir un conjunto distinto de horarios reinicia el selector. El horario se identifica por su ID si existe o por el instante original. `AvailabilitySelection` reúne el ID del restaurante resuelto, la fecha consultada, el número de personas, la zona IANA y el horario original con su instante y su ID opcional. Para la Fase 2.6, el formulario podrá recibir esa selección y deberá revalidarla con backend antes de crear la reserva. La consulta GET funciona sin JavaScript en producción local. El resumen interactivo requiere JavaScript.
+`AvailabilitySlotPicker` presenta un grupo de selección única y el resumen preliminar. Cambiar los criterios limpia la selección. El horario se identifica por su ID si existe o por el instante original. `AvailabilitySelection` reúne el ID del restaurante resuelto, la fecha consultada, el número de personas, la zona IANA y el horario original con su instante y su ID opcional. La Fase 2.6 usa este modelo en la solicitud de demostración. La consulta GET funciona sin JavaScript en producción local. La selección interactiva y los pasos posteriores requieren JavaScript.
 
 El adaptador reutiliza los escenarios semanales por restaurante y los límites ficticios por horario. Los horarios comerciales siguen describiendo la apertura habitual. Los widgets del editor conservan sus ejemplos fijos y la integración interactiva del widget queda para una fase posterior. [Escenarios de disponibilidad](src/mocks/README.md#verificación-manual)
 
@@ -330,6 +333,30 @@ node tests/browser/availability.mjs http://localhost:3100 --no-js
 Ejecuta el último comando sobre una compilación local iniciada con `npm run start -- --port 3100`. Los casos de Node usan un reloj fijo. La prueba en Chrome usa perfiles aislados y cubre teclado, selección, historial, consulta GET, anchos de 320, 375, 768 y 1440 px, y recursos descargados.
 
 La validación de esta fase incluyó las 70 pruebas anteriores, 11 nuevas de disponibilidad y los recorridos en Chrome 158 en desarrollo y producción local.
+
+## Reserva simulada de invitado
+
+La ruta de reserva presenta los pasos **Horario**, **Contacto** y **Revisión**. El usuario elige un horario, escribe contacto ficticio y revisa el resumen antes de enviarlo. Puede corregir el contacto o volver al selector. El nombre y el correo son obligatorios y el teléfono es opcional. Se recortan los espacios exteriores. El máximo es de 120 caracteres para el nombre, 254 para el correo y 32 para el teléfono. El correo admite hasta 64 caracteres antes de la arroba y requiere un dominio con etiquetas válidas separadas por puntos. El teléfono admite de 7 a 15 dígitos con separadores habituales. El formulario explica el uso de los datos ficticios y pide consentimiento para procesarlos en la demostración.
+
+`ReservationJourney` conserva el borrador de contacto en memoria mientras esté montada la misma consulta. Cambiar de restaurante, fecha o grupo reinicia el recorrido. Ante un horario agotado se puede volver al selector, actualizar los horarios y conservar el contacto mientras se mantengan los mismos criterios. `ReservationContactForm` y `ReservationReview` gestionan la edición y revisión. Ambos usan la misma proyección de horario que la pantalla de confirmación.
+
+`ReservationRequest` reúne el slug resuelto por la ruta, `AvailabilitySelection` y `ReservationContact`. La acción de servidor recibe la solicitud por POST, valida los campos de nuevo y llama a `ReservationService.create`. El adaptador simulado resuelve el restaurante, compara su ID y zona, comprueba la fecha y consulta `AvailabilityService` con la fecha y el grupo elegidos. Exige que coincidan el ID opcional del horario y su instante RFC 3339 original, y vuelve a comprobar que el instante siga en el futuro. Devuelve un resultado tipado de confirmación, horario no disponible, datos inválidos o fallo de servicio. Si confirma, genera un UUID y una referencia `DEMO-…` para una reserva de invitado.
+
+Al enviar, el formulario anuncia el procesamiento, deshabilita los controles y bloquea envíos repetidos en la misma interfaz. Una nueva solicitud independiente puede generar otra referencia. La revalidación simulada carece de asignación de capacidad, idempotencia de backend y garantías transaccionales.
+
+Sólo una respuesta exitosa emite un comprobante firmado en una cookie `HttpOnly` con duración de **10 minutos** y ámbito de `/reservas/confirmacion`. El comprobante contiene la referencia, el estado y los datos públicos del horario y restaurante. La clave de firma vive en el proceso local. La página valida firma, estructura y caducidad en servidor. Recargar dentro de ese plazo muestra el último comprobante de ese navegador mientras siga activo el proceso que lo firmó. Un navegador sin resultado o con un comprobante incompatible muestra un mensaje y acceso al directorio. El contacto se usa sólo durante la edición, revisión y solicitud. Se excluye de la URL, la cookie y el almacenamiento web.
+
+Para probarlo abre Casa Oliva, consulta un jueves futuro con dos personas y elige un horario. Continúa al contacto con datos ficticios como `invitado@example.test`. Revisa, corrige el contacto y solicita la reserva. Recarga la confirmación para comprobar la referencia y abre la misma ruta en un perfil limpio para comprobar el estado sin resultado.
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs
+node tests/browser/reservation.mjs http://localhost:3000
+node tests/browser/reservation.mjs http://localhost:3100
+```
+
+El recorrido de navegador comprueba las tres fichas, el alias, teclado, estados de procesamiento, bloqueo de un segundo envío, horario ausente, recarga, manipulación del comprobante, privacidad y los anchos de 320, 375, 768 y 1440 px. El caso de horario ausente envía un instante que el adaptador no ofrece en esa consulta. Las pruebas de Node también modelan la desaparición del mismo horario entre consultas.
+
+La validación de la Fase 2.6 incluyó las 81 pruebas anteriores y 11 de reservas, el recorrido de Chrome en desarrollo y producción local y las regresiones de búsqueda, directorio, fichas, disponibilidad, editor y vista previa.
 
 ## Rutas y layouts
 
@@ -348,11 +375,12 @@ Desde `/restaurantes` puedes abrir las fichas de `casa-oliva`, `raiz-norte` y `k
 
 ## Límites de la demostración y preparación para publicar
 
-- La pantalla de reserva consulta disponibilidad simulada y permite seleccionar un horario preliminar. La confirmación sigue siendo una pantalla de demostración independiente.
+- La reserva de invitado y su comprobante son simulados. El acceso a una reserva real deberá basarse en autorización y persistencia de backend.
 - `/login` y `/registro` son pantallas informativas. `/perfil` y `/mis-reservas` requieren autenticación y autorización para consultar datos de una cuenta.
 - El workspace y la vista previa necesitan autenticación, autorización en servidor y verificación de propiedad o permisos sobre el restaurante. La lectura de borradores y la publicación requieren permisos propios. Backend deberá validar el V1, persistir la revisión publicada de forma transaccional y acordar cómo retirar publicaciones e invalidar las páginas prerenderizadas.
 - Antes de un despliegue real, sustituye los adaptadores mock, retira el alias de demostración y valida los DTO antes de convertirlos. La accesibilidad de páginas personalizadas también depende del contraste, orden de encabezados y textos alternativos elegidos en el documento editorial.
-- Antes de la Fase 2.6, acuerda con backend la consulta por restaurante, fecha local y grupo, los IDs estables, la zona IANA y los instantes con offset, las ventanas de anticipación, los tamaños admitidos, las excepciones y horarios especiales, el tratamiento de medianoche, la capacidad reservable, las respuestas vacías y los errores. Define cómo se revalidará el horario ante cambios concurrentes justo antes de crear la reserva.
+- Para integrar reservas reales, quedan por acordar creación, datos mínimos de contacto, reservas de invitado y de cuenta, IDs estables de horario, referencias públicas, estados y transiciones, revalidación y asignación de capacidad, idempotencia y consistencia transaccional ante concurrencia. También hay que acordar recuperación autorizada, cancelación y modificación, protección y retención del contacto, y confirmaciones por correo.
+- Para la Fase 2.7, obtén la identidad de cliente de la sesión verificada por backend y reutiliza el formulario con contacto precargado cuando corresponda. Conserva la separación entre cliente, contacto, restaurante y reserva. Para la Fase 2.8, el historial deberá consultar las reservas de la identidad autorizada y validar cualquier operación sobre ellas.
 
 ## Responsabilidades
 

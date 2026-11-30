@@ -1,14 +1,14 @@
+import type { ReactNode } from "react";
 import { dataServices } from "@/lib/data-services";
 import { queryAvailability } from "../services/query-availability";
-import type { AvailabilityQuery } from "../types/availability";
+import type { AvailabilityOptions, AvailabilityQuery } from "../types/availability";
 import { formatCalendarDate } from "../utils/availability-date";
-import { AvailabilitySlotPicker } from "./AvailabilitySlotPicker";
 
-export async function AvailabilityResults({ query, timeZone, now, restaurantName }: {
+export async function AvailabilityResults({ query, timeZone, now, renderSlots }: {
   query: AvailabilityQuery;
   timeZone: string;
   now: number;
-  restaurantName: string;
+  renderSlots: (options: AvailabilityOptions) => ReactNode;
 }) {
   const outcome = await queryAvailability(dataServices.availability, query, timeZone, now);
   if (outcome.status === "error") {
@@ -28,12 +28,10 @@ export async function AvailabilityResults({ query, timeZone, now, restaurantName
       <p>
         <time dateTime={date}>{formatCalendarDate(date)}</time> · {partySize} {partySize === 1 ? "persona" : "personas"}
       </p>
-      {options.slots.length === 0 ? (
+      {options.slots.length === 0 && (
         <p role="status">La consulta simulada no devolvió horarios para esta fecha y número de personas.</p>
-      ) : (
-        <AvailabilitySlotPicker restaurantName={restaurantName} options={options}
-          key={JSON.stringify([options.timeZone, options.slots.map(({ key, startsAt }) => [key, startsAt])])} />
       )}
+      {renderSlots(options)}
     </section>
   );
 }

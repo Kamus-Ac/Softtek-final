@@ -5,9 +5,10 @@ import type { AvailabilityOptions } from "../types/availability";
 import { formatCalendarDate } from "../utils/availability-date";
 import { selectAvailabilitySlot } from "../utils/availability-selection";
 
-export function AvailabilitySlotPicker({ options, restaurantName }: {
+export function AvailabilitySlotPicker({ options, restaurantName, onContinue }: {
   options: AvailabilityOptions;
   restaurantName: string;
+  onContinue: (key: string) => void;
 }) {
   const group = useId();
   const [selectedKey, setSelectedKey] = useState("");
@@ -52,6 +53,12 @@ export function AvailabilitySlotPicker({ options, restaurantName }: {
           </section>
         )}
       </div>
+      {selection && selected && (
+        <button type="button" onClick={() => onContinue(selected.key)}
+          className="min-h-11 rounded-md bg-emerald-900 px-4 py-2 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+          Continuar con el contacto
+        </button>
+      )}
     </div>
   );
 }

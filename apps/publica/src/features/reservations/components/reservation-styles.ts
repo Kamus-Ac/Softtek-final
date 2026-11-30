@@ -1,0 +1,2 @@
+export const reservationButton = "min-h-11 rounded-md bg-emerald-900 px-4 py-2 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-65";
+export const reservationBackButton = "min-h-11 rounded-md border border-stone-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-65";
