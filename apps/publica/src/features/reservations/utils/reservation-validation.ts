@@ -1,16 +1,10 @@
 import type { AvailabilitySelection } from "@/features/availability/types/availability";
 import { getLocalDateFormatter, parseCalendarDate, parseSlotInstant } from "@/features/availability/utils/availability-date";
+import { contactEmailLimit, contactNameLimit, isContactEmail, isContactName } from "@/lib/contact-fields";
 import type { ReservationContact } from "../types/reservation";
 
-export const contactLimits = { fullName: 120, email: 254, phone: 32 } as const;
+export const contactLimits = { fullName: contactNameLimit, email: contactEmailLimit, phone: 32 } as const;
 export type ContactErrors = Partial<Record<keyof ReservationContact, string>>;
-
-function hasEmailFormat(email: string) {
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) return false;
-  const [local, domain] = email.split("@");
-  return local.length <= 64 && !local.startsWith(".") && !local.endsWith(".") && !local.includes("..")
-    && domain.split(".").every((label) => label.length <= 63 && /^[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?$/u.test(label));
-}
 
 export function validateReservationContact(input: {
   fullName?: unknown; email?: unknown; phone?: unknown;
@@ -18,16 +12,12 @@ export function validateReservationContact(input: {
   const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
   const email = typeof input.email === "string" ? input.email.trim() : "";
   const phone = typeof input.phone === "string" ? input.phone.trim() : "";
-  const hasControl = (value: string) => Array.from(value).some((character) => {
-    const code = character.charCodeAt(0);
-    return code < 32 || code === 127;
-  });
   const errors: ContactErrors = {};
 
-  if (!fullName || fullName.length > contactLimits.fullName || hasControl(fullName)) {
+  if (!isContactName(fullName)) {
     errors.fullName = "Indica un nombre de hasta 120 caracteres.";
   }
-  if (email.length > contactLimits.email || hasControl(email) || !hasEmailFormat(email)) {
+  if (!isContactEmail(email)) {
     errors.email = "Indica un correo electrónico válido de hasta 254 caracteres.";
   }
   const digits = phone.replace(/\D/g, "").length;

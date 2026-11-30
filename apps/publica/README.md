@@ -23,6 +23,7 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 2.4 | Fichas públicas con datos operativos y una ficha personalizada de demostración servida desde un documento V1 validado. |
 | 2.5 | Consulta interactiva de disponibilidad simulada y selección preliminar de horarios. |
 | 2.6 | Reserva simulada de invitado con revisión, revalidación del horario y comprobante temporal. |
+| 2.7 | Formularios de registro y acceso, sesión local de demostración y protección de rutas de cuenta. |
 
 ## Instalación y ejecución
 
@@ -74,6 +75,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-adva
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-profile.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/availability.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/reservation.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/auth.test.mjs
 npm run build
 ```
 
@@ -214,7 +216,7 @@ src/
 | `availability` | Formulario, validación, consulta simulada y selección de horarios por restaurante, fecha y número de personas. |
 | `reservations` | Contacto de invitado, revisión, solicitud simulada y comprobante de confirmación. |
 | `auth` | Acceso y registro de clientes. Incluye las pantallas temporales de inicio de sesión y registro. |
-| `account` | Perfil y consulta del historial de reservas del cliente. Incluye ambas pantallas temporales. |
+| `account` | Perfil de demostración y entrada protegida al futuro historial del cliente. |
 | `page-builder` | Editor visual experimental, borradores locales y renderizador React para la vista previa. |
 
 ### Convenciones de código y dependencias
@@ -358,6 +360,51 @@ El recorrido de navegador comprueba las tres fichas, el alias, teclado, estados 
 
 La validación de la Fase 2.6 incluyó las 81 pruebas anteriores y 11 de reservas, el recorrido de Chrome en desarrollo y producción local y las regresiones de búsqueda, directorio, fichas, disponibilidad, editor y vista previa.
 
+## Acceso y cuenta de cliente
+
+`/login` y `/registro` tienen formularios con validación en acciones de servidor por POST. El acceso solicita correo y contraseña. El registro también solicita nombre completo y confirmación de contraseña. La confirmación sólo se usa para validar consistencia. El teléfono podrá incorporarse posteriormente al perfil. El registro válido informa si el servicio está sin configurar o si el registro aún está pendiente. Las credenciales incorrectas reciben un mensaje común. El estado accesible informa cuando la solicitud se está procesando.
+
+El nombre y el correo reutilizan validadores de contacto del flujo de invitado. Se recortan los espacios exteriores en estos dos campos. La política provisional de registro admite de 12 a 128 caracteres de contraseña. El acceso admite una contraseña no vacía de hasta 128 caracteres. La contraseña se procesa tal como se recibe. La identidad ficticia se compara con su correo sin distinguir mayúsculas. Las operaciones comprueban tipos, campos duplicados y valores ausentes.
+
+`AuthService` declara `login`, `register` y `getSession` con resultados discriminados. `LoginInput` y `RegisterInput` contienen las credenciales sólo para la operación. `AuthSession` contiene una identidad `CustomerProfile`, su expiración y el tipo de sesión demostrativa. El límite de servidor `requireCustomerSession` protege cada página de cuenta antes de mostrar su contenido. `/perfil` muestra el perfil ficticio y `/mis-reservas` explica que el historial está pendiente. Los destinos de regreso admitidos son `/perfil` y `/mis-reservas`. Los demás llevan a `/perfil` tras iniciar sesión.
+
+### Demostración local
+
+El modo normal usa el adaptador sin configurar. La demostración sólo se activa con el lanzador de desarrollo de esta aplicación, dos variables del proceso y una escucha en `127.0.0.1`. El adaptador valida el host de loopback y permanece desactivado en la compilación de producción. El lanzador usa `.next-demo-auth` para aislar su compilación del servidor de desarrollo habitual.
+
+En PowerShell, ejecuta desde `apps/publica` con una contraseña **exclusivamente ficticia**. La huella usa SHA-256 sobre UTF-16LE para comparar la credencial de la prueba local.
+
+```powershell
+$passwordForLocalDemo = Read-Host "Contraseña ficticia" -MaskInput
+$env:PUBLICA_DEMO_AUTH = "1"
+$env:PUBLICA_DEMO_AUTH_PASSWORD_SHA256 = [Convert]::ToHexString(
+  [Security.Cryptography.SHA256]::HashData([Text.Encoding]::Unicode.GetBytes($passwordForLocalDemo))
+)
+Remove-Variable passwordForLocalDemo
+node scripts/dev-demo-auth.mjs 3101
+```
+
+Abre `http://127.0.0.1:3101/mis-reservas` en un perfil de prueba. Usa `cliente-demo@example.test` y la contraseña ficticia que elegiste. Comprueba el regreso a mis reservas, el perfil, la navegación pública y el cierre de sesión. Para deshabilitar la demostración, detén ese lanzador y quita ambas variables del proceso o cierra esa terminal. El desarrollo normal y `npm run start` mantienen el acceso deshabilitado.
+
+La cookie `publica-demo-auth` es `HttpOnly`, `Secure` y `SameSite=Lax`. Contiene un token firmado sin datos de contacto. El servidor valida integridad y caducidad, y reconstruye sólo la identidad predefinida. La clave aleatoria permanece en memoria durante la vida del proceso y la sesión dura **15 minutos**. El cierre mediante POST expira sólo esta cookie. La revocación global se definirá con backend. El comprobante de reserva de invitado usa otra cookie y otra clave, y continúa disponible según sus propios 10 minutos. Reservar sigue admitiendo invitados.
+
+La cabecera pública lee la sesión sólo cuando la demostración local está configurada. El build regular conserva el prerenderizado de portada y fichas. La reserva y el directorio mantienen sus rutas dinámicas existentes. El editor y la publicación requieren sus propios permisos de backend. La sesión local de cliente sirve para probar la navegación y las rutas de cuenta.
+
+### Pruebas y continuación
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs
+node tests/browser/auth.mjs http://localhost:3000
+node tests/browser/auth.mjs http://127.0.0.1:3100
+node tests/browser/auth.mjs http://127.0.0.1:3101 --demo
+```
+
+El puerto 3100 corresponde a una compilación local iniciada con `npm run start`. El recorrido `--demo` espera que el lanzador aislado esté configurado con la huella de `Clave-ficticia-Local27!`, la credencial ficticia de la prueba. Las pruebas de Node usan relojes fijos para verificar expiración y cookies manipuladas. Chrome verifica los formularios, las guardas, el cierre, el comprobante de invitado, el teclado y la responsividad en 320, 375, 768 y 1440 px.
+
+La validación de la Fase 2.7 incluyó las 92 pruebas anteriores y 9 nuevas de autenticación. Se comprobó el modo deshabilitado en desarrollo y en una compilación local iniciada con las variables de demostración. La sesión sólo se verificó en el proceso aislado de desarrollo.
+
+Antes de integrar FastAPI, acuerda registro, inicio y cierre, identidad verificada, política y hash seguro de contraseñas, limitación de intentos, verificación de correo, recuperación, cookies o tokens, expiración y revocación. También quedan por acordar la autorización de recursos, los permisos de propietarios y empleados y la retención y eliminación de datos. En la Fase 2.8, consulta el historial con la identidad autorizada por el servidor. La propiedad de una reserva debe verificarse antes de leerla y las reservas de invitado conservan su identidad separada del correo de registro.
+
 ## Rutas y layouts
 
 | Grupo | Rutas |
@@ -376,11 +423,10 @@ Desde `/restaurantes` puedes abrir las fichas de `casa-oliva`, `raiz-norte` y `k
 ## Límites de la demostración y preparación para publicar
 
 - La reserva de invitado y su comprobante son simulados. El acceso a una reserva real deberá basarse en autorización y persistencia de backend.
-- `/login` y `/registro` son pantallas informativas. `/perfil` y `/mis-reservas` requieren autenticación y autorización para consultar datos de una cuenta.
+- `/login` y `/registro` disponen de formularios validados. `/perfil` y `/mis-reservas` usan la guarda de sesión de demostración. La autorización de datos de cuenta reales se acordará con backend.
 - El workspace y la vista previa necesitan autenticación, autorización en servidor y verificación de propiedad o permisos sobre el restaurante. La lectura de borradores y la publicación requieren permisos propios. Backend deberá validar el V1, persistir la revisión publicada de forma transaccional y acordar cómo retirar publicaciones e invalidar las páginas prerenderizadas.
 - Antes de un despliegue real, sustituye los adaptadores mock, retira el alias de demostración y valida los DTO antes de convertirlos. La accesibilidad de páginas personalizadas también depende del contraste, orden de encabezados y textos alternativos elegidos en el documento editorial.
 - Para integrar reservas reales, quedan por acordar creación, datos mínimos de contacto, reservas de invitado y de cuenta, IDs estables de horario, referencias públicas, estados y transiciones, revalidación y asignación de capacidad, idempotencia y consistencia transaccional ante concurrencia. También hay que acordar recuperación autorizada, cancelación y modificación, protección y retención del contacto, y confirmaciones por correo.
-- Para la Fase 2.7, obtén la identidad de cliente de la sesión verificada por backend y reutiliza el formulario con contacto precargado cuando corresponda. Conserva la separación entre cliente, contacto, restaurante y reserva. Para la Fase 2.8, el historial deberá consultar las reservas de la identidad autorizada y validar cualquier operación sobre ellas.
 
 ## Responsabilidades
 
