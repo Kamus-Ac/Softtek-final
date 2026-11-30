@@ -1,0 +1,27 @@
+{
+  "name": "restaurant-platform-beta",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "setup": "npm ci && npm --prefix apps/gestion ci && npm --prefix apps/publica ci && uv sync --project services && uv run --project services python -m restaurant_backend.cli migrate && uv run --project services python -m restaurant_backend.cli seed-demo",
+    "start": "npm run build && node scripts/start-platform.mjs",
+    "dev": "node scripts/start-platform.mjs --dev",
+    "test": "node --test tests/architecture.test.js tests/api-client.test.js && uv run --directory services pytest -q",
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "build": "npm --prefix apps/gestion run build && npm --prefix apps/publica run build",
+    "typecheck": "npm --prefix apps/gestion run typecheck && npm --prefix apps/publica run typecheck",
+    "lint": "npm --prefix apps/gestion run lint && npm --prefix apps/publica run lint && uv run --directory services ruff check .",
+    "vision:demo": "uv run --project services python -m restaurant_backend.cli vision-demo",
+    "format": "prettier --write . && uv run --directory services ruff format .",
+    "format:check": "prettier --check . && uv run --directory services ruff format --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "prettier": "3.10.1"
+  }
+}

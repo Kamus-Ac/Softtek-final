@@ -1,34 +1,23 @@
-# Softtek final
+# Restaurant Platform
 
-El plan compartido está en [Plan.md](Plan.md) y los contratos del equipo en [contracts/](contracts/).
+Plataforma para conectar la operación de un restaurante con su página digital y el monitoreo de atención en mesas.
 
-## Beta funcional del restaurante
+El personal administra mesas, menú, equipo, pedidos y cocina desde una aplicación de gestión. Los comensales descubren restaurantes, consultan sus menús y reservan desde la web pública. Cada restaurante puede diseñar y publicar su página con GrapesJS; el backend mantiene la información operativa y distribuye las actualizaciones en tiempo real.
 
-La carpeta [beta/](beta/) incorpora la beta 0.2 desde `bdiazsofttek-oss/Softtek-final`, commit `b832a1eef09dbdc51a334a4cc00cbefc05114558`. Se mantiene aislada para conservar los contratos y el trabajo existente del equipo. Sus contratos locales están en `beta/contracts/`; la unificación con los contratos compartidos sigue pendiente.
+## Tres partes, un mismo flujo
 
-Requiere Node.js 24 o superior. Desde la raíz:
+- **Gestión:** aplicación React/Next.js para gerentes, meseros, cocina y administración de la plataforma.
+- **Web pública:** aplicación React/Next.js con directorio y fichas renderizados en servidor, reservas y cuentas de clientes.
+- **Servicios:** proyecto Python con FastAPI, SQLAlchemy, migraciones Alembic, autenticación, reglas de negocio, WebSocket y módulo de visión local.
 
-```powershell
-cd beta
-npm run setup
-npm start
-```
+Las aplicaciones están en apps/gestion y apps/publica. El backend está en services. Cada proyecto tiene sus propias dependencias, configuración y comprobaciones.
 
-- Gestión: http://127.0.0.1:5174
-- Directorio y reservas: http://127.0.0.1:5175
-- Acceso de gerente: `admin@demo.local` / `demo1234`
+## Qué permite probar la beta
 
-Incluye configuración por restaurante, mesas, menú, equipo, pedidos, cocina, reservas, cuentas de cliente, editor GrapesJS, publicación, alertas y reportes. Visión, correo y cobro tienen modos demo explícitos. La API usa Node/SQLite como puente hacia la arquitectura final.
+Configurar un restaurante y su equipo; publicar su página digital; recibir, consultar y cancelar reservas; tomar pedidos y seguirlos en cocina; registrar entrega, cuenta y cobro de prueba; calibrar zonas de mesas; revisar alertas, reportes y el último plano guardado sin conexión.
 
-El recorrido completo, otros accesos y límites están en [beta/BETA.md](beta/BETA.md). Las instrucciones y referencias al POS anterior dentro de la documentación importada corresponden al repositorio de origen; no se ha incorporado su historial ni se han eliminado archivos de este repositorio.
+Los datos usan SQL: SQLite permite trabajar localmente y PostgreSQL se configura por variable de entorno. El correo se conserva en una bandeja de demostración y el cobro es un registro de prueba, sin pagos reales. La visión guiada funciona con los fotogramas incluidos; la inferencia automática de Grounding DINO/SAM todavía requiere su implementación y validación.
 
-## Pruebas
+## Documentación
 
-Desde `beta/`:
-
-```powershell
-npm test
-npm run build
-```
-
-Para los recorridos de navegador se requiere Microsoft Edge, los puertos 3150/5174/5175 libres y las dependencias de prueba: `npm ci` y `npm run test:e2e`. Las pruebas usan una base en memoria.
+Las instrucciones para instalar, ejecutar, probar y trabajar por separado están en [docs/README.md](docs/README.md). Los planes y acuerdos técnicos también se conservan en docs. Los contratos compartidos del equipo permanecen en contracts.

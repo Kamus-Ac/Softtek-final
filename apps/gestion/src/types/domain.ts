@@ -1,0 +1,132 @@
+export type Role =
+  'platform_admin' | 'gerente' | 'mesero' | 'cocina' | 'customer';
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  restaurantId?: string | null;
+  active?: boolean | number;
+}
+export interface Session {
+  accessToken: string;
+  user: User;
+}
+export interface Restaurant {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  address: string;
+  description: string;
+  openingTime: string;
+  closingTime: string;
+  thresholdSeconds: number;
+  active: boolean | number;
+}
+export interface Table {
+  id: string;
+  label: string;
+  seats: number;
+  status: string;
+}
+export interface Product {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  priceCents: number;
+  active: boolean | number;
+}
+export interface Order {
+  id: string;
+  tableId: string;
+  tableLabel: string;
+  item: string;
+  status: string;
+  notes: string;
+  totalCents: number;
+  createdAt: string;
+}
+export interface Reservation {
+  id: string;
+  tableId: string;
+  tableLabel: string;
+  name: string;
+  email: string;
+  guests: number;
+  startsAt: string;
+  status: string;
+}
+export interface Reports {
+  tables: number;
+  occupied: number;
+  activeOrders: number;
+  revenueCents: number;
+  reservations: number;
+  alerts: number;
+  averageFirstServiceSeconds: number | null;
+}
+export interface VisionEvent {
+  id: string;
+  tableId: string | null;
+  eventType: string;
+  severity: string;
+  source: string;
+  payload: { inference?: boolean; secondsSinceService?: number };
+  occurredAt: string;
+  acknowledgedAt: string | null;
+}
+export interface Mail {
+  id: string;
+  recipient: string;
+  subject: string;
+  body: string;
+  createdAt: string;
+}
+export interface Zone {
+  id: string;
+  tableId: string;
+  points: [number, number][];
+}
+export interface Frame {
+  index: number;
+  name: string;
+}
+export interface VideoSource {
+  kind: 'frames' | 'file' | 'camera';
+  label: string;
+  url: string;
+}
+export type Tab =
+  | 'restaurants'
+  | 'dashboard'
+  | 'floor'
+  | 'orders'
+  | 'kitchen'
+  | 'reservations'
+  | 'alerts'
+  | 'products'
+  | 'vision'
+  | 'page'
+  | 'reports'
+  | 'mail'
+  | 'users'
+  | 'settings';
+export interface WorkspaceData {
+  tables?: Table[];
+  orders?: Order[];
+  products?: Product[];
+  reservations?: Reservation[];
+  users?: User[];
+  reports?: Reports;
+  events?: VisionEvent[];
+  mail?: Mail[];
+}
+export type Modal =
+  | { kind: 'table-detail'; table: Table; orders: Order[] }
+  | { kind: 'table'; table?: Table }
+  | { kind: 'product'; product?: Product }
+  | { kind: 'order'; tables: Table[]; products: Product[]; tableId?: string }
+  | { kind: 'reservation' | 'user' | 'restaurant' };
