@@ -8,11 +8,13 @@ import { readAvailabilitySearch, type AvailabilitySearchParams } from "@/feature
 import type { RestaurantDetail } from "@/features/restaurants/types/restaurant";
 import { submitDemoReservation } from "../actions/submit-demo-reservation";
 import { ReservationJourney } from "./ReservationJourney";
+import type { ReservationContact } from "../types/reservation";
 
-export function ReserveScreen({ restaurant, params, now }: {
+export function ReserveScreen({ restaurant, params, now, prefill }: {
   restaurant: RestaurantDetail;
   params: AvailabilitySearchParams;
   now: number;
+  prefill?: ReservationContact;
 }) {
   const { id, name, slug, timeZone } = restaurant;
   const dateFormatter = getLocalDateFormatter(timeZone);
@@ -36,7 +38,8 @@ export function ReserveScreen({ restaurant, params, now }: {
             <Suspense fallback={<p role="status">Consultando disponibilidad…</p>}>
               <AvailabilityResults query={{ restaurantId: id, ...search.criteria }} timeZone={timeZone}
                 now={now} renderSlots={(options) => (
-                  <ReservationJourney options={options} restaurantName={name} submitAction={submitDemoReservation.bind(null, slug)} />
+                  <ReservationJourney options={options} restaurantName={name} submitAction={submitDemoReservation.bind(null, slug)}
+                    key={prefill ? "profile-contact" : "guest-contact"} prefill={prefill} />
                 )} />
             </Suspense>
           )}

@@ -7,8 +7,8 @@ export async function PublicAccountLinks() {
   const result = await getCurrentCustomerSession();
   return result.status === "active" ? (
     <>
-      <li><Link href={routes.profile}>Mi perfil</Link></li>
-      <li><Link href={routes.myReservations}>Mis reservaciones</Link></li>
+      <li><Link href={routes.profile} prefetch={false}>Mi perfil</Link></li>
+      <li><Link href={routes.myReservations} prefetch={false}>Mis reservaciones</Link></li>
       <li><SignOutForm /></li>
     </>
   ) : (

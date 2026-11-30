@@ -1,9 +1,9 @@
 import type { AvailabilitySelection } from "@/features/availability/types/availability";
 import { getLocalDateFormatter, parseCalendarDate, parseSlotInstant } from "@/features/availability/utils/availability-date";
-import { contactEmailLimit, contactNameLimit, isContactEmail, isContactName } from "@/lib/contact-fields";
+import { contactEmailLimit, contactNameLimit, contactPhoneLimit, isContactEmail, isContactName, isContactPhone } from "@/lib/contact-fields";
 import type { ReservationContact } from "../types/reservation";
 
-export const contactLimits = { fullName: contactNameLimit, email: contactEmailLimit, phone: 32 } as const;
+export const contactLimits = { fullName: contactNameLimit, email: contactEmailLimit, phone: contactPhoneLimit } as const;
 export type ContactErrors = Partial<Record<keyof ReservationContact, string>>;
 
 export function validateReservationContact(input: {
@@ -20,9 +20,7 @@ export function validateReservationContact(input: {
   if (!isContactEmail(email)) {
     errors.email = "Indica un correo electrónico válido de hasta 254 caracteres.";
   }
-  const digits = phone.replace(/\D/g, "").length;
-  if ((input.phone !== undefined && typeof input.phone !== "string")
-    || (phone && (phone.length > contactLimits.phone || !/^\+?[\d ().-]+$/.test(phone) || digits < 7 || digits > 15))) {
+  if ((input.phone !== undefined && typeof input.phone !== "string") || !isContactPhone(phone)) {
     errors.phone = "Usa de 7 a 15 dígitos. Puedes incluir + al inicio, espacios, paréntesis, puntos o guiones.";
   }
   if (Object.keys(errors).length) return { errors };

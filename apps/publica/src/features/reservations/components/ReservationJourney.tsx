@@ -15,10 +15,11 @@ const steps = [{ key: "slot", label: "Horario" }, { key: "contact", label: "Cont
   { key: "review", label: "Revisión" }] as const;
 type Step = (typeof steps)[number]["key"];
 
-export function ReservationJourney({ options, restaurantName, submitAction }: {
+export function ReservationJourney({ options, restaurantName, submitAction, prefill }: {
   options: AvailabilityOptions;
   restaurantName: string;
   submitAction: SubmitReservation;
+  prefill?: ReservationContact;
 }) {
   const router = useRouter();
   const [stage, setStage] = useState<Step>("slot");
@@ -77,7 +78,8 @@ export function ReservationJourney({ options, restaurantName, submitAction }: {
           <section className="space-y-4">
             <h3 className="text-lg font-semibold">Datos de contacto</h3>
             <ReservationScheduleDetails schedule={schedule} />
-            <ReservationContactForm initial={draft} onReview={(updated) => {
+            {prefill && <p>Partimos del contacto de tu perfil. Puedes editarlo para esta solicitud de invitado.</p>}
+            <ReservationContactForm initial={draft ?? (prefill && { ...prefill, consent: false })} onReview={(updated) => {
               setContact(updated);
               setDraft({ ...updated, consent: true });
               setStage("review");

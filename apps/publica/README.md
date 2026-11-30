@@ -24,6 +24,7 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 2.5 | Consulta interactiva de disponibilidad simulada y selección preliminar de horarios. |
 | 2.6 | Reserva simulada de invitado con revisión, revalidación del horario y comprobante temporal. |
 | 2.7 | Formularios de registro y acceso, sesión local de demostración y protección de rutas de cuenta. |
+| 2.8 | Perfil con edición validada, historial ficticio autorizado y contacto precargado en reservas. |
 
 ## Instalación y ejecución
 
@@ -76,6 +77,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-prof
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/availability.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/reservation.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/auth.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/account.test.mjs
 npm run build
 ```
 
@@ -216,7 +218,7 @@ src/
 | `availability` | Formulario, validación, consulta simulada y selección de horarios por restaurante, fecha y número de personas. |
 | `reservations` | Contacto de invitado, revisión, solicitud simulada y comprobante de confirmación. |
 | `auth` | Acceso y registro de clientes. Incluye las pantallas temporales de inicio de sesión y registro. |
-| `account` | Perfil de demostración y entrada protegida al futuro historial del cliente. |
+| `account` | Perfil, edición validada e historial de reservaciones de demostración. |
 | `page-builder` | Editor visual experimental, borradores locales y renderizador React para la vista previa. |
 
 ### Convenciones de código y dependencias
@@ -271,8 +273,9 @@ El tema, la composición y el contenido editorial pertenecen a la personalizaci�
 | `AvailabilityService` | `getAvailability({ restaurantId, date, partySize })`. |
 | `PublishedPageService` | `getByRestaurantId(restaurantId)` para obtener la revisión publicada. |
 | `ReservationService` | `create(request)` para solicitar una reserva de demostración. |
+| `ReservationHistoryService` | `listForCustomer(customerId)` para consultar el historial del cliente verificado. |
 
-`src/lib/data-services.ts` selecciona los adaptadores del servidor. Los de restaurantes, publicaciones y disponibilidad usan las fuentes locales de `src/mocks/`. El de reservas compone los servicios de restaurantes y disponibilidad. Cada adaptador futuro deberá traducir los DTO del backend a modelos de dominio.
+`src/lib/data-services.ts` selecciona los adaptadores del servidor. Los de restaurantes, publicaciones, disponibilidad e historial usan las fuentes locales de `src/mocks/`. El de creación de reservas compone los servicios de restaurantes y disponibilidad. Cada adaptador futuro deberá traducir los DTO del backend a modelos de dominio.
 
 El layout obtiene los slugs de `RestaurantService.list()` mediante `generateStaticParams` y añade el alias de `config/routes.ts`. La ficha pública usa esa lista para prerenderizar y necesita un nuevo build para incorporar otros slugs. La ruta de reserva se renderiza por solicitud porque lee los parámetros de consulta y necesita la hora actual. Resuelve el slug antes de mostrar la carga de disponibilidad para conservar el HTTP 404. Los indicadores de carga general se aplican a los grupos público y editor. [Generación de parámetros estáticos](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) · [Streaming y códigos HTTP](https://nextjs.org/docs/app/api-reference/file-conventions/loading)
 
@@ -366,7 +369,7 @@ La validación de la Fase 2.6 incluyó las 81 pruebas anteriores y 11 de reserva
 
 El nombre y el correo reutilizan validadores de contacto del flujo de invitado. Se recortan los espacios exteriores en estos dos campos. La política provisional de registro admite de 12 a 128 caracteres de contraseña. El acceso admite una contraseña no vacía de hasta 128 caracteres. La contraseña se procesa tal como se recibe. La identidad ficticia se compara con su correo sin distinguir mayúsculas. Las operaciones comprueban tipos, campos duplicados y valores ausentes.
 
-`AuthService` declara `login`, `register` y `getSession` con resultados discriminados. `LoginInput` y `RegisterInput` contienen las credenciales sólo para la operación. `AuthSession` contiene una identidad `CustomerProfile`, su expiración y el tipo de sesión demostrativa. El límite de servidor `requireCustomerSession` protege cada página de cuenta antes de mostrar su contenido. `/perfil` muestra el perfil ficticio y `/mis-reservas` explica que el historial está pendiente. Los destinos de regreso admitidos son `/perfil` y `/mis-reservas`. Los demás llevan a `/perfil` tras iniciar sesión.
+`AuthService` declara `login`, `register` y `getSession` con resultados discriminados. `LoginInput` y `RegisterInput` contienen las credenciales sólo para la operación. `AuthSession` contiene una identidad `CustomerProfile`, su expiración y el tipo de sesión demostrativa. El límite de servidor `requireCustomerSession` protege cada página de cuenta antes de mostrar su contenido. Los destinos de regreso admitidos son `/perfil` y `/mis-reservas`. Los demás llevan a `/perfil` tras iniciar sesión.
 
 ### Demostración local
 
@@ -403,7 +406,35 @@ El puerto 3100 corresponde a una compilación local iniciada con `npm run start`
 
 La validación de la Fase 2.7 incluyó las 92 pruebas anteriores y 9 nuevas de autenticación. Se comprobó el modo deshabilitado en desarrollo y en una compilación local iniciada con las variables de demostración. La sesión sólo se verificó en el proceso aislado de desarrollo.
 
-Antes de integrar FastAPI, acuerda registro, inicio y cierre, identidad verificada, política y hash seguro de contraseñas, limitación de intentos, verificación de correo, recuperación, cookies o tokens, expiración y revocación. También quedan por acordar la autorización de recursos, los permisos de propietarios y empleados y la retención y eliminación de datos. En la Fase 2.8, consulta el historial con la identidad autorizada por el servidor. La propiedad de una reserva debe verificarse antes de leerla y las reservas de invitado conservan su identidad separada del correo de registro.
+Antes de integrar FastAPI, acuerda registro, inicio y cierre, identidad verificada, política y hash seguro de contraseñas, limitación de intentos, verificación de correo, recuperación, cookies o tokens, expiración y revocación. También quedan por acordar la autorización de recursos, los permisos de propietarios y empleados y la retención y eliminación de datos.
+
+## Perfil e historial
+
+`/perfil` lee `CustomerProfile` de la sesión comprobada por `AuthService`. La proyección `readCustomerProfile` evita una consulta de perfil duplicada y distingue sesión inválida o vencida, error y perfil incompatible. La acción de actualización verifica nuevamente la sesión. Acepta nombre obligatorio de hasta 120 caracteres y teléfono opcional de hasta 32 caracteres con 7 a 15 dígitos y separadores admitidos. El correo se muestra sólo para lectura. Se rechazan campos repetidos, archivos y envíos con ID o correo manipulados. Cancelar descarta la edición y una solicitud válida devuelve **actualización no disponible**. El perfil ficticio permanece igual.
+
+`/mis-reservas` obtiene el ID exclusivamente de la sesión de servidor. `ReservationHistoryService.listForCustomer` entrega únicamente las entradas del propietario. La proyección vuelve a comprobar la propiedad de cada entrada y rechaza el resultado si contiene una identidad incompatible. Las tarjetas muestran fecha y hora locales, personas, estado y referencia cuando está disponible. Enlazan a la ficha sólo si el catálogo confirma el mismo restaurante. Si una ficha se retira, se pueden conservar el nombre y la zona histórica cuando el registro los aporta. Los errores de consulta se muestran aparte de las listas vacías.
+
+La categoría predeterminada es **Próximas**. `?tab=historial` y `?tab=todas` conservan la selección entre recargas. Las pendientes y confirmadas con instante futuro aparecen en próximas por orden ascendente. El historial reúne las canceladas y las reservas cuyo instante ya llegó, por orden descendente. Una pendiente pasada conserva su estado pendiente. **Todas** muestra próximas seguidas del historial. La clasificación compara instantes RFC 3339 y la presentación usa la zona IANA del restaurante.
+
+El historial usa cuatro fixtures de sólo lectura de la identidad ficticia. Incluye dos reservas futuras en junio de 2036, una confirmada anterior y una cancelada. El comprobante de invitado mantiene su cookie y vigencia propias. El cierre de sesión invalida el acceso a las rutas de cuenta y conserva ese comprobante. Las páginas de cuenta se verifican por solicitud en modo demostrativo y excluyen la precarga de enlaces privados.
+
+En la reserva, una sesión válida permite precargar nombre, correo y teléfono si existe. El usuario puede corregir esos campos para esa solicitud. El formulario envía la solicitud con el contrato de invitado de la Fase 2.6. Las nuevas reservas simuladas y las correcciones de contacto quedan fuera del perfil y del historial. La futura creación autenticada deberá asociar la reserva a la identidad verificada por el servidor.
+
+### Verificación local de la cuenta
+
+Usa el [lanzador local](#demostración-local) y entra a `/perfil` con la cuenta ficticia. Abre el editor de perfil, prueba un teléfono inválido y solicita un cambio válido para revisar el estado no disponible. En `/mis-reservas`, visita **Próximas**, **Historial** y **Todas**, y abre una ficha desde una tarjeta. Selecciona un horario de reserva y comprueba el contacto precargado. Cierra sesión y vuelve a abrir las dos rutas de cuenta.
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/account.mjs http://127.0.0.1:3101 --demo
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/account.mjs http://127.0.0.1:3100
+```
+
+El recorrido prueba el modo local aislado y el modo habitual con acceso deshabilitado. Los estados vacíos se prueban con un render aislado y datos inyectados. Las pruebas de Node usan reloj fijo y prueban historial, propiedad, estados, edición y precarga.
+
+La validación de la fase incluyó 112 pruebas de Node y recorridos de Chrome a 320, 375, 768 y 1440 px. Se comprobaron la edición, las categorías, el aislamiento del comprobante de invitado y el regreso con el historial del navegador después del cierre de sesión.
+
+Para integrar backend, acuerda lectura y actualización del perfil autenticado, cambio y verificación de correo, asociación de reservas, paginación, filtros y orden. También quedan por acordar propiedad de cada reserva, transiciones, cancelación y modificación, retención y eliminación de datos, revocación de sesiones y acceso a comprobantes. Para la Fase 2.9 conviene conservar las guardas y la exclusión de las rutas privadas de los índices, y verificar las regresiones con la demo deshabilitada.
 
 ## Rutas y layouts
 
