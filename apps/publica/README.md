@@ -17,6 +17,8 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 1.6.4 | Guardado manual y recuperación local de borradores versionados para Casa Oliva. |
 | 1.6.5 | Vista previa del último borrador mediante un renderizador React independiente del editor. |
 | 1.6.6 | Auditoría y cierre de la prueba de concepto. GrapesJS Core 0.23.9 adoptado como motor de edición de desarrollo. |
+| 2.1 | Página principal con búsqueda por texto y ciudad, exploración por cocina y directorio filtrado. |
+| 2.2 | Directorio con formulario propio, total filtrado y paginación de 12 restaurantes. |
 
 ## Instalación y ejecución
 
@@ -62,10 +64,57 @@ npm run typecheck
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs tests/page-draft.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-renderer.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-builder-compatibility.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-search.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-directory.test.mjs
 npm run build
 ```
 
 Las pruebas usan el ejecutor nativo de Node.js y comprueban integridad de datos, filtros, paginación, aislamiento de resultados y disponibilidad. Para una comprobación HTTP de producción ejecuta `npm run start -- --port 3100` si ese puerto está libre. Visita el directorio, las tres fichas, el alias, las rutas de reserva y las dos vistas del editor. Comprueba también el código HTTP, además del contenido, en `/restaurantes/no-existe` y en una URL inexistente fuera del catálogo.
+
+### Página principal y búsqueda
+
+`HomeScreen` compone la presentación, `RestaurantSearchForm`, los enlaces por cocina y hasta tres restaurantes en el orden del servicio. `RestaurantCard` se usa en la portada y el directorio con el mismo `RestaurantSummary`, que puede incluir descripción y portada local. Si falta una imagen local válida, se usa el recurso de demostración.
+
+`RestaurantSearchForm` envía un formulario HTML GET a `/restaurantes` desde la portada y el directorio. Los parámetros pueden compartirse, recargarse y recorrerse en el historial del navegador.
+
+| Parámetro | Criterio |
+| --- | --- |
+| `query` | Texto en el nombre o descripción. Se recortan los extremos y se reducen espacios consecutivos. |
+| `city` | Ciudad, con coincidencia exacta según la normalización del servicio. |
+| `cuisine` | Tipo de cocina. Puede repetirse para buscar cualquiera de los valores indicados. |
+| `page` | Página desde 1, en dígitos decimales y dentro del rango de enteros seguros de JavaScript. |
+
+El directorio interpreta los criterios en el servidor y llama a `RestaurantService.listPage(filters)`. Los filtros de texto, ciudad y cocina se aplican juntos. Se omiten los campos singulares repetidos, los valores vacíos o malformados, los criterios de más de 160 caracteres normalizados y los parámetros fuera de alcance. Un criterio bien formado que no coincide con el catálogo muestra el estado sin resultados. El servicio conserva su comparación sin distinguir mayúsculas ni acentos. Los errores se propagan al estado de error de la ruta.
+
+La portada usa `RestaurantService.list()` sin paginación. El adaptador local devuelve el catálogo completo para derivar ciudades y cocinas únicas antes de recortar la selección de tarjetas.
+
+Para probar manualmente, envía **Casa Oliva** con Enter, busca **RAIZ NORTE**, elige **Monterrey**, abre la categoría **Japonesa** y prueba un texto sin coincidencias. Recarga los resultados, vuelve con el historial y abre una ficha desde su tarjeta.
+
+`tests/browser/restaurant-search.mjs` comprueba navegación, foco, resultados y ausencia de GrapesJS en la portada y el directorio a 320, 375, 768 y 1440 px. Ejecuta el script con una instancia activa y Playwright disponible en el entorno. Si Node no encuentra el paquete desde la aplicación, usa `PLAYWRIGHT_MODULE` para indicar la ruta al paquete existente. La comprobación adicional sin JavaScript usa la compilación local, ya que el streaming del servidor de desarrollo puede dejar visible el estado de carga en ese modo.
+
+```sh
+node tests/browser/restaurant-search.mjs http://localhost:3000
+node tests/browser/restaurant-search.mjs http://localhost:3100 --check-no-js
+```
+
+### Directorio paginado
+
+`RestaurantDirectoryScreen` reúne el formulario compartido, los criterios activos, el resumen, la cuadrícula de `RestaurantCard` y `DirectoryPagination`. El formulario restaura el texto y la ciudad desde la URL. Conserva los valores de cocina que recibió y empieza una búsqueda en la página 1. **Quitar filtros** vuelve al listado general. Los enlaces de paginación mantienen los criterios.
+
+El tamaño provisional es de **12 restaurantes por página**. Si `page` falta, está vacío o repetido, o queda fuera del rango de enteros positivos seguros, se usa la página 1. Se aceptan espacios en los extremos y ceros iniciales. Los enlaces generados omiten `page=1`. Si se pide una página válida que excede el total disponible, un enlace lleva a la última página vigente y conserva los criterios. Cuando el total es cero, el destino es la página 1. Con una sola página se omite la navegación paginada.
+
+`RestaurantService.listPage({ ...filters, pagination: { page, pageSize } })` devuelve `{ items, page, pageSize, total }`. El mock filtra antes de recortar y cuenta todos los resultados filtrados. `list()` conserva su contrato para la portada y la generación de rutas de fichas. Para las ciudades, el directorio consulta por separado el catálogo completo del mock. Ante una futura API habrá que acordar una consulta paginada con total filtrado y orden estable, y una fuente completa de opciones del catálogo. La consulta de opciones podrá sustituirse de forma independiente del listado de resultados.
+
+Para probar, abre `/restaurantes`, busca por texto y cambia de ciudad. Entra desde una cocina de la portada y comprueba que se conserva al enviar el formulario. Visita `/restaurantes?city=Monterrey&page=9` y usa el enlace a la página disponible. El catálogo habitual de tres restaurantes tiene una sola página. La prueba de navegador renderiza además el mismo directorio con **31 registros deterministas** en un contexto aislado de Playwright. Así comprueba tres páginas filtradas sin agregar registros al catálogo habitual.
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/restaurant-directory.mjs http://localhost:3000
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/restaurant-directory.mjs http://localhost:3100 --check-no-js
+```
+
+La verificación en Chrome con Playwright cubrió desarrollo y producción local a 320, 375, 768 y 1440 px. También comprobó la búsqueda GET sin JavaScript en producción local y la compatibilidad de la portada, las fichas, el editor y su vista previa. Las 49 pruebas existentes y las 7 nuevas pasaron con el ejecutor de Node.js.
+
+La Fase 2.3 podrá añadir controles de selección múltiple, filtros activos y ordenamiento sobre esta composición. Los parámetros actuales siguen describiendo únicamente texto, ciudad, cocina y página.
 
 ### Editor visual experimental
 
@@ -97,7 +146,7 @@ src/
 │   └── feedback/
 ├── features/
 │   ├── home/components/
-│   ├── discovery/       # components/ y types/
+│   ├── discovery/       # components/, services/, types/ y utils/
 │   ├── restaurants/     # components/, services/ y types/
 │   ├── availability/    # services/ y types/
 │   ├── reservations/    # components/ y types/
@@ -141,7 +190,7 @@ src/
 | Módulo | Responsabilidad en la aplicación |
 | --- | --- |
 | `home` | Pantalla inicial y entrada al directorio. |
-| `discovery` | Directorio y tipos de filtros. El listado básico muestra los restaurantes del servicio. |
+| `discovery` | Directorio, filtros de búsqueda y lectura y construcción de parámetros. |
 | `restaurants` | Fichas públicas y acceso a restaurantes y menús mediante un servicio. |
 | `availability` | Modelos y consulta simulada por restaurante, fecha y número de personas. |
 | `reservations` | Flujo de reserva y confirmación. Incluye ambas pantallas temporales. |
@@ -197,7 +246,7 @@ El tema, la composición y el contenido editorial pertenecen a la personalizaci�
 
 | Interfaz | Operaciones asíncronas |
 | --- | --- |
-| `RestaurantService` | `list(filters?)`, `getBySlug(slug)` y `getMenu(restaurantId)`. |
+| `RestaurantService` | `list(filters?)`, `listPage(filters)`, `getBySlug(slug)` y `getMenu(restaurantId)`. |
 | `AvailabilityService` | `getAvailability({ restaurantId, date, partySize })`. |
 
 `src/lib/data-services.ts` selecciona los adaptadores del servidor. Durante esta fase ambos usan las fuentes locales de `src/mocks/`, también al ejecutar una compilación local de producción. Antes de publicar la plataforma real, se sustituirán ambos adaptadores en ese archivo, se retirará el alias de demostración y se verificará que el despliegue use el contrato autorizado. Las rutas seguirán consumiendo las mismas interfaces y cada adaptador convertirá los DTO del backend a modelos de dominio.

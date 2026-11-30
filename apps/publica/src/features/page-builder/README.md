@@ -263,7 +263,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/page-builder-a
 
 ### Siguiente fase
 
-Antes de la adopción definitiva de GrapesJS, conviene conservar borradores representativos como fixtures de compatibilidad y comparar la salida al actualizar el motor o ampliar el catálogo V1. La futura integración con FastAPI y PostgreSQL podrá sustituir el adaptador local tras acordar la autorización en servidor, el contrato de almacenamiento, las revisiones y las migraciones.
+Con GrapesJS 0.23.9 adoptado para desarrollo, conserva los fixtures de compatibilidad y compara la salida antes de actualizar el motor o ampliar el catálogo V1. La futura integración con FastAPI y PostgreSQL podrá sustituir el adaptador local tras acordar la autorización en servidor, el contrato de almacenamiento, las revisiones y las migraciones.
 
 ### Alcance y pendientes
 

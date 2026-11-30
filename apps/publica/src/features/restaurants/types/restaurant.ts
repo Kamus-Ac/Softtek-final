@@ -27,13 +27,13 @@ export interface RestaurantSummary {
   id: string;
   slug: string;
   name: string;
+  description?: string;
   cuisines: readonly CuisineType[];
   location: Pick<RestaurantLocation, "city" | "state" | "country">;
   coverImage?: RestaurantImage;
 }
 
 export interface RestaurantDetail extends RestaurantSummary {
-  description?: string;
   location: RestaurantLocation;
   contact?: RestaurantContact;
   gallery: readonly RestaurantImage[];

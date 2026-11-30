@@ -1,62 +1,79 @@
 import { demoRestaurantSlug } from "@/config/routes";
+import type { RestaurantFilters, RestaurantPagination } from "@/features/discovery/types/restaurant-filters";
+import { normalizeRestaurantTerm } from "@/features/discovery/utils/restaurant-search-text";
 import { mockRestaurants } from "@/mocks/restaurants";
 import type { RestaurantDetail, RestaurantSummary } from "../types/restaurant";
 import type { RestaurantService } from "./restaurant-service";
 
-function normalize(value: string) {
-  return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
-
-function summarize({ id, slug, name, cuisines, location, coverImage }: RestaurantDetail): RestaurantSummary {
+function summarize({ id, slug, name, description, cuisines, location, coverImage }: RestaurantDetail): RestaurantSummary {
   const { city, state, country } = location;
   return {
     id,
     slug,
     name,
+    ...(description && { description }),
     cuisines: [...cuisines],
     location: { city, state, country },
     ...(coverImage && { coverImage: { ...coverImage } }),
   };
 }
 
-export const mockRestaurantService: RestaurantService = {
-  async list({ query, city, cuisines, pagination } = {}) {
-    if (pagination && (
-      !Number.isSafeInteger(pagination.page) || pagination.page < 1 ||
-      !Number.isSafeInteger(pagination.pageSize) || pagination.pageSize < 1
-    )) {
-      throw new RangeError("La página y su tamaño deben ser enteros positivos.");
-    }
+function paginate(matches: readonly RestaurantDetail[], { page, pageSize }: RestaurantPagination) {
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1) {
+    throw new RangeError("La página y su tamaño deben ser enteros positivos.");
+  }
+  const start = (page - 1) * pageSize;
+  return start >= matches.length ? [] : matches.slice(start, start + pageSize);
+}
 
-    const search = normalize(query ?? "");
-    const normalizedCity = normalize(city ?? "");
-    const requestedCuisines = cuisines?.map(normalize).filter(Boolean) ?? [];
+export function createMockRestaurantService(catalog: readonly RestaurantDetail[]): RestaurantService {
+  function matchRestaurants({ query, city, cuisines }: RestaurantFilters = {}) {
+
+    const search = normalizeRestaurantTerm(query ?? "");
+    const normalizedCity = normalizeRestaurantTerm(city ?? "");
+    const requestedCuisines = cuisines?.map(normalizeRestaurantTerm).filter(Boolean) ?? [];
 
     // El directorio delegará el filtro por tamaño del grupo al servicio de disponibilidad.
-    const matches = mockRestaurants.filter((restaurant) => {
-      const matchesQuery = normalize(restaurant.name).includes(search) ||
-        normalize(restaurant.description ?? "").includes(search);
-      const matchesCity = !normalizedCity || normalize(restaurant.location.city) === normalizedCity;
+    return catalog.filter((restaurant) => {
+      const matchesQuery = normalizeRestaurantTerm(restaurant.name).includes(search) ||
+        normalizeRestaurantTerm(restaurant.description ?? "").includes(search);
+      const matchesCity = !normalizedCity || normalizeRestaurantTerm(restaurant.location.city) === normalizedCity;
       const matchesCuisine = requestedCuisines.length === 0 ||
-        restaurant.cuisines.some((cuisine) => requestedCuisines.includes(normalize(cuisine)));
+        restaurant.cuisines.some((cuisine) => requestedCuisines.includes(normalizeRestaurantTerm(cuisine)));
 
       return matchesQuery && matchesCity && matchesCuisine;
     });
 
-    if (!pagination) return matches.map(summarize);
+  }
 
-    const start = (pagination.page - 1) * pagination.pageSize;
-    return matches.slice(start, start + pagination.pageSize).map(summarize);
-  },
+  return {
+    async list(filters) {
+      const matches = matchRestaurants(filters);
+      return (filters?.pagination ? paginate(matches, filters.pagination) : matches).map(summarize);
+    },
 
-  async getBySlug(slug) {
-    const target = slug === demoRestaurantSlug ? "casa-oliva" : slug;
-    const restaurant = mockRestaurants.find((restaurant) => restaurant.slug === target);
-    return restaurant ? structuredClone(restaurant) : null;
-  },
+    async listPage(filters) {
+      const matches = matchRestaurants(filters);
+      const { page, pageSize } = filters.pagination;
+      return {
+        items: paginate(matches, filters.pagination).map(summarize),
+        page,
+        pageSize,
+        total: matches.length,
+      };
+    },
 
-  async getMenu(restaurantId) {
-    const menu = mockRestaurants.find((restaurant) => restaurant.id === restaurantId)?.menu;
-    return menu ? structuredClone(menu) : null;
-  },
-};
+    async getBySlug(slug) {
+      const target = slug === demoRestaurantSlug ? "casa-oliva" : slug;
+      const restaurant = catalog.find((restaurant) => restaurant.slug === target);
+      return restaurant ? structuredClone(restaurant) : null;
+    },
+
+    async getMenu(restaurantId) {
+      const menu = catalog.find((restaurant) => restaurant.id === restaurantId)?.menu;
+      return menu ? structuredClone(menu) : null;
+    },
+  };
+}
+
+export const mockRestaurantService = createMockRestaurantService(mockRestaurants);
