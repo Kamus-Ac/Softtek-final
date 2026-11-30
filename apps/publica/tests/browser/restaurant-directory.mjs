@@ -7,7 +7,7 @@ import "../helpers/page-renderer-loader.mjs";
 import { directoryCatalog } from "../fixtures/directory-catalog.mjs";
 
 // React renders the same directory with isolated data, outside the Next.js router.
-const nextComponents = new Map(["next/image", "next/link"].map((specifier) => {
+const nextComponents = new Map(["next/form", "next/image", "next/link"].map((specifier) => {
   const target = import.meta.resolve(specifier + ".js");
   const bridge = `import component from ${JSON.stringify(target)}; export default component.default ?? component;`;
   return [specifier, "data:text/javascript," + encodeURIComponent(bridge)];
@@ -36,6 +36,8 @@ const name = (i) => `Restaurante de prueba ${String(i).padStart(2, "0")}`;
 const form = (page) => page.getByRole("search", { name: "Buscar restaurantes" });
 const query = (page) => form(page).getByRole("searchbox", { name: "Nombre o descripción" });
 const city = (page) => form(page).getByRole("combobox", { name: "Ciudad" });
+const cuisine = (page, name) => form(page).getByRole("checkbox", { name, exact: true });
+const sort = (page) => form(page).getByRole("combobox", { name: "Ordenar por" });
 const paginator = (page) => page.getByRole("navigation", { name: "Paginación de restaurantes" });
 const heading = (page) => page.getByRole("heading", { name: "Directorio de restaurantes", level: 1 });
 const cards = (page) => page.getByRole("main").locator("article h3");
@@ -43,7 +45,10 @@ const errors = [];
 
 async function expectCards(page, expected) {
   await heading(page).waitFor();
-  if (expected.length) await page.getByRole("heading", { name: expected.at(-1), exact: true, level: 3 }).waitFor();
+  await page.waitForFunction((names) => {
+    const headings = [...document.querySelectorAll("main article h3")].map((node) => node.textContent);
+    return JSON.stringify(headings) === JSON.stringify(names);
+  }, expected);
   assert.deepEqual(await cards(page).allTextContents(), expected);
 }
 
@@ -117,7 +122,7 @@ try {
   await page.goto(origin);
   await page.getByRole("link", { name: "Japonesa", exact: true }).click();
   await expectCards(page, ["Kumo"]);
-  assert.equal(await form(page).locator('input[name="cuisine"]').getAttribute("value"), "Japonesa");
+  assert.ok(await cuisine(page, "Japonesa").isChecked());
   await city(page).selectOption("San Pedro Garza García");
   await submit(page);
   await page.getByText(/No encontramos restaurantes que coincidan/).waitFor();
@@ -125,11 +130,72 @@ try {
   await page.getByRole("link", { name: "Quitar filtros" }).click();
   await expectCards(page, demo);
   assert.equal(await city(page).inputValue(), "");
-  assert.equal(await form(page).locator('input[name="cuisine"]').count(), 0);
+  assert.equal(await form(page).locator('input[name="cuisine"]:checked').count(), 0);
   await page.getByRole("link", { name: "Raíz Norte", exact: true }).click();
   await page.getByRole("heading", { name: "Raíz Norte", exact: true, level: 1 }).waitFor();
   await page.goBack();
   await expectCards(page, demo);
+
+  await query(page).fill("a");
+  await city(page).selectOption("Monterrey");
+  await cuisine(page, "Japonesa").focus();
+  await page.keyboard.press("Space");
+  assert.ok(await cuisine(page, "Japonesa").isChecked());
+  await cuisine(page, "Mexicana").check();
+  await sort(page).selectOption("name-asc");
+  await submit(page);
+  await expectCards(page, ["Kumo", "Raíz Norte"]);
+  const shared = page.url();
+  assert.deepEqual(new URL(shared).searchParams.getAll("cuisine"), ["Japonesa", "Mexicana"]);
+  await page.reload();
+  await expectCards(page, ["Kumo", "Raíz Norte"]);
+  assert.equal(await query(page).inputValue(), "a");
+  assert.equal(await city(page).inputValue(), "Monterrey");
+  assert.ok(await cuisine(page, "Mexicana").isChecked());
+  assert.ok(await cuisine(page, "Japonesa").isChecked());
+  await sort(page).selectOption("name-desc");
+  await submit(page);
+  await expectCards(page, ["Raíz Norte", "Kumo"]);
+  await page.goBack();
+  await expectCards(page, ["Kumo", "Raíz Norte"]);
+  assert.equal(await sort(page).inputValue(), "name-asc");
+  assert.ok(await cuisine(page, "Japonesa").isChecked());
+  assert.ok(await cuisine(page, "Mexicana").isChecked());
+  await page.goto(shared.replace("name-asc", "name-desc"));
+  await expectCards(page, ["Raíz Norte", "Kumo"]);
+  const remove = async (label) => {
+    const link = page.getByRole("link", { name: label, exact: true });
+    const href = await link.getAttribute("href");
+    await link.click();
+    await page.waitForURL(origin + href);
+    await link.waitFor({ state: "hidden" });
+    assert.equal(new URL(page.url()).searchParams.has("page"), false);
+    assert.equal(await sort(page).inputValue(), "name-desc");
+  };
+  await remove("Quitar filtro de cocina Japonesa");
+  await expectCards(page, ["Raíz Norte"]);
+  assert.deepEqual(new URL(page.url()).searchParams.getAll("cuisine"), ["Mexicana"]);
+  await remove("Quitar filtro de texto a");
+  assert.equal(await query(page).inputValue(), "");
+  await remove("Quitar filtro de ciudad Monterrey");
+  assert.equal(await city(page).inputValue(), "");
+  await page.getByRole("link", { name: "Quitar filtros", exact: true }).click();
+  await expectCards(page, ["Raíz Norte", "Kumo", "Casa Oliva"]);
+  assert.equal(new URL(page.url()).search, "?sort=name-desc");
+  assert.equal(await page.getByRole("list", { name: "Criterios de búsqueda" }).count(), 0);
+  await sort(page).selectOption("default");
+  await submit(page);
+  await expectCards(page, demo);
+
+  await page.goto(base + "?city=Desconocida&cuisine=No+catalogada&sort=name-desc&sort=name-asc");
+  await page.getByText(/No encontramos restaurantes que coincidan/).waitFor();
+  assert.equal(await sort(page).inputValue(), "default");
+  assert.equal(await city(page).inputValue(), "Desconocida");
+  assert.ok(await cuisine(page, "No catalogada (fuera del catálogo)").isChecked());
+  assert.ok(await cuisine(page, "Japonesa").isVisible());
+  await page.getByRole("link", { name: "Quitar filtro de cocina No catalogada" }).click();
+  await page.waitForURL(base + "?city=Desconocida");
+  await cuisine(page, "No catalogada (fuera del catálogo)").waitFor({ state: "hidden" });
 
   for (const params of ["page=-2", "page=2&page=4", "page=9007199254740992"]) {
     await page.goto(base + "?" + params);
@@ -201,8 +267,25 @@ try {
   await multi.goto(base + "?city=Monterrey&cuisine=Mexicana&page=9");
   await multi.getByRole("link", { name: "Ir a la página 3" }).click();
   await expectCards(multi, [name(25)]);
+  await multi.goto(base + "?city=Monterrey&cuisine=Japonesa&cuisine=Mexicana&sort=name-desc");
+  await expectCards(multi, Array.from({ length: 12 }, (_, i) => name(28 - i)));
+  await fitsViewport(multi);
+  await paginator(multi).getByRole("link", { name: "Siguiente" }).click();
+  await expectCards(multi, Array.from({ length: 12 }, (_, i) => name(16 - i)));
+  assert.equal(new URL(multi.url()).searchParams.get("sort"), "name-desc");
+  await paginator(multi).getByRole("link", { name: "Siguiente" }).click();
+  await expectCards(multi, [name(4), name(3), name(2), name(1)]);
+  await multi.getByRole("link", { name: "Quitar filtro de cocina Japonesa" }).click();
+  await expectCards(multi, Array.from({ length: 12 }, (_, i) => name(25 - i)));
+  assert.equal(new URL(multi.url()).searchParams.has("page"), false);
+  await paginator(multi).getByRole("link", { name: "Siguiente" }).click();
+  await expectCards(multi, Array.from({ length: 12 }, (_, i) => name(13 - i)));
+  await sort(multi).selectOption("name-asc");
+  await submit(multi);
+  await expectCards(multi, Array.from({ length: 12 }, (_, i) => name(i + 1)));
+  assert.equal(new URL(multi.url()).searchParams.has("page"), false);
   await isolated.close();
-  console.log("Escenario aislado sin JS con 31 registros. Tres páginas, intervalo, enlaces, límites y reinicio verificados.");
+  console.log("Escenario aislado sin JS con 31 registros. Tres páginas, orden global, conservación de criterios y reinicio verificados.");
 
   const empty = await browser.newContext();
   await installSyntheticCatalog(empty, [], stylesheets);
@@ -218,6 +301,9 @@ try {
     const native = await nativeContext.newPage();
     await native.goto(base);
     await city(native).selectOption("Monterrey");
+    await cuisine(native, "Mexicana").check();
+    await cuisine(native, "Japonesa").check();
+    await sort(native).selectOption("name-desc");
     await submit(native);
     await expectCards(native, ["Raíz Norte", "Kumo"]);
     await nativeContext.close();

@@ -11,5 +11,5 @@ export async function getRestaurantDirectory(service: RestaurantService, params:
     service.list(),
   ]);
 
-  return { listing, filters, cities: getCatalogSearchOptions(catalog).cities, catalogEmpty: catalog.length === 0 };
+  return { listing, filters, ...getCatalogSearchOptions(catalog), catalogEmpty: catalog.length === 0 };
 }

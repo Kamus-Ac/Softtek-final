@@ -19,6 +19,7 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 1.6.6 | Auditoría y cierre de la prueba de concepto. GrapesJS Core 0.23.9 adoptado como motor de edición de desarrollo. |
 | 2.1 | Página principal con búsqueda por texto y ciudad, exploración por cocina y directorio filtrado. |
 | 2.2 | Directorio con formulario propio, total filtrado y paginación de 12 restaurantes. |
+| 2.3 | Filtros por varias cocinas, eliminación individual y orden por nombre. |
 
 ## Instalación y ejecución
 
@@ -66,6 +67,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-renderer.t
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-builder-compatibility.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-search.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-directory.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-advanced-search.test.mjs
 npm run build
 ```
 
@@ -75,7 +77,7 @@ Las pruebas usan el ejecutor nativo de Node.js y comprueban integridad de datos,
 
 `HomeScreen` compone la presentación, `RestaurantSearchForm`, los enlaces por cocina y hasta tres restaurantes en el orden del servicio. `RestaurantCard` se usa en la portada y el directorio con el mismo `RestaurantSummary`, que puede incluir descripción y portada local. Si falta una imagen local válida, se usa el recurso de demostración.
 
-`RestaurantSearchForm` envía un formulario HTML GET a `/restaurantes` desde la portada y el directorio. Los parámetros pueden compartirse, recargarse y recorrerse en el historial del navegador.
+`RestaurantSearchForm` envía un GET a `/restaurantes` desde la portada y el directorio. Usa el componente `Form` de Next.js con una ruta como destino. Con JavaScript, las transiciones del enrutador restauran los controles desde la URL al recorrer el historial. El envío HTML nativo sigue disponible sin JavaScript.
 
 | Parámetro | Criterio |
 | --- | --- |
@@ -83,6 +85,7 @@ Las pruebas usan el ejecutor nativo de Node.js y comprueban integridad de datos,
 | `city` | Ciudad, con coincidencia exacta según la normalización del servicio. |
 | `cuisine` | Tipo de cocina. Puede repetirse para buscar cualquiera de los valores indicados. |
 | `page` | Página desde 1, en dígitos decimales y dentro del rango de enteros seguros de JavaScript. |
+| `sort` | `default` conserva el orden del servicio, `name-asc` ordena de A a Z y `name-desc` de Z a A. |
 
 El directorio interpreta los criterios en el servidor y llama a `RestaurantService.listPage(filters)`. Los filtros de texto, ciudad y cocina se aplican juntos. Se omiten los campos singulares repetidos, los valores vacíos o malformados, los criterios de más de 160 caracteres normalizados y los parámetros fuera de alcance. Un criterio bien formado que no coincide con el catálogo muestra el estado sin resultados. El servicio conserva su comparación sin distinguir mayúsculas ni acentos. Los errores se propagan al estado de error de la ruta.
 
@@ -99,11 +102,11 @@ node tests/browser/restaurant-search.mjs http://localhost:3100 --check-no-js
 
 ### Directorio paginado
 
-`RestaurantDirectoryScreen` reúne el formulario compartido, los criterios activos, el resumen, la cuadrícula de `RestaurantCard` y `DirectoryPagination`. El formulario restaura el texto y la ciudad desde la URL. Conserva los valores de cocina que recibió y empieza una búsqueda en la página 1. **Quitar filtros** vuelve al listado general. Los enlaces de paginación mantienen los criterios.
+`RestaurantDirectoryScreen` reúne el formulario compartido, los criterios activos, el resumen, la cuadrícula de `RestaurantCard` y `DirectoryPagination`. El formulario restaura los controles desde la URL y empieza una búsqueda en la página 1. Los enlaces de paginación mantienen los criterios y el orden.
 
 El tamaño provisional es de **12 restaurantes por página**. Si `page` falta, está vacío o repetido, o queda fuera del rango de enteros positivos seguros, se usa la página 1. Se aceptan espacios en los extremos y ceros iniciales. Los enlaces generados omiten `page=1`. Si se pide una página válida que excede el total disponible, un enlace lleva a la última página vigente y conserva los criterios. Cuando el total es cero, el destino es la página 1. Con una sola página se omite la navegación paginada.
 
-`RestaurantService.listPage({ ...filters, pagination: { page, pageSize } })` devuelve `{ items, page, pageSize, total }`. El mock filtra antes de recortar y cuenta todos los resultados filtrados. `list()` conserva su contrato para la portada y la generación de rutas de fichas. Para las ciudades, el directorio consulta por separado el catálogo completo del mock. Ante una futura API habrá que acordar una consulta paginada con total filtrado y orden estable, y una fuente completa de opciones del catálogo. La consulta de opciones podrá sustituirse de forma independiente del listado de resultados.
+`RestaurantService.listPage({ ...filters, pagination: { page, pageSize } })` devuelve `{ items, page, pageSize, total }`. El mock aplica los filtros, ordena el conjunto filtrado, calcula el total y recorta la página. `list()` conserva el orden predeterminado para la portada y la generación de rutas de fichas. El directorio consulta por separado el catálogo completo del mock para obtener ciudades y cocinas, incluso cuando la búsqueda actual no devuelve resultados.
 
 Para probar, abre `/restaurantes`, busca por texto y cambia de ciudad. Entra desde una cocina de la portada y comprueba que se conserva al enviar el formulario. Visita `/restaurantes?city=Monterrey&page=9` y usa el enlace a la página disponible. El catálogo habitual de tres restaurantes tiene una sola página. La prueba de navegador renderiza además el mismo directorio con **31 registros deterministas** en un contexto aislado de Playwright. Así comprueba tres páginas filtradas sin agregar registros al catálogo habitual.
 
@@ -114,7 +117,17 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/browser/restaurant-dir
 
 La verificación en Chrome con Playwright cubrió desarrollo y producción local a 320, 375, 768 y 1440 px. También comprobó la búsqueda GET sin JavaScript en producción local y la compatibilidad de la portada, las fichas, el editor y su vista previa. Las 49 pruebas existentes y las 7 nuevas pasaron con el ejecutor de Node.js.
 
-La Fase 2.3 podrá añadir controles de selección múltiple, filtros activos y ordenamiento sobre esta composición. Los parámetros actuales siguen describiendo únicamente texto, ciudad, cocina y página.
+### Búsqueda avanzada
+
+El formulario GET del directorio permite combinar texto, ciudad y varias cocinas. Las cocinas se combinan mediante **OR** y los grupos de texto, ciudad y cocina mediante **AND**. Texto y filtros comparten la comparación existente sin distinguir mayúsculas ni acentos. El parámetro `cuisine` se repite por cada opción. Se ignoran los duplicados equivalentes y se conservan las primeras 24 cocinas distintas y válidas. Cada criterio de texto, ciudad o cocina admite hasta 160 caracteres normalizados. Las ciudades y cocinas desconocidas con formato válido permanecen visibles para poder quitarlas.
+
+`ActiveFilters` muestra una acción individual por texto, ciudad y cocina. **Quitar filtros** borra esos criterios y conserva el orden. Para recuperar el orden original, elige **Orden predeterminado**. Cambiar criterios u orden vuelve a la página 1. Al paginar se conservan los criterios y `sort`. Un `sort` ausente, inválido o repetido usa el predeterminado. Los enlaces generados omiten `sort=default` y `page=1`. El orden por nombre usa comparación en español y desempata por identificador ascendente en ambas direcciones.
+
+Para comprobar el flujo, abre `/restaurantes`, selecciona Monterrey, Japonesa y Mexicana, y prueba ambos órdenes por nombre. Quita una cocina y luego pulsa **Quitar filtros**. Recarga la URL para comprobar que los controles y resultados conservan los criterios aplicados.
+
+La regresión de esta fase conserva las 56 pruebas anteriores y añade seis para normalización, orden en español y empates, ordenamiento antes de paginar y navegación de criterios. Las pruebas de Chrome usan los comandos del directorio paginado y recorren tres páginas con el catálogo aislado de 31 registros.
+
+Con backend quedan por acordar la búsqueda por texto, ciudad y cocinas, las reglas AND y OR, la normalización y sus límites, los órdenes permitidos y el desempate, la paginación posterior al ordenamiento, el total filtrado y una fuente completa de opciones. Son propuestas internas. Para la Fase 2.4 conviene conservar las URL reproducibles y validar el contrato con catálogos más amplios antes de añadir otros criterios. Los filtros de disponibilidad quedan pendientes de su modelo y servicio.
 
 ### Editor visual experimental
 

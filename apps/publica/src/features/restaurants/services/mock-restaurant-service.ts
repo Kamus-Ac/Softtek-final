@@ -5,6 +5,8 @@ import { mockRestaurants } from "@/mocks/restaurants";
 import type { RestaurantDetail, RestaurantSummary } from "../types/restaurant";
 import type { RestaurantService } from "./restaurant-service";
 
+const spanishNames = new Intl.Collator("es", { sensitivity: "base" });
+
 function summarize({ id, slug, name, description, cuisines, location, coverImage }: RestaurantDetail): RestaurantSummary {
   const { city, state, country } = location;
   return {
@@ -27,33 +29,38 @@ function paginate(matches: readonly RestaurantDetail[], { page, pageSize }: Rest
 }
 
 export function createMockRestaurantService(catalog: readonly RestaurantDetail[]): RestaurantService {
-  function matchRestaurants({ query, city, cuisines }: RestaurantFilters = {}) {
-
+  function findRestaurants({ query, city, cuisines, sort }: RestaurantFilters = {}) {
     const search = normalizeRestaurantTerm(query ?? "");
     const normalizedCity = normalizeRestaurantTerm(city ?? "");
-    const requestedCuisines = cuisines?.map(normalizeRestaurantTerm).filter(Boolean) ?? [];
+    const requestedCuisines = new Set(cuisines?.map(normalizeRestaurantTerm).filter(Boolean));
 
     // El directorio delegará el filtro por tamaño del grupo al servicio de disponibilidad.
-    return catalog.filter((restaurant) => {
+    const matches = catalog.filter((restaurant) => {
       const matchesQuery = normalizeRestaurantTerm(restaurant.name).includes(search) ||
         normalizeRestaurantTerm(restaurant.description ?? "").includes(search);
       const matchesCity = !normalizedCity || normalizeRestaurantTerm(restaurant.location.city) === normalizedCity;
-      const matchesCuisine = requestedCuisines.length === 0 ||
-        restaurant.cuisines.some((cuisine) => requestedCuisines.includes(normalizeRestaurantTerm(cuisine)));
+      const matchesCuisine = requestedCuisines.size === 0 ||
+        restaurant.cuisines.some((cuisine) => requestedCuisines.has(normalizeRestaurantTerm(cuisine)));
 
       return matchesQuery && matchesCity && matchesCuisine;
     });
 
+    if (sort === "name-asc" || sort === "name-desc") {
+      const direction = sort === "name-asc" ? 1 : -1;
+      matches.sort((left, right) => direction * spanishNames.compare(left.name, right.name)
+        || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+    }
+    return matches;
   }
 
   return {
     async list(filters) {
-      const matches = matchRestaurants(filters);
+      const matches = findRestaurants(filters);
       return (filters?.pagination ? paginate(matches, filters.pagination) : matches).map(summarize);
     },
 
     async listPage(filters) {
-      const matches = matchRestaurants(filters);
+      const matches = findRestaurants(filters);
       const { page, pageSize } = filters.pagination;
       return {
         items: paginate(matches, filters.pagination).map(summarize),
