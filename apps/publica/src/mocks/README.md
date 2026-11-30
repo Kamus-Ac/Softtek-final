@@ -21,7 +21,7 @@ Los adaptadores de `features/restaurants/services/` y `features/availability/ser
 
 ## Verificación manual
 
-Ejecuta `npm run dev` desde `apps/publica` y abre `/restaurantes`. Sigue los tres enlaces, comprueba que `/restaurantes/restaurante-demo` muestra Casa Oliva y que `/restaurantes/no-existe` devuelve el 404. El alias conserva su enlace a la ruta anterior de reserva.
+Ejecuta `npm run dev` desde `apps/publica` y abre `/restaurantes`. Sigue los tres enlaces, comprueba que `/restaurantes/restaurante-demo` muestra Casa Oliva y que `/restaurantes/no-existe` devuelve el 404. El formulario del alias de reserva envía la consulta al slug canónico de Casa Oliva.
 
 Para revisar los resultados de los adaptadores desde código de servidor, llama a `dataServices.restaurants.list({ query: "RAIZ" })` y a `dataServices.restaurants.getMenu("rest-raiz-norte")`. La búsqueda devuelve Raíz Norte y el menú contiene tres categorías con dos productos cada una.
 
@@ -36,4 +36,12 @@ En `dataServices.availability.getAvailability`, usa el identificador `rest-casa-
 | Un identificador desconocido con una consulta válida | `null`. |
 | Una fecha inexistente o un grupo de 0 personas | Rechazo con `RangeError`. |
 
-Los horarios simulados se devuelven como instantes RFC 3339 en UTC (`Z`) junto con `America/Mexico_City` para mostrarlos en la zona del restaurante. El escenario usa horas UTC que caen en el mismo día local y reglas semanales independientes de los horarios de apertura. Los resultados son ficticios y se calculan sin persistencia. La interfaz web actual solo integra el directorio y las fichas.
+Los horarios simulados se devuelven como instantes RFC 3339 en UTC (`Z`) junto con `America/Mexico_City` para mostrarlos en la zona del restaurante. Los tres escenarios usan horas UTC que caen en el mismo día local y reglas semanales independientes de la apertura habitual. Los resultados son ficticios y se calculan sin persistencia.
+
+| Restaurante | Días simulados | Horarios UTC y grupo máximo ficticio |
+| --- | --- | --- |
+| Casa Oliva | Martes a sábado | 19:00 para 4, 20:30 para 2 y 23:00 para 6 |
+| Raíz Norte | Miércoles a domingo | 18:30 para 2 y 21:00 para 6 |
+| Kumo | Jueves a sábado | 23:30 para 4 |
+
+La pantalla web de reserva usa estos escenarios. Un jueves futuro con dos personas muestra horarios en los tres restaurantes. Con siete personas, los tres devuelven una lista vacía.

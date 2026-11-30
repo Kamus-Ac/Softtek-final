@@ -20,6 +20,8 @@ Aplicación pública del monorepo con 14 patrones de ruta. El directorio y las f
 | 2.1 | Página principal con búsqueda por texto y ciudad, exploración por cocina y directorio filtrado. |
 | 2.2 | Directorio con formulario propio, total filtrado y paginación de 12 restaurantes. |
 | 2.3 | Filtros por varias cocinas, eliminación individual y orden por nombre. |
+| 2.4 | Fichas públicas con datos operativos y una ficha personalizada de demostración servida desde un documento V1 validado. |
+| 2.5 | Consulta interactiva de disponibilidad simulada y selección preliminar de horarios. |
 
 ## Instalación y ejecución
 
@@ -68,6 +70,8 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/page-builder-co
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-search.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-directory.test.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-advanced-search.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/restaurant-profile.test.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/availability.test.mjs
 npm run build
 ```
 
@@ -205,7 +209,7 @@ src/
 | `home` | Pantalla inicial y entrada al directorio. |
 | `discovery` | Directorio, filtros de búsqueda y lectura y construcción de parámetros. |
 | `restaurants` | Fichas públicas y acceso a restaurantes y menús mediante un servicio. |
-| `availability` | Modelos y consulta simulada por restaurante, fecha y número de personas. |
+| `availability` | Formulario, validación, consulta simulada y selección de horarios por restaurante, fecha y número de personas. |
 | `reservations` | Flujo de reserva y confirmación. Incluye ambas pantallas temporales. |
 | `auth` | Acceso y registro de clientes. Incluye las pantallas temporales de inicio de sesión y registro. |
 | `account` | Perfil y consulta del historial de reservas del cliente. Incluye ambas pantallas temporales. |
@@ -217,7 +221,7 @@ src/
 - Coloca los componentes de un dominio en su módulo. Extrae a `components/` los elementos con reutilización real entre pantallas. Los componentes compartidos pueden importar configuración e infraestructura general y deben quedar libres de dependencias de `features/`.
 - Coloca un adaptador de un dominio en `features/<módulo>/services/` cuando exista una integración concreta. Reserva `lib/` para infraestructura y utilidades transversales y `config/` para configuración compartida.
 - Importa los archivos concretos y usa `@/*` para resolver desde `src/*` cuando facilite la lectura. Evita las dependencias circulares y los `index.ts` globales que reexportan módulos completos.
-- Mantén el renderizador público libre de dependencias del editor. Las fichas públicas podrán componer el renderizador desde `app/`. Consulta los [límites de page-builder](src/features/page-builder/README.md).
+- Mantén el renderizador público libre de dependencias del editor. Casa Oliva usa el renderizador mediante la ficha personalizada de demostración. [Límites del constructor](src/features/page-builder/README.md)
 
 Los directorios reservados contienen `.gitkeep` para que Git los incluya antes de incorporar su primera implementación. Las pantallas actuales son demostrativas. La consulta de disponibilidad real, las reservas, la autenticación y la persistencia en servidor siguen pendientes.
 
@@ -261,16 +265,71 @@ El tema, la composición y el contenido editorial pertenecen a la personalizaci�
 | --- | --- |
 | `RestaurantService` | `list(filters?)`, `listPage(filters)`, `getBySlug(slug)` y `getMenu(restaurantId)`. |
 | `AvailabilityService` | `getAvailability({ restaurantId, date, partySize })`. |
+| `PublishedPageService` | `getByRestaurantId(restaurantId)` para obtener la revisión publicada. |
 
-`src/lib/data-services.ts` selecciona los adaptadores del servidor. Durante esta fase ambos usan las fuentes locales de `src/mocks/`, también al ejecutar una compilación local de producción. Antes de publicar la plataforma real, se sustituirán ambos adaptadores en ese archivo, se retirará el alias de demostración y se verificará que el despliegue use el contrato autorizado. Las rutas seguirán consumiendo las mismas interfaces y cada adaptador convertirá los DTO del backend a modelos de dominio.
+`src/lib/data-services.ts` selecciona los adaptadores del servidor. Los tres usan las fuentes locales de `src/mocks/`, también en la compilación local de producción. Cada adaptador futuro deberá traducir los DTO del backend a modelos de dominio.
 
-El layout compartido por ficha y reserva obtiene los slugs de `RestaurantService.list()` mediante `generateStaticParams` y añade el alias de `config/routes.ts`. Con `dynamicParams = false`, una ficha incluida después del build y su página de reserva quedan fuera de ese despliegue hasta volver a compilar. Así Next.js puede responder HTTP 404 para un slug desconocido antes de iniciar el streaming. Para un catálogo dinámico, hay que decidir con backend cuándo se resuelve un slug que no estaba en el build, cómo se invalidan las fichas y cómo se conserva el estado HTTP 404. Una pantalla 404 puede llegar con HTTP 200 si la respuesta ya empezó a transmitirse. [Generación de parámetros estáticos](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) · [Streaming y códigos HTTP](https://nextjs.org/docs/app/api-reference/file-conventions/loading)
+El layout obtiene los slugs de `RestaurantService.list()` mediante `generateStaticParams` y añade el alias de `config/routes.ts`. La ficha pública usa esa lista para prerenderizar y necesita un nuevo build para incorporar otros slugs. La ruta de reserva se renderiza por solicitud porque lee los parámetros de consulta y necesita la hora actual. Resuelve el slug antes de mostrar la carga de disponibilidad para conservar el HTTP 404. Los indicadores de carga general se aplican a los grupos público y editor. [Generación de parámetros estáticos](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) · [Streaming y códigos HTTP](https://nextjs.org/docs/app/api-reference/file-conventions/loading)
 
-La búsqueda de restaurantes compara el texto con el nombre y la descripción. Los filtros admiten coincidencia exacta por ciudad y cualquiera de las cocinas seleccionadas. Las comparaciones ignoran mayúsculas y acentos. La paginación empieza en 1, conserva el orden del conjunto de demostración y se aplica después de filtrar. El filtro `partySize` se reserva para una composición posterior: cuando el flujo capture una fecha, consultará disponibilidad para los candidatos y aplicará el criterio antes de paginar, o delegará la operación a backend si el contrato admite ese filtro.
+La búsqueda de restaurantes compara el texto con el nombre y la descripción. Los filtros admiten coincidencia exacta por ciudad y cualquiera de las cocinas seleccionadas. Las comparaciones ignoran mayúsculas y acentos. La paginación empieza en 1, conserva el orden del conjunto de demostración y se aplica después de filtrar. La consulta por fecha y `partySize` está disponible en cada ficha de reserva. Incorporarla al directorio requiere aplicar el criterio antes de paginar o delegarlo a backend.
 
 Un listado sin coincidencias devuelve `[]`. Un restaurante desconocido devuelve `null` y la ficha pública lo transforma en un 404. Una consulta de disponibilidad válida sin horarios devuelve un resultado con `slots: []`. Las fechas o tamaños de grupo inválidos y la paginación inválida se rechazan con `RangeError`. Son convenciones internas de los adaptadores actuales.
 
 Consulta los restaurantes, los casos de disponibilidad y los pasos de verificación en el [README de datos de demostración](src/mocks/README.md).
+
+## Fichas públicas de restaurantes
+
+En `/restaurantes/[slug]`, el servidor resuelve el slug con `RestaurantService` y consulta `PublishedPageService` con el identificador del restaurante que devolvió ese servicio. La interfaz de publicación es una propuesta interna. Devuelve `null` cuando no hay publicación o un registro con `revision` y `document` (`PageDocumentV1`, que ya contiene las identidades del documento y su propietario).
+
+La ficha estándar de Raíz Norte y Kumo muestra la información pública del catálogo. Incluye cocina, descripción, portada y galería cuando existen, dirección, menú ordenado con precios en su moneda y estado de cada platillo, horarios por día y contacto como texto. Los días cerrados y los intervalos que terminan al día siguiente se identifican explícitamente. Si faltan horarios o platillos, la ficha lo indica. Ambos tipos de ficha enlazan a la reserva demostrativa con el slug canónico.
+
+Casa Oliva usa un documento local adaptado de los fixtures `basico` y `widgets` del constructor y mantenido en `src/mocks/published-pages.ts`. Es una publicación ficticia. `PageRenderer` muestra el V1 en servidor y recibe un contexto operativo proyectado desde el restaurante ya resuelto. Lee el menú de la ficha cuando existe y sólo consulta el servicio de menú cuando falta. El layout mantiene la navegación de la plataforma fuera de los estilos del documento. [Integración con el constructor](src/features/page-builder/README.md#ficha-pública-personalizada)
+
+Si la publicación es incompatible o pertenece a otro restaurante, se registra el fallo de validación en el servidor y se muestra la ficha estándar del restaurante solicitado. La ausencia de publicación es un caso normal. Los errores del servicio se propagan al manejo de errores de Next.js. Un slug desconocido conserva HTTP 404. El proyecto editable y los borradores guardados en el navegador quedan en el flujo del editor y su vista previa.
+
+### Metadatos y SEO
+
+El título y la descripción proceden de la ficha operativa. El alias `restaurante-demo` sigue mostrando Casa Oliva y lleva `noindex, follow`. Cuando se apruebe el origen público, configura `PUBLIC_SITE_ORIGIN` durante el build con un origen HTTP(S) sin ruta, credenciales, parámetros ni fragmento. Next.js emitirá el canónico del slug real, también para el alias, y usará la portada autorizada para Open Graph cuando exista. Sin ese origen se emiten título y descripción, y se omiten el canónico absoluto y las imágenes sociales.
+
+### Verificación local
+
+En `apps/publica`, ejecuta `npm run lint`, `npm run typecheck` y `npm run build`. La regresión usa el ejecutor de Node y el renderizador React del servidor.
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mock-services.test.mjs tests/page-document.test.mjs tests/page-draft.test.mjs tests/page-renderer.test.mjs tests/page-builder-compatibility.test.mjs tests/restaurant-search.test.mjs tests/restaurant-directory.test.mjs tests/restaurant-advanced-search.test.mjs tests/restaurant-profile.test.mjs
+```
+
+Con Chrome y Playwright disponibles, ejecuta `node tests/browser/restaurant-profile.mjs http://localhost:3000` contra desarrollo y repite con el puerto de `npm run start -- --port 3100` tras compilar. `PLAYWRIGHT_MODULE` admite la ruta a una instalación existente. La prueba abre fichas desde la portada y el directorio, comprueba respuestas directas, foco y anchos de 320, 375, 768 y 1440 px, inspecciona recursos públicos y verifica la independencia del borrador en perfiles aislados.
+
+La validación de esta fase incluyó 70 pruebas de Node y el recorrido en Chrome 158 con Playwright en desarrollo y producción local.
+
+Para recorrerlo manualmente, abre Casa Oliva, Raíz Norte y Kumo desde la portada. Revisa el menú, horarios, ubicación y contacto de cada ficha. Usa la acción de reserva y regresa con **Volver al directorio**. Abre también `/restaurantes/restaurante-demo` y `/restaurantes/no-existe`. En un perfil de prueba, edita el título en `/editor/demo-restaurant`, guarda y comprueba la revisión en la vista previa. Recarga `/restaurantes/casa-oliva` y verifica que conserva su contenido público.
+
+## Consulta de disponibilidad
+
+Desde las tres fichas, la acción de reserva conduce a `/restaurantes/[slug]/reservar`. El formulario GET envía `date` y `partySize` al slug canónico. El servidor obtiene la identidad y la zona horaria desde `RestaurantService`. El alias `restaurante-demo` muestra el formulario de Casa Oliva. Se ignoran parámetros ajenos, incluido cualquier identificador de restaurante suministrado en la URL.
+
+La pantalla inicia sin consultar, con la fecha del restaurante y dos personas. Usa su zona IANA para calcular el día inicial y mínimo en cada solicitud. `date` debe representar hoy o un día futuro válido en formato `YYYY-MM-DD`. `partySize` debe ser un entero decimal positivo y seguro. Una consulta incompleta, repetida o malformada muestra el error del campo y permite corregirlo. Se conservan los criterios válidos en la URL al recargar o recorrer el historial. Los límites de interfaz corresponden al formato de fecha y al rango de enteros seguros de JavaScript. Los límites comerciales quedan pendientes.
+
+`AvailabilitySearchForm` sirve el formulario. `AvailabilityResults` consulta el `AvailabilityService` existente en servidor y verifica identidad, criterios, zona e instantes. Distingue carga, resultados, lista vacía, respuesta incompatible y fallo de servicio. Una zona inválida o ausente bloquea la consulta y muestra un aviso. Los instantes se presentan en español, por orden cronológico y en la zona del restaurante. Se excluyen los que ya empezaron. Como criterio provisional, el resultado puede incluir horas del día consultado o del siguiente. Estas últimas llevan el rótulo **día siguiente**. Las horas repetidas se distinguen por el desplazamiento horario cuando corresponde.
+
+`AvailabilitySlotPicker` presenta un grupo de selección única y el resumen preliminar. Cambiar los criterios limpia la selección. Cambiar de restaurante o recibir un conjunto distinto de horarios reinicia el selector. El horario se identifica por su ID si existe o por el instante original. `AvailabilitySelection` reúne el ID del restaurante resuelto, la fecha consultada, el número de personas, la zona IANA y el horario original con su instante y su ID opcional. Para la Fase 2.6, el formulario podrá recibir esa selección y deberá revalidarla con backend antes de crear la reserva. La consulta GET funciona sin JavaScript en producción local. El resumen interactivo requiere JavaScript.
+
+El adaptador reutiliza los escenarios semanales por restaurante y los límites ficticios por horario. Los horarios comerciales siguen describiendo la apertura habitual. Los widgets del editor conservan sus ejemplos fijos y la integración interactiva del widget queda para una fase posterior. [Escenarios de disponibilidad](src/mocks/README.md#verificación-manual)
+
+### Prueba manual y regresión
+
+Abre Casa Oliva y selecciona un jueves futuro con dos personas para ver tres horarios. Selecciona uno y revisa el resumen. Cambia a seis personas para obtener un horario. Consulta un lunes o elige siete personas para ver el estado vacío. Recarga y usa Atrás y Adelante para revisar los criterios. Abre también la reserva de Raíz Norte, Kumo, `restaurante-demo` y un slug inexistente.
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/availability.test.mjs
+node tests/browser/availability.mjs http://localhost:3000
+node tests/browser/availability.mjs http://localhost:3100 --no-js
+```
+
+Ejecuta el último comando sobre una compilación local iniciada con `npm run start -- --port 3100`. Los casos de Node usan un reloj fijo. La prueba en Chrome usa perfiles aislados y cubre teclado, selección, historial, consulta GET, anchos de 320, 375, 768 y 1440 px, y recursos descargados.
+
+La validación de esta fase incluyó las 70 pruebas anteriores, 11 nuevas de disponibilidad y los recorridos en Chrome 158 en desarrollo y producción local.
 
 ## Rutas y layouts
 
@@ -289,10 +348,11 @@ Desde `/restaurantes` puedes abrir las fichas de `casa-oliva`, `raiz-norte` y `k
 
 ## Límites de la demostración y preparación para publicar
 
-- Las pantallas de reserva y confirmación son demostrativas. La reserva se abre para los mismos slugs que sus fichas y la futura implementación tendrá que confirmar disponibilidad y crear la reserva mediante backend.
+- La pantalla de reserva consulta disponibilidad simulada y permite seleccionar un horario preliminar. La confirmación sigue siendo una pantalla de demostración independiente.
 - `/login` y `/registro` son pantallas informativas. `/perfil` y `/mis-reservas` requieren autenticación y autorización para consultar datos de una cuenta.
-- El workspace y la vista previa necesitan autenticación, autorización en servidor y verificación de propiedad o permisos sobre el restaurante. La lectura de borradores y la publicación requieren permisos propios. El renderizador público consumirá contenido publicado.
-- Antes de publicar, sustituye los adaptadores mock, retira el alias de demostración y valida los DTO recibidos de la API antes de convertirlos. Acuerda con backend el contrato de catálogo, disponibilidad y reservas, además de la política de visibilidad de fichas y borradores.
+- El workspace y la vista previa necesitan autenticación, autorización en servidor y verificación de propiedad o permisos sobre el restaurante. La lectura de borradores y la publicación requieren permisos propios. Backend deberá validar el V1, persistir la revisión publicada de forma transaccional y acordar cómo retirar publicaciones e invalidar las páginas prerenderizadas.
+- Antes de un despliegue real, sustituye los adaptadores mock, retira el alias de demostración y valida los DTO antes de convertirlos. La accesibilidad de páginas personalizadas también depende del contraste, orden de encabezados y textos alternativos elegidos en el documento editorial.
+- Antes de la Fase 2.6, acuerda con backend la consulta por restaurante, fecha local y grupo, los IDs estables, la zona IANA y los instantes con offset, las ventanas de anticipación, los tamaños admitidos, las excepciones y horarios especiales, el tratamiento de medianoche, la capacidad reservable, las respuestas vacías y los errores. Define cómo se revalidará el horario ante cambios concurrentes justo antes de crear la reserva.
 
 ## Responsabilidades
 

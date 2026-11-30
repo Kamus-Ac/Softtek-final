@@ -242,6 +242,16 @@ En Chrome con Playwright, el flujo de edición, guardado, vista previa y regreso
 6. Guarda una composición con portada, texto enriquecido, grupos de dos y tres columnas, galería y widgets. Abre **Abrir vista previa** y compara con el lienzo al mismo ancho. Prueba **Tableta**, **Móvil** y una ventana de ancho intermedio. Cambia un bloque al volver al editor y comprueba la confirmación al salir y la revisión mostrada después de guardar.
 7. Abre la ruta de vista previa en un perfil sin borrador y en `/editor/rest-kumo/preview`. En una revisión válida, verifica que **Reservar mesa** abra la ruta demostrativa de Casa Oliva.
 
+## Ficha pública personalizada
+
+En la Fase 2.4, `/restaurantes/[slug]` resuelve la ficha con `RestaurantService` y consulta `PublishedPageService` mediante el identificador operativo devuelto. El contrato interno admite una revisión positiva y un `PageDocumentV1`. El adaptador simulado entrega sólo el documento de Casa Oliva, adaptado de los fixtures `basico` y `widgets`, con una copia independiente por lectura. Si el documento falta, resulta inválido o pertenece a otro restaurante, la ruta usa la ficha estándar. Los fallos de validación se registran y los fallos de servicio se propagan.
+
+El renderizado público usa `PageRenderer` en servidor, con la navegación de la plataforma fuera de los límites de estilos V1. La proyección operativa compartida recibe el restaurante ya resuelto y el menú público. El editor conserva la asociación `demo-restaurant` y sus ejemplos fijos de disponibilidad. La ficha personalizada de demostración incluye un enlace de reserva con el slug canónico. Los horarios reservables se integrarán desde el servicio operativo en una fase posterior.
+
+El flujo local sigue usando `PageDraftRepository` para la edición y la vista previa. Guardar un borrador sólo afecta a su revisión en ese perfil y origen. La publicación simulada se resuelve en servidor y su contrato contiene el V1, sin el proyecto editable ni acceso a `localStorage`. Una publicación real requerirá autorización y validación en servidor, persistencia transaccional de revisiones y una política para invalidar el contenido prerenderizado.
+
+Las pruebas de la fase verifican la selección en servidor, el propietario, el aislamiento de estilos, la ausencia de GrapesJS y la independencia entre la revisión local y la página pública. La accesibilidad de documentos editoriales depende también de su jerarquía de encabezados, contraste y textos alternativos. [Pruebas de la ficha pública](../../../README.md#verificación-local)
+
 ## Auditoría y compatibilidad
 
 Los tres [fixtures de compatibilidad](../../../tests/fixtures/page-builder/) capturan el editor real con Core 0.23.9. Cada caso conserva su editable, salida V1, IDs, y metadatos de almacenamiento. La regresión verifica conversión equivalente, recuperación por repositorio, renderizado de los mismos IDs y límites de dependencias. Se preservan las pruebas de documentos históricos. Consulta el [ADR 001](../../../docs/adr/001-adopcion-grapesjs.md) para las responsabilidades de cada versión, la estrategia de migración, las deudas, las mediciones y los pendientes de backend.
@@ -270,7 +280,7 @@ Con GrapesJS 0.23.9 adoptado para desarrollo, conserva los fixtures de compatibi
 - El gestor de almacenamiento automático de GrapesJS, la telemetría, los iconos desde CDN, la carga de imágenes y la entrada de URL de recursos están desactivados. El selector de imágenes ofrece el recurso local de la demostración.
 - Los bloques tienen contenido definido en el código. El lienzo acepta pegado como texto plano y restringe la ejecución de scripts y la carga de recursos externos mediante CSP. Se deshabilitan las entradas de HTML externo y no se publica el resultado del editor.
 - El workspace y su vista previa requieren autenticación y autorización en servidor, incluida la comprobación de permisos sobre el restaurante. La prueba es para uso local.
-- Casa Oliva ofrece seis productos sin imágenes de platillos. El control de visibilidad se aplica cuando el servicio proporciona una imagen local admitida. Queda pendiente conectar el renderizador al contenido publicado de las fichas públicas.
+- Casa Oliva ofrece seis productos sin imágenes de platillos. El control de visibilidad se aplica cuando el servicio proporciona una imagen local admitida. La ficha pública usa el renderizador con la publicación simulada de la Fase 2.4. El widget de disponibilidad conserva sus ejemplos fijos. [Ficha pública personalizada](#ficha-pública-personalizada)
 
 ## Directorios
 
@@ -284,14 +294,14 @@ Con GrapesJS 0.23.9 adoptado para desarrollo, conserva los fixtures de compatibi
 | `schemas/` | Conversión y validación de documentos, valores JSON y declaraciones de estilos de V1. |
 | `theme/` | Configuración visual de colores, tipografía y estilos. |
 | `hooks/` | Estado e interacción específicos del editor. |
-| `services/` | Contexto operativo del editor, interfaz de borradores y adaptador local. |
+| `services/` | Proyección operativa, asociación del editor y servicios de borradores y publicación. |
 | `types/` | Documento y borrador V1, opciones editables y proyección pública compartida de los widgets. |
 | `utils/` | Utilidades internas del sistema de páginas. |
 
 ## Límites
 
 - El editor y el renderizador público se desarrollan por separado. `renderer/` y su código compartido deben poder ejecutarse sin importar `editor/`, los hooks interactivos del editor ni la biblioteca de edición.
-- El contenido personalizado se representará mediante documentos serializables y versionados. Se distinguirán los borradores del contenido publicado. El renderizado público usará contenido publicado y la vista previa de borradores requerirá autorización.
+- El contenido personalizado se representa con documentos V1 serializables y versionados. La ficha personalizada consume una publicación simulada. El acceso a borradores en servidor requerirá autorización.
 - Los bloques de menú, horarios, ubicación, disponibilidad y reservas consumirán datos autorizados del restaurante. Los precios, la disponibilidad de productos y los horarios reservables son datos operativos. Los ajustes de tema, contenido y composición respetarán las reglas de negocio de reservas.
 - La persistencia en servidor, la publicación y la autorización dependerán de contratos acordados con backend.
 - La adopción para desarrollo queda registrada en el ADR. La publicación depende del contrato de almacenamiento y autorización del servidor.

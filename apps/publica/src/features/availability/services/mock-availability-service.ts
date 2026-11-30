@@ -1,24 +1,13 @@
 import { mockAvailability } from "@/mocks/availability";
 import { mockRestaurants } from "@/mocks/restaurants";
 import type { AvailabilityService } from "./availability-service";
-
-function parseCalendarDate(date: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("0000")) {
-    throw new RangeError("La fecha debe usar el formato YYYY-MM-DD.");
-  }
-
-  const calendarDate = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== date) {
-    throw new RangeError("La fecha de disponibilidad debe existir en el calendario.");
-  }
-
-  return calendarDate;
-}
+import { parseCalendarDate } from "../utils/availability-date";
 
 export const mockAvailabilityService: AvailabilityService = {
   async getAvailability(query) {
     const { restaurantId, date, partySize } = query;
     const calendarDate = parseCalendarDate(date);
+    if (!calendarDate) throw new RangeError("Indica una fecha existente con el formato YYYY-MM-DD.");
 
     if (!restaurantId.trim() || !Number.isSafeInteger(partySize) || partySize < 1) {
       throw new RangeError("Indica un restaurante y un número entero positivo de personas.");

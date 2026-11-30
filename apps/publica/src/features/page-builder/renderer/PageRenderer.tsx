@@ -19,7 +19,7 @@ export function PageRenderer({ document, restaurantId, context }: {
   return (
     <div data-page-renderer={instanceId}>
       <style>{buildPageStyles(page, instanceId)}</style>
-      <article data-page-root="" data-page-document={page.documentId} aria-label="Página personalizada">
+      <article data-page-root="" aria-label="Página personalizada">
         {page.blocks.map((block) => <BlockRenderer key={block.id} block={block} context={context} />)}
       </article>
     </div>

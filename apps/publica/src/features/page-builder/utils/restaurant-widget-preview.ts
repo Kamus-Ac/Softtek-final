@@ -1,26 +1,9 @@
 import type { AvailabilityResult } from "@/features/availability/types/availability";
-import type { OpeningHours } from "@/features/restaurants/types/opening-hours";
 import { routes } from "@/config/routes";
 import type { MenuWidgetOptions } from "../types/menu-widget";
 import type { AvailabilityExample, RestaurantPageContext, RestaurantWidgetOptions } from "../types/restaurant-widgets";
 
-const weekdays = [
-  ["monday", "Lunes"], ["tuesday", "Martes"], ["wednesday", "Miércoles"], ["thursday", "Jueves"],
-  ["friday", "Viernes"], ["saturday", "Sábado"], ["sunday", "Domingo"],
-] as const;
-
-export function formatOpeningHours(hours: OpeningHours | null, showClosedDays: boolean) {
-  if (!hours) return [];
-  return weekdays.flatMap(([key, label]) => {
-    const day = hours[key];
-    if (day.status === "closed") return showClosedDays ? [{ label, value: "Cerrado" }] : [];
-    return [{
-      label,
-      value: day.intervals.map(({ opensAt, closesAt, closesNextDay }) =>
-        `${opensAt}–${closesAt}${closesNextDay ? " (día siguiente)" : ""}`).join(" · "),
-    }];
-  });
-}
+export { formatOpeningHours, isPublicRestaurantImage as isLocalMenuImage } from "@/features/restaurants/utils/restaurant-display";
 
 export function projectAvailabilityExample(
   date: string, partySize: number, result: AvailabilityResult | null,
@@ -39,10 +22,6 @@ export function describeAvailability(times: AvailabilityExample["times"]): strin
 
 export function getReservationPath(context: Pick<RestaurantPageContext, "slug"> | null) {
   return context ? routes.reserve(context.slug) : null;
-}
-
-export function isLocalMenuImage(url: string) {
-  return /^\/images\/(?:[\w-]+\/)*[\w-]+\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(url);
 }
 
 export function getMenuHeading(title: MenuWidgetOptions["menuTitle"], context: RestaurantPageContext | null) {

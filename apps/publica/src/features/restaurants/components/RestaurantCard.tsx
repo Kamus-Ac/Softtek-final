@@ -2,13 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { routes } from "@/config/routes";
 import type { RestaurantSummary } from "../types/restaurant";
+import { isPublicRestaurantImage } from "../utils/restaurant-display";
 
 const placeholder = { url: "/images/restaurant-placeholder.svg", alt: "" };
-const localImagePath = /^\/images\/(?:[\w-]+\/)*[\w-]+\.(?:avif|gif|jpe?g|png|svg|webp)$/i;
 
 export function RestaurantCard({ restaurant }: { restaurant: RestaurantSummary }) {
   const { name, slug, description, location, cuisines, coverImage } = restaurant;
-  const image = coverImage && localImagePath.test(coverImage.url) ? coverImage : placeholder;
+  const image = coverImage && isPublicRestaurantImage(coverImage.url) ? coverImage : placeholder;
   const place = [location.city, location.state].map((part) => part.trim()).filter(Boolean).join(", ");
 
   return (
