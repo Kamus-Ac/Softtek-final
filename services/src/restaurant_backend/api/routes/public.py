@@ -1,0 +1,106 @@
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import select
+
+from restaurant_backend.api.dependencies import DB, commit
+from restaurant_backend.core.errors import require
+from restaurant_backend.core.security import timestamp
+from restaurant_backend.database.models import Reservation, Restaurant, RestaurantPage
+from restaurant_backend.schemas.inputs import Booking, Cancel, Slot
+from restaurant_backend.services import auth, catalog, reservations
+
+router = APIRouter(tags=["public"])
+
+
+def public_restaurant(db, slug):
+    row = db.scalar(select(Restaurant).where(Restaurant.slug == slug, Restaurant.active.is_(True)))
+    require(row is not None, "Restaurante no encontrado", 404)
+    return row
+
+
+@router.get("/public/restaurants")
+def directory(db: DB, q: str = "", city: str = "", cuisine: str = "", guests: int | None = None):
+    query = (
+        select(Restaurant)
+        .join(RestaurantPage)
+        .where(Restaurant.active.is_(True), RestaurantPage.published_at.is_not(None))
+    )
+    for value, column in [(q, Restaurant.name), (city, Restaurant.city), (cuisine, Restaurant.cuisine)]:
+        if value:
+            query = query.where(column.ilike("%" + value[:100] + "%"))
+    if guests is not None:
+        require(1 <= guests <= 30, "Personas inválidas")
+    return [
+        catalog.profile_view(db, r.id)
+        for r in db.scalars(query.order_by(Restaurant.name))
+        if guests is None or any(t.seats >= guests for t in catalog.tables(db, r.id))
+    ]
+
+
+@router.get("/public/restaurants/{slug}")
+def profile(slug: str, db: DB):
+    return catalog.profile_view(db, public_restaurant(db, slug).id)
+
+
+@router.get("/public/restaurants/{slug}/page")
+def page(slug: str, db: DB):
+    row = db.get(RestaurantPage, public_restaurant(db, slug).id)
+    require(row is not None and row.published_at is not None, "Página aún no publicada", 404)
+    return {"html": row.published_html, "css": row.published_css, "publishedAt": timestamp(row.published_at)}
+
+
+@router.get("/public/restaurants/{slug}/availability")
+def availability(slug: str, date: str, time: str, guests: int, db: DB):
+    data = Slot(date=date, time=time, guests=guests)
+    return [
+        {"id": t.id, "label": t.label, "seats": t.seats}
+        for t in reservations.available(db, public_restaurant(db, slug).id, data)
+    ]
+
+
+@router.post("/public/restaurants/{slug}/reservations", status_code=201)
+async def reserve(slug: str, data: Booking, request: Request, db: DB):
+    request.app.state.rate.check(request, "reserve")
+    rid = public_restaurant(db, slug).id
+    user = auth.authenticate(db, request.headers.get("authorization", ""))
+    if user and user.role == "customer":
+        require(user.email == data.email.lower(), "Usa el correo de tu cuenta")
+    result = reservations.reserve(
+        db, rid, data, request.app.state.settings, user.id if user and user.role == "customer" else None
+    )
+    await commit(request, db, rid, "reservations")
+    return result
+
+
+@router.get("/public/reservations/{reservation_id}")
+def confirmation(reservation_id: str, token: str, db: DB, response: Response):
+    row = db.scalar(select(Reservation).where(Reservation.id == reservation_id, Reservation.secret == token))
+    require(row is not None, "Reserva no encontrada", 404)
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        **reservations.reservation_view(db, row),
+        "restaurant": catalog.profile_view(db, row.restaurant_id),
+    }
+
+
+@router.post("/public/reservations/{reservation_id}/cancel")
+async def cancel(reservation_id: str, data: Cancel, request: Request, db: DB):
+    row = db.scalar(
+        select(Reservation).where(Reservation.id == reservation_id, Reservation.secret == data.token)
+    )
+    require(row is not None, "Reserva no encontrada", 404)
+    result = reservations.transition(db, row.restaurant_id, row.id, "cancelled")
+    await commit(request, db, row.restaurant_id, "reservations")
+    return result
+
+
+@router.post("/api/customer/reservations/{reservation_id}/cancel")
+async def customer_cancel(reservation_id: str, request: Request, db: DB):
+    user = auth.authenticate(db, request.headers.get("authorization", ""))
+    auth.require_role(user, {"customer"})
+    row = db.scalar(
+        select(Reservation).where(Reservation.id == reservation_id, Reservation.customer_id == user.id)
+    )
+    require(row is not None, "Reserva no encontrada", 404)
+    result = reservations.transition(db, row.restaurant_id, row.id, "cancelled")
+    await commit(request, db, row.restaurant_id, "reservations")
+    return result

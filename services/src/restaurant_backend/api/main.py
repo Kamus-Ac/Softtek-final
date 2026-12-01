@@ -1,0 +1,165 @@
+import asyncio
+import json
+import time
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+from fastapi import FastAPI, Request, WebSocket
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
+
+from restaurant_backend.api.realtime import Hub
+from restaurant_backend.api.routes import auth, catalog, operations, pages, public, vision
+from restaurant_backend.core.config import Settings
+from restaurant_backend.core.errors import DomainError, require
+from restaurant_backend.database.models import Base
+from restaurant_backend.database.seed import seed_demo
+from restaurant_backend.database.session import Database
+from restaurant_backend.services.auth import authenticate, authorize
+
+
+class RateLimiter:
+    def __init__(self):
+        self.entries = {}
+
+    def check(self, request, action):
+        now = time.monotonic()
+        if len(self.entries) > 5000:
+            self.entries = {key: value for key, value in self.entries.items() if value[1] > now}
+        key = (request.client.host if request.client else "local", action)
+        count, until = self.entries.get(key, (0, now + 600))
+        if until <= now:
+            count, until = 0, now + 600
+        require(count < 120, "Demasiados intentos. Intenta más tarde.", 429)
+        self.entries[key] = (count + 1, until)
+
+
+def create_app(settings: Settings | None = None):
+    settings = settings or Settings()
+    database = Database(settings.database_url)
+    if settings.initialize_test_database:
+        require(settings.environment == "test", "La inicialización automática solo está permitida en pruebas")
+        Base.metadata.create_all(database.engine)
+        with database.sessions.begin() as db:
+            seed_demo(db)
+    hub = Hub(database)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        yield
+        await hub.close()
+        database.engine.dispose()
+
+    app = FastAPI(title="Restaurant Platform API", version="0.3.0", lifespan=lifespan)
+    app.state.database, app.state.settings, app.state.hub, app.state.rate = (
+        database,
+        settings,
+        hub,
+        RateLimiter(),
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+        allow_credentials=False,
+    )
+
+    @app.middleware("http")
+    async def metadata(request: Request, call_next):
+        request.state.request_id = str(uuid4())
+        if int(request.headers.get("content-length", "0")) > 2_000_000:
+            return JSONResponse({"error": "El contenido supera el tamaño permitido"}, status_code=413)
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.headers.get("authorization") or "/reservations" in request.url.path:
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(DomainError)
+    async def domain_error(request, error):
+        return JSONResponse(
+            {"error": str(error), "code": error.code, "requestId": request.state.request_id},
+            status_code=error.status,
+            headers={"Retry-After": "600"} if error.status == 429 else {},
+        )
+
+    @app.exception_handler(IntegrityError)
+    async def conflict(request, error):
+        return JSONResponse(
+            {
+                "error": "Los datos entran en conflicto con un registro existente",
+                "code": "conflict",
+                "requestId": request.state.request_id,
+            },
+            status_code=409,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    @app.exception_handler(ValidationError)
+    async def invalid(request, error):
+        return JSONResponse(
+            {
+                "error": "Datos inválidos",
+                "code": "validation_error",
+                "details": [{"field": list(item["loc"]), "message": item["msg"]} for item in error.errors()],
+            },
+            status_code=422,
+        )
+
+    @app.get("/health", tags=["system"])
+    def health():
+        return {
+            "status": "ok",
+            "version": "0.3.0",
+            "database": database.engine.dialect.name,
+            "backend": "python-fastapi",
+            "vision": "guided-demo",
+            "email": "demo-outbox",
+        }
+
+    for router in [
+        auth.router,
+        public.router,
+        catalog.router,
+        operations.router,
+        pages.router,
+        vision.router,
+    ]:
+        app.include_router(router)
+
+    @app.websocket("/ws")
+    async def websocket(socket: WebSocket):
+        await socket.accept()
+        try:
+            require(
+                not socket.headers.get("origin") or socket.headers["origin"] in settings.cors_origins,
+                "Origen no permitido",
+                403,
+            )
+            raw = await asyncio.wait_for(socket.receive_text(), timeout=5)
+            require(len(raw) <= 8192, "Mensaje demasiado grande")
+            data = json.loads(raw)
+            with database.sessions() as db:
+                user = authenticate(db, "Bearer " + str(data.get("token", "")))
+                require(user is not None, "Sesión inválida", 401)
+                authorize(user, str(data.get("restaurantId", "")))
+            hub.connections[socket] = (data["token"], data["restaurantId"])
+            await socket.send_json({"type": "connected"})
+            while True:
+                # Only the initial authentication frame is accepted; no client-side business commands.
+                message = await socket.receive_text()
+                require(len(message) <= 8192, "Mensaje demasiado grande")
+        except Exception:
+            try:
+                await socket.close(1008)
+            except Exception:
+                pass
+        finally:
+            hub.connections.pop(socket, None)
+
+    return app

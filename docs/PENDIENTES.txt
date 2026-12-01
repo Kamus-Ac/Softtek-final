@@ -1,0 +1,64 @@
+CONTINUIDAD DEL PROYECTO - BETA 0.3
+Fecha: 30 de noviembre de 2026
+
+REPOSITORIO Y ALCANCE
+- Trabajar en Softtek-final, rama Beta. No modificar restaurant-pos.
+- Fork: bdiazsofttek-oss/Softtek-final. Integrar mediante PR hacia
+  Kamus-Ac/Softtek-final, rama Beta; no hacia main.
+- El despliegue se deja para el final, como se acordó.
+
+LO ENTREGADO
+- apps/gestion: React/Next App Router, TypeScript y GrapesJS.
+- apps/publica: React/Next App Router, TypeScript y páginas públicas SSR.
+- services: un proyecto Python con FastAPI, SQLAlchemy, Alembic y visión.
+- Sin carpeta beta ni servidores Node en el backend activo.
+- Guías y planes en docs; README principal orientado al producto.
+- Flujos demo: roles, restaurantes, equipo, menú, mesas, pedidos/cocina,
+  entrega, cuenta/cobro, reservas y cuentas, editor/publicación, correo demo,
+  zonas/observaciones/alertas, reportes y consulta del plano sin conexión.
+- Contratos compartidos y 25 fotogramas conservados. El código retirado se
+  recupera desde Git; .migration-backup es un respaldo local ignorado.
+
+CÓMO RETOMAR
+1. Leer docs/README.md y la guía de tu proyecto: gestion.md, publica.md
+   o services.md. Cada proyecto puede ejecutarse de manera independiente.
+2. Desde la raíz: npm run setup y después npm start.
+   Desarrollo con recarga: npm run dev.
+3. Gestión: http://127.0.0.1:5174; pública: http://127.0.0.1:5175;
+   API/Swagger: http://127.0.0.1:3150/docs.
+4. Cuenta gerente demo: admin@demo.local / demo1234. Más roles y recorrido
+   en docs/beta.md. No usar datos ni contraseñas demo en producción.
+5. Antes de integrar: npm test, npm run typecheck, npm run lint,
+   npm run format:check, npm run build y npm run test:e2e.
+   E2E requiere Microsoft Edge y usa puertos y base SQL temporales propios.
+
+TRABAJO PENDIENTE REAL (NO PRESENTAR COMO IMPLEMENTADO)
+1. Visión: implementar y evaluar la inferencia real Grounding DINO/SAM.
+   Empezar por services/src/restaurant_backend/vision/adapters.py.
+   Actualmente funcionan observaciones/reglas y una simulación guiada,
+   no la detección automática de personas, mesas ni platillos.
+2. Contratos: acordar con el equipo la convergencia de la API beta /api y
+   /public con el contrato compartido /api/v1. Ver docs/contratos.md.
+   No renombrar rutas sin coordinar ambos frontends y las pruebas.
+3. SQL: probar migraciones y concurrencia contra PostgreSQL/Neon real.
+   Se verificó SQLite y generación de DDL PostgreSQL, no una instancia Neon.
+   Migrar datos de la beta Node anterior mediante un importador revisado;
+   no copiar su SQLite sobre la base nueva ni borrar datos existentes.
+4. Integraciones: conectar correo externo y pagos reales. Ahora el correo
+   queda en bandeja demo y el cobro es solo registro operativo.
+5. Producción: revisar sesiones/reservas (hoy compatibles con la interfaz
+   beta), cookies/HTTPS, límites distribuidos, secretos, backups y monitoreo.
+   Elegir despliegue al final. No exponer esta demo como producto endurecido.
+6. Pruebas: Starlette avisa que su TestClient dejará de usar httpx; revisar
+   la migración a httpx2 cuando se actualice el entorno de pruebas.
+   npm también avisa que ESLint 9 está fuera de soporte: coordinar su
+   actualización con eslint-config-next sin cambiar el contrato funcional.
+
+VERIFICACIÓN REALIZADA
+- 9 pruebas Node y 12 pruebas Python aprobadas.
+- 3 recorridos E2E en Edge aprobados, incluyendo editor y modo offline.
+- Compilación de las dos aplicaciones Next y comprobación TypeScript.
+- Lint de ambos frontends/Python y comprobación de formato aprobados.
+- Migración inicial y reversión Alembic comprobadas en SQLite de prueba.
+- Estas comprobaciones no sustituyen inferencia real, validación con Neon
+  ni pruebas de seguridad/carga para producción.

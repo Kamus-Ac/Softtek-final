@@ -1,0 +1,77 @@
+import type { Workspace } from '@/features/workspace/hooks/use-workspace';
+import type { Order } from '@/types/domain';
+import { Panel, Status, Empty } from '@/components/ui/Controls';
+import { labels, kitchen, service } from '@/config/navigation';
+import { money, dateTime } from '@/lib/format';
+export function OrdersScreen({ c }: { c: Workspace }) {
+  const role = c.session!.user.role;
+  const transition = (order: Order, status: string) =>
+    void c.run(async () => {
+      await c.mutate('/orders/' + order.id, 'PATCH', { status });
+    });
+  const card = (o: Order) => (
+    <article className="order-card" key={o.id}>
+      <div className="row">
+        <strong>{o.tableLabel}</strong>
+        <Status value={o.status} />
+      </div>
+      <p>{o.item}</p>
+      <small>
+        {o.notes} · {dateTime(o.createdAt)}
+      </small>
+      <p>{money(o.totalCents)}</p>
+      <div className="actions">
+        {kitchen(role) && o.status === 'new' && (
+          <button disabled={c.busy} onClick={() => transition(o, 'preparing')}>
+            Preparar
+          </button>
+        )}
+        {kitchen(role) && o.status === 'preparing' && (
+          <button disabled={c.busy} onClick={() => transition(o, 'ready')}>
+            Listo para entregar
+          </button>
+        )}
+        {service(role) && o.status === 'ready' && (
+          <button disabled={c.busy} onClick={() => transition(o, 'served')}>
+            Marcar entregado
+          </button>
+        )}
+        {service(role) && ['new', 'preparing'].includes(o.status) && (
+          <button disabled={c.busy} onClick={() => transition(o, 'cancelled')}>
+            Cancelar pedido
+          </button>
+        )}
+      </div>
+    </article>
+  );
+  const orders = c.data.orders || [];
+  if (c.tab === 'kitchen')
+    return (
+      <div className="board">
+        {['new', 'preparing', 'ready'].map((status) => (
+          <Panel key={status} title={labels[status]}>
+            {orders.filter((o) => o.status === status).map(card)}
+            {!orders.some((o) => o.status === status) && <Empty />}
+          </Panel>
+        ))}
+      </div>
+    );
+  return (
+    <Panel
+      title="Pedidos"
+      actions={
+        <>
+          {service(role) && (
+            <button onClick={() => void c.run(() => c.newOrder())}>
+              + Pedido
+            </button>
+          )}
+          <button onClick={c.refresh}>Actualizar</button>
+        </>
+      }
+    >
+      {orders.map(card)}
+      {!orders.length && <Empty />}
+    </Panel>
+  );
+}
