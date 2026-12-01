@@ -65,6 +65,37 @@ export function migratePlatform(db) {
     db.exec("CREATE TABLE vision_sources (restaurant_id TEXT PRIMARY KEY REFERENCES restaurants(id), kind TEXT NOT NULL DEFAULT 'frames', label TEXT NOT NULL DEFAULT 'simulacion.1', url TEXT NOT NULL DEFAULT '')");
     db.prepare('INSERT INTO schema_migrations VALUES (?, ?)').run(3, now());
   });
+  if (!db.prepare('SELECT version FROM schema_migrations WHERE version = 4').get()) transaction(db, () => {
+    db.exec(`
+      CREATE UNIQUE INDEX restaurant_tables_tenant_id ON restaurant_tables(restaurant_id, id);
+      CREATE UNIQUE INDEX vision_events_tenant_id ON vision_events(restaurant_id, id);
+      CREATE TABLE vision_devices (
+        id TEXT PRIMARY KEY, restaurant_id TEXT NOT NULL REFERENCES restaurants(id),
+        name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+        active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL,
+        UNIQUE(restaurant_id, id)
+      );
+      CREATE TABLE vision_receipts (
+        restaurant_id TEXT NOT NULL REFERENCES restaurants(id), event_id TEXT NOT NULL,
+        device_id TEXT NOT NULL,
+        fingerprint TEXT NOT NULL, response_json TEXT NOT NULL, received_at TEXT NOT NULL,
+        PRIMARY KEY (restaurant_id, event_id),
+        FOREIGN KEY (restaurant_id, device_id) REFERENCES vision_devices(restaurant_id, id)
+      );
+      CREATE TABLE vision_tracking (
+        restaurant_id TEXT NOT NULL REFERENCES restaurants(id),
+        table_id TEXT NOT NULL,
+        occurred_at TEXT NOT NULL, analysis_id TEXT NOT NULL,
+        device_id TEXT NOT NULL,
+        alert_id TEXT, previous_status TEXT,
+        PRIMARY KEY (restaurant_id, table_id),
+        FOREIGN KEY (restaurant_id, table_id) REFERENCES restaurant_tables(restaurant_id, id),
+        FOREIGN KEY (restaurant_id, device_id) REFERENCES vision_devices(restaurant_id, id),
+        FOREIGN KEY (restaurant_id, alert_id) REFERENCES vision_events(restaurant_id, id)
+      );
+    `);
+    db.prepare('INSERT INTO schema_migrations VALUES (?, ?)').run(4, now());
+  });
 }
 
 export function sessionUser(db, authorization) {
