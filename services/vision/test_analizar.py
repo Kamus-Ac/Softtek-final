@@ -13,7 +13,10 @@ from bridge import BridgeError
 
 class AnalyzerPreflightTests(unittest.TestCase):
     def test_help_does_not_require_sam_or_numpy(self):
-        with patch("sys.argv", ["analizar.py", "--help"]), contextlib.redirect_stdout(io.StringIO()) as output:
+        with (
+            patch("sys.argv", ["analizar.py", "--help"]),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
             with self.assertRaises(SystemExit) as exited:
                 analizar.main()
         self.assertEqual(exited.exception.code, 0)
@@ -26,13 +29,37 @@ class AnalyzerPreflightTests(unittest.TestCase):
             weights = root / "weights.pt"
             weights.touch()
             config = root / "config.json"
-            config.write_text(json.dumps({"restaurant_id": "demo", "mesa_id": "t2", "fps": 5, "umbral_seg": 90,
-                "cliente": {"id": 1, "cuadro": 0, "puntos": [[1, 1]]},
-                "mesero": {"id": 2, "cuadro": 0, "puntos": [[2, 2]]}, "zona": [[0, 0], [1, 0], [1, 1]]}), encoding="utf-8")
-            args = ["analizar.py", "--frames", str(root), "--pesos", str(weights), "--config", str(config), "--beta-api", "http://127.0.0.1:3150"]
-            with patch("sys.argv", args), patch.dict(os.environ, {"BETA_VISION_TOKEN": "demo-token"}), \
-                    patch("analizar.BetaClient.config", side_effect=BridgeError("API no disponible")), \
-                    contextlib.redirect_stderr(io.StringIO()) as output:
+            config.write_text(
+                json.dumps(
+                    {
+                        "restaurant_id": "demo",
+                        "mesa_id": "t2",
+                        "fps": 5,
+                        "umbral_seg": 90,
+                        "cliente": {"id": 1, "cuadro": 0, "puntos": [[1, 1]]},
+                        "mesero": {"id": 2, "cuadro": 0, "puntos": [[2, 2]]},
+                        "zona": [[0, 0], [1, 0], [1, 1]],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            args = [
+                "analizar.py",
+                "--frames",
+                str(root),
+                "--pesos",
+                str(weights),
+                "--config",
+                str(config),
+                "--beta-api",
+                "http://127.0.0.1:3150",
+            ]
+            with (
+                patch("sys.argv", args),
+                patch.dict(os.environ, {"BETA_VISION_TOKEN": "demo-token"}),
+                patch("analizar.BetaClient.config", side_effect=BridgeError("API no disponible")),
+                contextlib.redirect_stderr(io.StringIO()) as output,
+            ):
                 with self.assertRaises(SystemExit) as exited:
                     analizar.main()
             self.assertEqual(exited.exception.code, 2)

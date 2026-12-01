@@ -30,7 +30,7 @@ Desde la raíz del proyecto, ejecuta `python -B -m unittest discover -s services
 
 ## Conexión con la demo unificada
 
-El analizador ahora puede enviar su salida a la API de `beta/` sin subir imágenes.
+El analizador ahora puede enviar su salida a la API FastAPI de `services/` sin subir imágenes.
 Se mantienen SAM 2.1 Tiny y las anotaciones manuales por persona; no se agrega
 identificación automática de meseros, Grounding DINO ni captura Nikon/RTSP en vivo.
 Los botones de Visión en la PWA siguen siendo simulación guiada. El puente Python
@@ -38,13 +38,14 @@ es un flujo separado: sus eventos se ven en Alertas y actualizan el plano existe
 
 ### 1. Iniciar y registrar un dispositivo
 
-Requiere Node >=24 para la API. Desde la raíz del repositorio:
+Requiere Python 3.12+ (`uv`) para la API. Desde la raíz del repositorio:
 
 ```powershell
-cd beta/services/api
-npm ci
+npm run setup
 npm start
 ```
+
+(O solo la API: `uv run --project services python -m restaurant_backend.cli serve`.)
 
 Desde otra terminal PowerShell, de nuevo en la raíz, inicia sesión como gerente.
 Las siguientes credenciales corresponden únicamente a la demo local:

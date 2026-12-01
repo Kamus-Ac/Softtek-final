@@ -10,15 +10,18 @@ class MonitorMesaTest(unittest.TestCase):
     def test_emite_una_alerta_al_cumplir_el_umbral(self):
         self.assertIsNone(self.monitor.observar(0, True, False))
         self.assertIsNone(self.monitor.observar(9, True, False))
-        self.assertEqual(self.monitor.observar(10, True, False), {
-            "tipo": "mesa_desatendida",
-            "restaurant_id": "demo",
-            "mesa_id": "mesa-1",
-            "cuadro": 10,
-            "desde": 0.0,
-            "duracion_seg": 2.0,
-            "severidad": "aviso",
-        })
+        self.assertEqual(
+            self.monitor.observar(10, True, False),
+            {
+                "tipo": "mesa_desatendida",
+                "restaurant_id": "demo",
+                "mesa_id": "mesa-1",
+                "cuadro": 10,
+                "desde": 0.0,
+                "duracion_seg": 2.0,
+                "severidad": "aviso",
+            },
+        )
         self.assertIsNone(self.monitor.observar(11, True, False))
 
     def test_cierra_al_llegar_el_mesero_e_inicia_otra_espera(self):

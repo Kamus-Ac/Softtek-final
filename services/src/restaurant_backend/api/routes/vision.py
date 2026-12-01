@@ -10,7 +10,7 @@ from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import utcnow
 from restaurant_backend.database.models import VisionEvent, VisionSource, Zone
 from restaurant_backend.schemas.inputs import EventInput, ObservationInput, SourceInput, ZoneInput
-from restaurant_backend.services import auth, catalog, vision
+from restaurant_backend.services import auth, catalog, vision, vision_device
 from restaurant_backend.services.serialization import serialize
 from restaurant_backend.vision.rules import validate_polygon
 
@@ -128,3 +128,50 @@ def frame(rid: str, index: int, request: Request, user: CurrentUser):
     files = frames(request)
     require(0 <= index < len(files), "Fotograma no encontrado", 404)
     return FileResponse(files[index], media_type="image/jpeg")
+
+
+@router.get("/vision/devices")
+def list_devices(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    return vision_device.list_devices(db, rid)
+
+
+@router.post("/vision/devices", status_code=201)
+async def register_device(rid: str, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    try:
+        payload = await request.json()
+    except ValueError:
+        require(False, "Cuerpo JSON inválido")
+    result = vision_device.register_device(db, rid, payload)
+    await commit(request, db, rid, "vision")
+    return result
+
+
+@router.delete("/vision/devices/{did}")
+async def revoke_device(rid: str, did: str, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    result = vision_device.revoke_device(db, rid, did)
+    await commit(request, db, rid, "vision")
+    return result
+
+
+@router.get("/vision/config")
+def device_config(rid: str, request: Request, db: DB):
+    vision_device.authenticate_device(db, rid, request.headers.get("authorization", ""))
+    return vision_device.device_config(db, rid)
+
+
+@router.post("/vision/ingest")
+async def device_ingest(rid: str, request: Request, db: DB):
+    device = vision_device.authenticate_device(db, rid, request.headers.get("authorization", ""))
+    try:
+        payload = await request.json()
+    except ValueError:
+        require(False, "Cuerpo JSON inválido")
+    result = vision_device.ingest_tracked_event(db, rid, device, payload)
+    if not result["duplicate"]:
+        await commit(request, db, rid, "vision-events")
+        if result["applied"]:
+            await request.app.state.hub.broadcast(rid, "tables")
+    return result

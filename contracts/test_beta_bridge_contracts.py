@@ -8,8 +8,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 from openapi_spec_validator import validate
 
 ROOT = Path(__file__).resolve().parents[1]
-BETA = json.loads((ROOT / "beta/contracts/openapi.yaml").read_text(encoding="utf-8"))
-EVENT = json.loads((ROOT / "beta/contracts/vision-ingest.schema.json").read_text(encoding="utf-8"))
+BETA = json.loads((ROOT / "docs/contracts/beta-openapi.yaml").read_text(encoding="utf-8"))
+EVENT = json.loads((ROOT / "docs/contracts/vision-ingest.schema.json").read_text(encoding="utf-8"))
 
 
 class BetaBridgeContractTests(unittest.TestCase):

@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -60,7 +61,10 @@ class AuthSession(Base):
 
 class Table(Base):
     __tablename__ = "restaurant_tables"
-    __table_args__ = (CheckConstraint("seats >= 1 AND seats <= 30", name="table_seats_range"),)
+    __table_args__ = (
+        CheckConstraint("seats >= 1 AND seats <= 30", name="table_seats_range"),
+        UniqueConstraint("restaurant_id", "id", name="uq_table_restaurant_id"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
     label: Mapped[str] = mapped_column(String(200))
@@ -207,3 +211,54 @@ class VisionSource(Base):
     kind: Mapped[str] = mapped_column(String(16), default="frames")
     label: Mapped[str] = mapped_column(String(100), default="simulacion.1")
     url: Mapped[str] = mapped_column(String(500), default="")
+
+
+class VisionDevice(Base):
+    __tablename__ = "vision_devices"
+    __table_args__ = (UniqueConstraint("restaurant_id", "id", name="uq_vision_device_restaurant_id"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class VisionReceipt(Base):
+    __tablename__ = "vision_receipts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["restaurant_id", "device_id"],
+            ["vision_devices.restaurant_id", "vision_devices.id"],
+            name="fk_vision_receipt_device",
+        ),
+    )
+    restaurant_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    device_id: Mapped[str] = mapped_column(String(36))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    response_json: Mapped[str] = mapped_column(Text)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class VisionTracking(Base):
+    __tablename__ = "vision_tracking"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["restaurant_id", "table_id"],
+            ["restaurant_tables.restaurant_id", "restaurant_tables.id"],
+            name="fk_vision_tracking_table",
+        ),
+        ForeignKeyConstraint(
+            ["restaurant_id", "device_id"],
+            ["vision_devices.restaurant_id", "vision_devices.id"],
+            name="fk_vision_tracking_device",
+        ),
+    )
+    restaurant_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    table_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    analysis_id: Mapped[str] = mapped_column(String(36))
+    device_id: Mapped[str] = mapped_column(String(36))
+    alert_id: Mapped[str | None] = mapped_column(String(36))
+    previous_status: Mapped[str | None] = mapped_column(String(32))

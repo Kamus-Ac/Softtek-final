@@ -10,9 +10,7 @@ class MonitorMesa:
     inicio_espera: int | None = None
     alerta_activa: bool = False
 
-    def observar(
-        self, cuadro: int, cliente_presente: bool, mesero_presente: bool
-    ) -> dict | None:
+    def observar(self, cuadro: int, cliente_presente: bool, mesero_presente: bool) -> dict | None:
         if cliente_presente and not mesero_presente:
             if self.inicio_espera is None:
                 self.inicio_espera = cuadro

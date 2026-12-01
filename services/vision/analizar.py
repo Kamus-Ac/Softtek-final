@@ -5,14 +5,13 @@ import os
 import shutil
 import sys
 from contextlib import ExitStack, nullcontext
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from datetime import datetime, timezone
-from uuid import uuid4, UUID
+from uuid import UUID, uuid4
 
+from bridge import DEFAULT_OUTBOX, BetaClient, BridgeError, Outbox, parse_timestamp, tracked_event
 from mesa import MonitorMesa
-from bridge import (BetaClient, BridgeError, Outbox, DEFAULT_OUTBOX,
-                    parse_timestamp, tracked_event)
 
 
 def _main(resources) -> None:
@@ -23,16 +22,25 @@ def _main(resources) -> None:
     parser.add_argument("--vista-zona", type=Path, help="Imagen del primer cuadro con la zona marcada")
     parser.add_argument("--video-salida", type=Path, help="Exporta un MP4 anotado para la demo")
     parser.add_argument("--beta-api", help="Origen de la API beta; envía solo eventos, no video")
-    parser.add_argument("--analysis-id", default=str(uuid4()), help="UUID estable para reanudar una misma ejecución")
-    parser.add_argument("--started-at", default=datetime.now(timezone.utc).isoformat(), help="Inicio del clip RFC3339 con zona")
+    parser.add_argument(
+        "--analysis-id", default=str(uuid4()), help="UUID estable para reanudar una misma ejecución"
+    )
+    parser.add_argument(
+        "--started-at",
+        default=datetime.now(timezone.utc).isoformat(),
+        help="Inicio del clip RFC3339 con zona",
+    )
     parser.add_argument("--outbox", type=Path, help="Cola SQLite local de eventos pendientes")
     args = parser.parse_args()
 
     try:
         config = json.loads(args.config.read_text(encoding="utf-8"))
         frames = sorted(
-            (path for path in args.frames.iterdir()
-             if path.is_file() and path.suffix.lower() in (".jpg", ".jpeg")),
+            (
+                path
+                for path in args.frames.iterdir()
+                if path.is_file() and path.suffix.lower() in (".jpg", ".jpeg")
+            ),
             key=lambda path: int(path.stem),
         )
         fps = float(config["fps"])
@@ -66,7 +74,9 @@ def _main(resources) -> None:
         if args.beta_api:
             UUID(args.analysis_id)
             parse_timestamp(args.started_at)
-            bridge_client = BetaClient(args.beta_api, os.environ.get("BETA_VISION_TOKEN", ""), config["restaurant_id"])
+            bridge_client = BetaClient(
+                args.beta_api, os.environ.get("BETA_VISION_TOKEN", ""), config["restaurant_id"]
+            )
             remote = bridge_client.config()
             if not any(t["id"] == config["mesa_id"] for t in remote["tables"]):
                 raise ValueError("la mesa de la calibración no existe en la beta")
@@ -74,7 +84,9 @@ def _main(resources) -> None:
                 raise ValueError("el umbral local no coincide con Gestión; exporta de nuevo la calibración")
             outbox = Outbox(args.outbox or DEFAULT_OUTBOX)
             resources.callback(outbox.close)
-            print(f"Puente beta: analysis_id={args.analysis_id}, started_at={args.started_at}", file=sys.stderr)
+            print(
+                f"Puente beta: analysis_id={args.analysis_id}, started_at={args.started_at}", file=sys.stderr
+            )
     except (BridgeError, OSError, KeyError, TypeError, ValueError) as error:
         parser.error(str(error))
 
@@ -138,8 +150,13 @@ def _main(resources) -> None:
             if evento is not None:
                 print(json.dumps(evento, ensure_ascii=False), flush=True)
                 if bridge_client:
-                    converted = tracked_event(evento, restaurant_id=config["restaurant_id"], fps=fps,
-                                              analysis_id=args.analysis_id, started_at=args.started_at)
+                    converted = tracked_event(
+                        evento,
+                        restaurant_id=config["restaurant_id"],
+                        fps=fps,
+                        analysis_id=args.analysis_id,
+                        started_at=args.started_at,
+                    )
                     outbox.enqueue(bridge_client, converted)
                     try:
                         outbox.flush(bridge_client)

@@ -3,7 +3,6 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-
 COLORES = {"Cliente": (253, 149, 48), "Mesero": (39, 177, 247)}
 
 
@@ -38,10 +37,21 @@ def exportar_video(cuadros: Path, salida: Path, fps: float) -> None:
     temporal = cuadros / "resultado.mp4"
     subprocess.run(
         [
-            "ffmpeg", "-v", "error", "-framerate", str(fps),
-            "-i", str(cuadros / "%08d.png"),
-            "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            "ffmpeg",
+            "-v",
+            "error",
+            "-framerate",
+            str(fps),
+            "-i",
+            str(cuadros / "%08d.png"),
+            "-vf",
+            "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
             str(temporal),
         ],
         check=True,
