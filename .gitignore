@@ -1,0 +1,37 @@
+# Dependencias y resultados de compilación de las apps beta
+node_modules/
+dist/
+dist-ssr/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.sites-runtime/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+services/data/
+
+# Datos SQL locales, secretos y logs
+services/api/data/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+logs/
+
+# Copia recuperable del POS retirado; nunca se publica
+/.beta-archive/
+/.migration-backup/
+
+# Archivos del editor y copias de notebooks
+.vscode/
+.idea/
+.DS_Store
+*.suo
+*.sw?
+.ipynb_checkpoints/
+test-results/
+playwright-report/

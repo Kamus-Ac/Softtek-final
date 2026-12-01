@@ -1,12 +1,10 @@
-import Link from "next/link";
-import { routes } from "@/config/routes";
-
+import Link from 'next/link';
 export default function NotFound() {
   return (
-    <main className="mx-auto max-w-5xl space-y-3 px-4 py-8 sm:px-6">
+    <section className="card">
       <h1>Página no encontrada</h1>
-      <p>La dirección solicitada no corresponde a una página disponible.</p>
-      <Link href={routes.home}>Volver al inicio</Link>
-    </main>
+      <p>El restaurante o la dirección solicitada no existe.</p>
+      <Link href="/">Volver al directorio</Link>
+    </section>
   );
 }

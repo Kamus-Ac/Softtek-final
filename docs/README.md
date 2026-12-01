@@ -1,0 +1,50 @@
+# Documentación técnica y de colaboración
+
+El repositorio contiene tres proyectos independientes:
+
+| Proyecto                            | Carpeta      | Guía                      |
+| ----------------------------------- | ------------ | ------------------------- |
+| Gestión — React/Next/TypeScript     | apps/gestion | [Gestión](gestion.md)     |
+| Web pública — React/Next/TypeScript | apps/publica | [Web pública](publica.md) |
+| Backend y visión — Python           | services     | [Servicios](services.md)  |
+
+## Inicio local conjunto
+
+Requisitos: Node.js 24+, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Desde la raíz de **Softtek-final**, en la rama **Beta**:
+
+    npm run setup
+    npm start
+
+El setup instala los tres entornos, aplica migraciones y carga datos demo de forma explícita e idempotente. No requiere Docker ni una cuenta de Neon. No lo ejecutes contra una base de producción.
+
+npm start compila las apps y ejecuta Next y FastAPI. npm run dev inicia desarrollo con recarga. Ctrl+C detiene los procesos iniciados por ese comando.
+
+- Gestión: http://127.0.0.1:5174
+- Pública: http://127.0.0.1:5175
+- API/Swagger: http://127.0.0.1:3150/docs
+
+Los accesos y el recorrido están en [beta.md](beta.md). Los puertos de pruebas de navegador son distintos: 13150/15174/15175.
+
+## Trabajo independiente
+
+Cada integrante modifica su proyecto y ejecuta sus comprobaciones antes de proponer integración. Los frontends se comunican exclusivamente por HTTP/WebSocket con services, nunca leyendo su base ni importando código Python. Cambiar una respuesta requiere coordinar los tres consumidores y actualizar el contrato ejecutable.
+
+- [Arquitectura y límites entre proyectos](arquitectura/frontends.md)
+- [Contrato de ejecución y compatibilidad](contratos.md)
+- [Plan compartido original](plan-equipo.md)
+- [Plan de desarrollo y decisiones](plan-desarrollo.md)
+- [Migración y límites pendientes](migracion.md)
+- [Pendientes y guía para retomar](PENDIENTES.txt)
+
+## Verificación conjunta
+
+    npm test
+    npm run typecheck
+    npm run lint
+    npm run format:check
+    npm run build
+    npm run test:e2e
+
+Las pruebas de navegador usan Microsoft Edge y una base SQL temporal aislada en services/data, ignorada por Git. El comando test:e2e compila para sus puertos de prueba; después usa npm start para regenerar la configuración local normal.
+
+No se versionan archivos .env, bases locales, entornos virtuales, dependencias ni compilaciones.

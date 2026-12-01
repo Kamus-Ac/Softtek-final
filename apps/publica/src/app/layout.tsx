@@ -1,16 +1,28 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import "@/styles/globals.css";
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { CustomerSession } from '@/features/auth/components/CustomerSession';
+import { PublicHeader } from '@/components/layout/PublicHeader';
+import '@/styles/globals.css';
 
 export const metadata: Metadata = {
-  title: "Web pública de restaurantes",
-  description: "Plataforma para descubrir restaurantes y consultar opciones de reserva.",
+  title: {
+    default: 'Descubre restaurantes · Restaurant Platform',
+    template: '%s · Restaurant Platform',
+  },
+  description: 'Consulta el menú y reserva tu mesa.',
 };
-
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-MX">
-      <body>{children}</body>
+    <html lang="es">
+      <body>
+        <CustomerSession>
+          <PublicHeader />
+          <main className="public-main">{children}</main>
+          <footer className="public-footer">
+            Beta local · Reservas de prueba · Horario de Ciudad de México
+          </footer>
+        </CustomerSession>
+      </body>
     </html>
   );
 }

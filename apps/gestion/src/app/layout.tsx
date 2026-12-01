@@ -1,0 +1,16 @@
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import '@/styles/globals.css';
+export const metadata: Metadata = {
+  title: 'Gestión · Restaurant Platform',
+  manifest: '/manifest.webmanifest',
+  robots: { index: false, follow: false },
+};
+export const viewport: Viewport = { themeColor: '#235638' };
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="es">
+      <body>{children}</body>
+    </html>
+  );
+}
