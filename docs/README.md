@@ -30,6 +30,7 @@ Los accesos y el recorrido están en [beta.md](beta.md). Los puertos de pruebas 
 Cada integrante modifica su proyecto y ejecuta sus comprobaciones antes de proponer integración. Los frontends se comunican exclusivamente por HTTP/WebSocket con services, nunca leyendo su base ni importando código Python. Cambiar una respuesta requiere coordinar los tres consumidores y actualizar el contrato ejecutable.
 
 - [Arquitectura y límites entre proyectos](arquitectura/frontends.md)
+- [Plan de Gestión para Brandon](plan-gestion-brandon.md)
 - [Contrato de ejecución y compatibilidad](contratos.md)
 - [Plan compartido original](plan-equipo.md)
 - [Plan de desarrollo y decisiones](plan-desarrollo.md)
