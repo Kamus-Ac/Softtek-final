@@ -1,0 +1,15 @@
+.git/
+.next/
+.migration-backup/
+.sites-runtime/
+.venv/
+node_modules/
+dist/
+contracts/
+/services/
+simulacion.1/
+test-results/
+playwright-report/
+package-lock.json
+**/package-lock.json
+next-env.d.ts

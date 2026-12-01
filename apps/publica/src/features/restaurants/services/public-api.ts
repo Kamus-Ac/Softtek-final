@@ -1,0 +1,45 @@
+import 'server-only';
+import type { Restaurant, PublishedPage } from '@/types/domain';
+
+export class PublicApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+async function get<T>(path: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(
+      (process.env.BETA_API_URL || 'http://127.0.0.1:3150') + path,
+      { cache: 'no-store', signal: AbortSignal.timeout(5000) },
+    );
+  } catch {
+    throw new PublicApiError(
+      'La API no está disponible. Inicia el proyecto services e inténtalo de nuevo.',
+      503,
+    );
+  }
+  if (!response.ok)
+    throw new PublicApiError(
+      'No se encontró el contenido solicitado.',
+      response.status,
+    );
+  return response.json() as Promise<T>;
+}
+export const getRestaurant = (slug: string) =>
+  get<Restaurant>('/public/restaurants/' + encodeURIComponent(slug));
+export const getDirectory = (filters: Record<string, string> = {}) =>
+  get<Restaurant[]>('/public/restaurants?' + new URLSearchParams(filters));
+export async function getPublishedPage(slug: string) {
+  try {
+    return await get<PublishedPage>(
+      '/public/restaurants/' + encodeURIComponent(slug) + '/page',
+    );
+  } catch (error) {
+    if (error instanceof PublicApiError && error.status === 404) return null;
+    throw error;
+  }
+}

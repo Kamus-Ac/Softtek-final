@@ -1,0 +1,56 @@
+import type { Restaurant } from '@/types/domain';
+import { Field } from '@/components/ui/Controls';
+export function ProfileFields({
+  profile = {},
+}: {
+  profile?: Partial<Restaurant>;
+}) {
+  return (
+    <>
+      <Field label="Nombre" name="name" defaultValue={profile.name} required />
+      <Field
+        label="Dirección pública (slug)"
+        name="slug"
+        defaultValue={profile.slug}
+        pattern="[a-z0-9-]{3,60}"
+        required
+      />
+      <Field label="Ciudad" name="city" defaultValue={profile.city} required />
+      <Field
+        label="Tipo de cocina"
+        name="cuisine"
+        defaultValue={profile.cuisine || 'Mexicana'}
+        required
+      />
+      <Field label="Dirección" name="address" defaultValue={profile.address} />
+      <Field
+        label="Descripción"
+        name="description"
+        defaultValue={profile.description}
+      />
+      <Field
+        label="Apertura"
+        name="openingTime"
+        type="time"
+        defaultValue={profile.openingTime || '09:00'}
+        required
+      />
+      <Field
+        label="Cierre"
+        name="closingTime"
+        type="time"
+        defaultValue={profile.closingTime || '23:00'}
+        required
+      />
+      <Field
+        label="Umbral sin atención (segundos)"
+        name="thresholdSeconds"
+        type="number"
+        defaultValue={profile.thresholdSeconds || 90}
+        min="15"
+        max="3600"
+        required
+      />
+    </>
+  );
+}

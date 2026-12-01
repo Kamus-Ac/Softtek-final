@@ -1,4 +1,6 @@
-t# Definición del proyecto
+# Definición del proyecto
+
+> Plan original del equipo, conservado como referencia. Consulta [README.md](README.md) y [migracion.md](migracion.md) para la estructura y los límites actuales.
 
 # Objetivo
 
@@ -41,6 +43,7 @@ restaurante-plataforma/
 ## Tecnologías por área
 
 **Área 1: Video, backend y BD (Manuel)**
+
 - Visión: Python, OpenCV, un detector de personas preentrenado (YOLO vía Ultralytics), tracking con ByteTrack (librería `supervision`), reglas de zona con Shapely. SAM y DINO solo como mejora opcional.
 - API: FastAPI con Pydantic. Documentación OpenAPI generada automáticamente.
 - BD: PostgreSQL en Neon, migraciones con Alembic, SQLAlchemy como ORM.
@@ -49,6 +52,7 @@ restaurante-plataforma/
 - Despliegue: API en Render o Railway; servicio de visión en una computadora local del restaurante (o en tu laptop para la demo).
 
 **Área 2: Sistema de gestión (Brandon)**
+
 - Next.js con React y TypeScript.
 - Tailwind CSS y shadcn/ui para componentes.
 - PWA con Serwist (instalable, con caché offline para el plano de mesas).
@@ -57,6 +61,7 @@ restaurante-plataforma/
 - Cliente de API generado desde `contracts/openapi.yaml`.
 
 **Áreas 3 y 4: Web pública (Angel y Luis)**
+
 - Next.js con renderizado en servidor (SSR) para que Google indexe el directorio.
 - Tailwind CSS y shadcn/ui, compartiendo el sistema de diseño con la PWA.
 - Búsqueda y filtros por ciudad, tipo de cocina y número de personas.
@@ -67,13 +72,13 @@ restaurante-plataforma/
 
 Cada área se responsabiliza de lo siguiente dentro de su sección:
 
-| Tema | Manuel | Brandon | Angel y Luis |
-|---|---|---|---|
-| Seguridad | Auth, roles, validación en API, secretos | Protección de rutas, sesión segura | Protección de formularios, rate limiting de reservas, sin datos sensibles expuestos |
-| Pruebas | Unitarias de reglas de atención y API | Pruebas de componentes y de flujos clave | Pruebas de búsqueda y de reserva |
-| Privacidad | No guardar video, retención de eventos | No mostrar datos de clientes innecesarios | Consentimiento en formulario de reserva |
-| Documentación | README y contratos | README y guía de uso | README y guía de contenido |
-| Observabilidad | Logs y métricas de visión | Errores de cliente | Errores y analítica básica |
+| Tema           | Manuel                                   | Brandon                                   | Angel y Luis                                                                        |
+| -------------- | ---------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------- |
+| Seguridad      | Auth, roles, validación en API, secretos | Protección de rutas, sesión segura        | Protección de formularios, rate limiting de reservas, sin datos sensibles expuestos |
+| Pruebas        | Unitarias de reglas de atención y API    | Pruebas de componentes y de flujos clave  | Pruebas de búsqueda y de reserva                                                    |
+| Privacidad     | No guardar video, retención de eventos   | No mostrar datos de clientes innecesarios | Consentimiento en formulario de reserva                                             |
+| Documentación  | README y contratos                       | README y guía de uso                      | README y guía de contenido                                                          |
+| Observabilidad | Logs y métricas de visión                | Errores de cliente                        | Errores y analítica básica                                                          |
 
 ## Contratos compartidos
 
@@ -90,6 +95,7 @@ Lo que hay que definir antes de la semana 2 para que las áreas no se bloqueen:
 ### Área 1: Video, backend y BD (Manuel)
 
 **Visión**
+
 - [ ] Captura de video desde archivo o cámara IP
 - [ ] Calibración de zonas por mesa (polígonos guardados por restaurante)
 - [ ] Detección de personas y tracking entre cuadros
@@ -99,6 +105,7 @@ Lo que hay que definir antes de la semana 2 para que las áreas no se bloqueen:
 - [ ] Modo demo con video grabado
 
 **Backend**
+
 - [ ] Autenticación y roles
 - [ ] CRUD de restaurantes, mesas, zonas, productos y menú
 - [ ] Pedidos y cambios de estado
@@ -108,6 +115,7 @@ Lo que hay que definir antes de la semana 2 para que las áreas no se bloqueen:
 - [ ] Reportes básicos de ocupación y tiempos
 
 **BD y transversal**
+
 - [ ] Esquema con `restaurant_id` en todas las tablas
 - [ ] Migraciones versionadas
 - [ ] Datos semilla para la demo
@@ -157,24 +165,29 @@ Lo que hay que definir antes de la semana 2 para que las áreas no se bloqueen:
 # Área 1: Video, API y Base de Datos
 
 ## Responsable
+
 Manuel. Eres el único dueño de `services/api/`, `services/vision/` y `contracts/`.
 
 ## Objetivo
+
 Construir el servicio de análisis de video que detecta mesas desatendidas, la API REST que usan todas las apps y el esquema de base de datos en Neon.
 
 ## Alcance
+
 - `services/vision/`: detección de personas, tracking, zonas por mesa y reglas de atención.
 - `services/api/`: FastAPI, autenticación, roles, reservas, pedidos, mesas, directorio público, WebSockets.
 - `services/api/migrations/`: migraciones con Alembic.
 - `contracts/`: OpenAPI y esquemas de eventos.
 
 ## Stack
+
 - Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic
 - PostgreSQL
 - OpenCV, Ultralytics (YOLO), supervision (ByteTrack), Shapely
 - pytest para pruebas
 
 ## Reglas para el agente
+
 1. No modifiques `apps/`. Si una app necesita un cambio, documéntalo en `contracts/CHANGELOG.md`.
 2. Todo endpoint debe existir en `contracts/openapi.yaml` antes de implementarse.
 3. Toda tabla lleva `restaurant_id` y las consultas deben filtrar por él.
@@ -183,6 +196,7 @@ Construir el servicio de análisis de video que detecta mesas desatendidas, la A
 6. Cada regla de negocio nueva lleva pruebas.
 
 ## Checklist de terminado
+
 - [ ] Autenticación con roles funcionando
 - [ ] CRUD de restaurantes, mesas, zonas, productos
 - [ ] Pedidos y reservas con sus endpoints
@@ -194,10 +208,12 @@ Construir el servicio de análisis de video que detecta mesas desatendidas, la A
 - [ ] Pruebas pasando en CI
 
 ## Contratos que produce
+
 - `contracts/openapi.yaml`
 - `contracts/events.schema.json`
 
 ## Definición de "hecho"
+
 Un endpoint está hecho cuando tiene contrato, implementación, pruebas y migración si aplica.
 ```
 
@@ -207,12 +223,15 @@ Un endpoint está hecho cuando tiene contrato, implementación, pruebas y migrac
 # Área 2: Sistema de Gestión (PWA)
 
 ## Responsable
+
 Brandon. Eres el dueño de `apps/gestion/`.
 
 ## Objetivo
+
 PWA instalable para gerentes, meseros y cocina, con plano de mesas en vivo, pedidos, reservas internas y alertas de mesas desatendidas.
 
 ## Alcance
+
 - Login y rutas protegidas por rol
 - Plano de mesas con estado en tiempo real
 - Toma de pedidos y vista de cocina
@@ -222,6 +241,7 @@ PWA instalable para gerentes, meseros y cocina, con plano de mesas en vivo, pedi
 - Diseño responsivo para tablet y celular
 
 ## Stack
+
 - Next.js con TypeScript
 - Tailwind CSS y shadcn/ui
 - Serwist para PWA y caché offline
@@ -231,6 +251,7 @@ PWA instalable para gerentes, meseros y cocina, con plano de mesas en vivo, pedi
 - Vitest y Playwright para pruebas
 
 ## Reglas para el agente
+
 1. Solo modifica `apps/gestion/`. No toques `services/` ni `apps/publica/`.
 2. Consume la API únicamente a través del cliente generado desde `contracts/openapi.yaml`.
 3. No inventes endpoints. Si falta uno, pídelo a Manuel en `contracts/CHANGELOG.md`.
@@ -239,6 +260,7 @@ PWA instalable para gerentes, meseros y cocina, con plano de mesas en vivo, pedi
 6. Usa los componentes del sistema de diseño compartido en `apps/publica/` como referencia, sin importarlos directamente.
 
 ## Checklist de terminado
+
 - [ ] Login y redirección por rol
 - [ ] Plano de mesas con estados en vivo
 - [ ] Alertas de mesa desatendida con sonido y vibración
@@ -250,10 +272,12 @@ PWA instalable para gerentes, meseros y cocina, con plano de mesas en vivo, pedi
 - [ ] Pruebas de flujos principales
 
 ## Contratos que consume
+
 - `contracts/openapi.yaml`
 - `contracts/events.schema.json`
 
 ## Definición de "hecho"
+
 Una pantalla está hecha cuando funciona contra la API real en el hito de integración, es responsiva y tiene pruebas de su flujo principal.
 ```
 
@@ -263,12 +287,15 @@ Una pantalla está hecha cuando funciona contra la API real en el hito de integr
 # Áreas 3 y 4: Web Pública
 
 ## Responsables
+
 Angel y Luis. Son los dueños de `apps/publica/`. Dividan el trabajo así: Angel toma directorio, páginas de restaurante y SEO; Luis toma búsqueda, disponibilidad, reservas y cuentas de cliente.
 
 ## Objetivo
+
 Sitio público donde cualquier persona descubre restaurantes, consulta disponibilidad y reserva una mesa libre.
 
 ## Alcance
+
 - Inicio y búsqueda
 - Directorio con filtros por ciudad, tipo de cocina y número de personas
 - Página de cada restaurante con información y menú
@@ -278,6 +305,7 @@ Sitio público donde cualquier persona descubre restaurantes, consulta disponibi
 - SEO: metadatos, sitemap, datos estructurados
 
 ## Stack
+
 - Next.js con TypeScript y renderizado en servidor
 - Tailwind CSS y shadcn/ui
 - Resend para correos
@@ -286,6 +314,7 @@ Sitio público donde cualquier persona descubre restaurantes, consulta disponibi
 - Vitest y Playwright para pruebas
 
 ## Reglas para el agente
+
 1. Solo modifica `apps/publica/`. No toques `services/` ni `apps/gestion/`.
 2. Consume solo endpoints públicos o de cliente definidos en `contracts/openapi.yaml`.
 3. Las páginas de restaurante deben renderizarse en servidor para que Google las indexe.
@@ -294,6 +323,7 @@ Sitio público donde cualquier persona descubre restaurantes, consulta disponibi
 6. Nunca muestres en la web pública información interna del restaurante, como pedidos o estado de mesas en vivo.
 
 ## Checklist de terminado
+
 - [ ] Inicio y búsqueda
 - [ ] Directorio con filtros
 - [ ] Página de restaurante con SEO
@@ -305,9 +335,11 @@ Sitio público donde cualquier persona descubre restaurantes, consulta disponibi
 - [ ] Pruebas de búsqueda y reserva
 
 ## Contratos que consume
+
 - `contracts/openapi.yaml` (solo endpoints públicos y de cliente)
 
 ## Definición de "hecho"
+
 Una página está hecha cuando se renderiza en servidor, funciona contra la API real y tiene pruebas de su flujo principal.
 ```
 

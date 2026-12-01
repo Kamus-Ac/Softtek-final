@@ -1,5 +1,15 @@
 # Cambios de contratos
 
+## Integración beta — 2026-12-01
+
+- Contrato aditivo de dispositivos y eventos SAM en `beta/contracts/openapi.yaml`
+  y `beta/contracts/vision-ingest.schema.json`.
+- No altera las rutas finales `/api/v1` ni requiere cambios en las apps.
+- La beta usa IDs cortos y sesiones; el adaptador hace explícita esa frontera.
+- API/PWA beta reciben aperturas y cierres desde el analizador existente con
+  credencial por restaurante, deduplicación persistente y eventos ordenados.
+- Continúa pendiente unificar la API completa y conectar la web Next.js a datos reales.
+
 ## 0.1.0 — 2026-11-27
 
 - Contrato inicial REST: autenticación de personal, restaurantes, usuarios,

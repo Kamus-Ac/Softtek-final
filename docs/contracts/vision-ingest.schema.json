@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TrackedVisionEvent",
+  "description": "Puente explícito de SAM 2 a la beta. IDs de restaurante y mesa de la beta; no sustituye el contrato UUID /api/v1 del proyecto final.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "analysisId", "tableId", "eventType", "occurredAt", "source", "payload"],
+  "properties": {
+    "eventId": {"type": "string", "format": "uuid"},
+    "analysisId": {"type": "string", "format": "uuid"},
+    "tableId": {"type": "string", "minLength": 1, "maxLength": 200},
+    "eventType": {"enum": ["table_unattended", "table_attended"]},
+    "occurredAt": {"type": "string", "format": "date-time"},
+    "source": {"const": "sam2-annotated-video"},
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inference", "frameIndex", "secondsSinceService"],
+      "properties": {
+        "inference": {"const": true},
+        "frameIndex": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+        "secondsSinceService": {"type": "number", "minimum": 0, "maximum": 86400},
+        "reason": {"enum": ["waiter_present", "table_empty"]}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"eventType": {"const": "table_attended"}}},
+     "then": {"properties": {"payload": {"required": ["reason"]}}},
+     "else": {"properties": {"payload": {"not": {"required": ["reason"]}}}}}
+  ]
+}

@@ -1,0 +1,177 @@
+import json
+import re
+
+from fastapi import APIRouter, Request
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+
+from restaurant_backend.api.dependencies import DB, CurrentUser, commit
+from restaurant_backend.core.errors import require
+from restaurant_backend.core.security import utcnow
+from restaurant_backend.database.models import VisionEvent, VisionSource, Zone
+from restaurant_backend.schemas.inputs import EventInput, ObservationInput, SourceInput, ZoneInput
+from restaurant_backend.services import auth, catalog, vision, vision_device
+from restaurant_backend.services.serialization import serialize
+from restaurant_backend.vision.rules import validate_polygon
+
+router = APIRouter(prefix="/api/restaurants/{rid}", tags=["vision"])
+
+
+@router.get("/vision-events")
+def events(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid)
+    return vision.events(db, rid)
+
+
+@router.post("/vision-events")
+async def ingest(rid: str, data: EventInput, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    result = vision.ingest(db, rid, data)
+    await commit(request, db, rid, "vision-events")
+    return result
+
+
+@router.post("/vision-events/{eid}/ack")
+async def acknowledge(rid: str, eid: str, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.SERVICE)
+    row = db.scalar(select(VisionEvent).where(VisionEvent.restaurant_id == rid, VisionEvent.id == eid))
+    require(row is not None, "Alerta no encontrada", 404)
+    row.acknowledged_at = utcnow()
+    await commit(request, db, rid, "vision-events")
+    return {"ok": True}
+
+
+@router.post("/vision/observe")
+async def observe(rid: str, data: ObservationInput, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    result = vision.observe(db, rid, data)
+    await commit(request, db, rid, "vision")
+    return result
+
+
+@router.get("/zones")
+def zones(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    return [
+        {"id": z.id, "tableId": z.table_id, "points": json.loads(z.points_json)}
+        for z in db.scalars(select(Zone).where(Zone.restaurant_id == rid))
+    ]
+
+
+@router.post("/zones")
+async def save_zone(rid: str, data: ZoneInput, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
+    catalog.table(db, rid, data.table_id)
+    validate_polygon(data.points)
+    row = db.scalar(select(Zone).where(Zone.restaurant_id == rid, Zone.table_id == data.table_id))
+    if not row:
+        row = Zone(restaurant_id=rid, table_id=data.table_id)
+        db.add(row)
+    row.points_json = json.dumps(data.points)
+    await commit(request, db, rid, "zones")
+    return {"ok": True}
+
+
+@router.delete("/zones/{zid}")
+async def delete_zone(rid: str, zid: str, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    row = db.scalar(select(Zone).where(Zone.restaurant_id == rid, Zone.id == zid))
+    require(row is not None, "Zona no encontrada", 404)
+    db.delete(row)
+    await commit(request, db, rid, "zones")
+    return {"ok": True}
+
+
+@router.get("/vision/source")
+def source(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    row = db.get(VisionSource, rid)
+    return (
+        serialize(row, exclude=("restaurant_id",))
+        if row
+        else {"kind": "frames", "label": "simulacion.1", "url": ""}
+    )
+
+
+@router.put("/vision/source")
+async def save_source(rid: str, data: SourceInput, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    row = db.get(VisionSource, rid)
+    if not row:
+        row = VisionSource(restaurant_id=rid)
+        db.add(row)
+    for key, value in data.model_dump().items():
+        setattr(row, key, value)
+    await commit(request, db, rid, "vision")
+    return {"ok": True}
+
+
+def frames(request):
+    directory = request.app.state.settings.frames_directory
+    return (
+        sorted(p for p in directory.iterdir() if p.is_file() and re.fullmatch(r"\d{5}\.jpg", p.name))
+        if directory.is_dir()
+        else []
+    )
+
+
+@router.get("/vision/frames")
+def list_frames(rid: str, request: Request, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    return [{"index": index, "name": path.name} for index, path in enumerate(frames(request))]
+
+
+@router.get("/vision/frames/{index}")
+def frame(rid: str, index: int, request: Request, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    files = frames(request)
+    require(0 <= index < len(files), "Fotograma no encontrado", 404)
+    return FileResponse(files[index], media_type="image/jpeg")
+
+
+@router.get("/vision/devices")
+def list_devices(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    return vision_device.list_devices(db, rid)
+
+
+@router.post("/vision/devices", status_code=201)
+async def register_device(rid: str, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    try:
+        payload = await request.json()
+    except ValueError:
+        require(False, "Cuerpo JSON inválido")
+    result = vision_device.register_device(db, rid, payload)
+    await commit(request, db, rid, "vision")
+    return result
+
+
+@router.delete("/vision/devices/{did}")
+async def revoke_device(rid: str, did: str, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    result = vision_device.revoke_device(db, rid, did)
+    await commit(request, db, rid, "vision")
+    return result
+
+
+@router.get("/vision/config")
+def device_config(rid: str, request: Request, db: DB):
+    vision_device.authenticate_device(db, rid, request.headers.get("authorization", ""))
+    return vision_device.device_config(db, rid)
+
+
+@router.post("/vision/ingest")
+async def device_ingest(rid: str, request: Request, db: DB):
+    device = vision_device.authenticate_device(db, rid, request.headers.get("authorization", ""))
+    try:
+        payload = await request.json()
+    except ValueError:
+        require(False, "Cuerpo JSON inválido")
+    result = vision_device.ingest_tracked_event(db, rid, device, payload)
+    if not result["duplicate"]:
+        await commit(request, db, rid, "vision-events")
+        if result["applied"]:
+            await request.app.state.hub.broadcast(rid, "tables")
+    return result
