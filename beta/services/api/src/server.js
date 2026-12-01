@@ -8,6 +8,7 @@ import { openDatabase } from './db.js';
 import { migratePlatform, now, fail, text, integer, email, passwordHash, passwordMatches, makeSession, sessionUser, digest } from './platform-db.js';
 import * as ops from './operations.js';
 import { events, ingestEvent, observeDemo } from './vision.js';
+import { listDevices, registerDevice, revokeDevice, authenticateDevice, deviceConfig, ingestTrackedEvent } from './vision-device.js';
 
 const simulationDir = resolve(import.meta.dirname, '../../../simulacion.1/simulacion');
 const origins = new Set(['http://127.0.0.1:5174', 'http://localhost:5174', 'http://127.0.0.1:5175', 'http://localhost:5175']);
@@ -51,7 +52,7 @@ export function createApplication({ db = openDatabase(), framesDir = simulationD
       const url = new URL(req.url, 'http://127.0.0.1');
       const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
       const method = req.method;
-      if (method === 'GET' && url.pathname === '/health') return send(200, { status: 'ok', database: 'sqlite', version: '0.2.0', vision: 'guided-demo', email: 'demo-outbox' });
+      if (method === 'GET' && url.pathname === '/health') return send(200, { status: 'ok', database: 'sqlite', version: '0.2.0', vision: 'guided-demo', visionIngest: 'sam2-device-bridge', email: 'demo-outbox' });
       if (method === 'GET' && url.pathname === '/openapi.json') return send(200, JSON.parse(await readFile(resolve(import.meta.dirname, '../../../contracts/openapi.yaml'), 'utf8')));
       if (method === 'POST' && ['/api/auth/login', '/api/auth/register'].includes(url.pathname)) {
         rate(req, 'auth'); const input = await body(req); const address = email(input.email);
@@ -64,6 +65,17 @@ export function createApplication({ db = openDatabase(), framesDir = simulationD
         return send(200, makeSession(db, user));
       }
       const user = sessionUser(db, req.headers.authorization);
+      if (parts.length === 5 && parts[0] === 'api' && parts[1] === 'restaurants' && parts[3] === 'vision' && ['config', 'ingest'].includes(parts[4])) {
+        const device = authenticateDevice(db, parts[2], req.headers.authorization);
+        if (parts[4] === 'config' && method === 'GET') return send(200, deviceConfig(db, parts[2]));
+        if (parts[4] === 'ingest' && method === 'POST') {
+          rate(req, 'vision:' + device.id);
+          const result = ingestTrackedEvent(db, parts[2], device, await body(req));
+          if (result.applied && !result.duplicate) broadcast(parts[2], 'vision-events');
+          return send(202, result);
+        }
+        fail('Ruta no encontrada', 404);
+      }
       if (parts[0] === 'public' && parts[1] === 'restaurants') {
         if (parts.length === 2 && method === 'GET') {
           const params = []; let sql = 'SELECT r.id FROM restaurants r JOIN restaurant_pages p ON p.restaurant_id = r.id WHERE r.active = 1 AND p.published_at IS NOT NULL';
@@ -167,6 +179,12 @@ export function createApplication({ db = openDatabase(), framesDir = simulationD
         else if (method === 'POST') { ops.requireRole(user, ops.roles.manage); result = ingestEvent(db, rid, input); }
       } else if (section === 'vision') {
         ops.requireRole(user, ops.roles.manage);
+        if (id === 'devices') {
+          if (parts.length === 5 && method === 'GET') return send(200, listDevices(db, rid));
+          if (parts.length === 5 && method === 'POST') return send(201, registerDevice(db, rid, input));
+          if (parts.length === 6 && method === 'DELETE') return send(200, revokeDevice(db, rid, parts[5]));
+          fail('Ruta no encontrada', 404);
+        }
         if (id === 'source' && method === 'GET') return send(200, db.prepare('SELECT kind, label, url FROM vision_sources WHERE restaurant_id = ?').get(rid) || { kind: 'frames', label: 'simulacion.1', url: '' });
         if (id === 'source' && method === 'PUT') {
           if (!['frames', 'file', 'camera'].includes(input.kind)) fail('Fuente de video inválida');

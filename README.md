@@ -22,6 +22,22 @@ Incluye configuración por restaurante, mesas, menú, equipo, pedidos, cocina, r
 
 El recorrido completo, otros accesos y límites están en [beta/BETA.md](beta/BETA.md). Las instrucciones y referencias al POS anterior dentro de la documentación importada corresponden al repositorio de origen; no se ha incorporado su historial ni se han eliminado archivos de este repositorio.
 
+## Continuidad de visión — 2026-12-01
+
+La demo unificada incorpora un puente de los eventos del analizador SAM 2 de
+[`services/vision/`](services/vision/) a la API beta y su PWA existente. Incluye
+dispositivos con token revocable por restaurante, exportación de zonas, cola local
+persistente, recibos idempotentes y notificación WebSocket. No sube imágenes ni
+reemplaza la beta Node/SQLite. Los botones de simulación siguen identificados como demo.
+
+La [guía del puente](services/vision/README.md#conexión-con-la-demo-unificada)
+describe registro, calibración, ejecución y reintentos. Todavía requiere validar
+SAM en el equipo con sus pesos; no implementa captura física Nikon/RTSP ni
+identificación automática del personal. Los contratos de la beta y de `/api/v1`
+siguen separados de forma explícita; su migración completa es un pendiente.
+El [relevo técnico](services/vision/HANDOFF.md) resume qué quedó conectado,
+qué falta validar y el siguiente orden de integración.
+
 ## Pruebas
 
 Desde `beta/`:

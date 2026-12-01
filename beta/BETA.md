@@ -90,6 +90,17 @@ El adaptador registra un evento basado en el conjunto de fotogramas. La instalac
 
 La pantalla de visión permite abrir un video local en el navegador sin subirlo al servidor y guardar una fuente de cámara. La reproducción HTTP/MJPEG depende del formato y acceso de la cámara; RTSP y el análisis automático requieren el adaptador pendiente.
 
+### Puente de inferencia anotada (2026-12-01)
+
+La API también admite eventos del analizador Python SAM 2 de la raíz. El dispositivo
+se registra con una sesión de gerente y recibe una credencial limitada; los eventos
+se deduplican en SQLite y actualizan Alertas/Mesas mediante el WebSocket actual.
+El cierre restaura el estado previo sin liberar ni cobrar mesas automáticamente.
+La [guía de conexión](../services/vision/README.md#conexión-con-la-demo-unificada)
+incluye comandos y pruebas. Los botones anteriores siguen siendo simulación.
+SAM todavía requiere anotaciones de cliente/mesero, pesos y su entorno propio;
+captura en vivo y clasificación automática de roles siguen pendientes.
+
 ## Límites explícitos de esta entrega
 
 - Visión: observaciones guiadas por botones, sin inferencia real DINO/SAM.

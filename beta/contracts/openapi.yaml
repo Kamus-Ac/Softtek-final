@@ -17,9 +17,60 @@
   ],
   "paths": {
     "/api/restaurants/{restaurantId}/vision/source": {
-      "parameters": [{"name":"restaurantId","in":"path","required":true,"schema":{"type":"string"}}],
-      "get": {"operationId":"getVisionSource","responses":{"200":{"description":"Fuente configurada"}}},
-      "put": {"operationId":"saveVisionSource","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["kind"],"properties":{"kind":{"enum":["frames","file","camera"]},"label":{"type":"string"},"url":{"type":"string"}}}}}},"responses":{"200":{"description":"Fuente guardada"}}}
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getVisionSource",
+        "responses": {
+          "200": {
+            "description": "Fuente configurada"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveVisionSource",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "frames",
+                      "file",
+                      "camera"
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fuente guardada"
+          }
+        }
+      }
     },
     "/health": {
       "get": {
@@ -2582,6 +2633,298 @@
           }
         }
       }
+    },
+    "/api/restaurants/{restaurantId}/vision/devices": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listVisionDevices",
+        "summary": "Listar dispositivos sin sus secretos",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VisionDevice"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Credencial inválida o revocada"
+          },
+          "403": {
+            "description": "Restaurante o rol no autorizado"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de estado o ID reutilizado"
+          },
+          "429": {
+            "description": "Límite de intentos excedido"
+          }
+        },
+        "x-roles": [
+          "platform_admin",
+          "gerente"
+        ]
+      },
+      "post": {
+        "operationId": "registerVisionDevice",
+        "summary": "Registrar dispositivo y entregar token una sola vez",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisionDeviceCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Credencial inválida o revocada"
+          },
+          "403": {
+            "description": "Restaurante o rol no autorizado"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de estado o ID reutilizado"
+          },
+          "429": {
+            "description": "Límite de intentos excedido"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisionDeviceCreate"
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "platform_admin",
+          "gerente"
+        ]
+      }
+    },
+    "/api/restaurants/{restaurantId}/vision/devices/{deviceId}": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "revokeVisionDevice",
+        "summary": "Revocar acceso del dispositivo",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Credencial inválida o revocada"
+          },
+          "403": {
+            "description": "Restaurante o rol no autorizado"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de estado o ID reutilizado"
+          },
+          "429": {
+            "description": "Límite de intentos excedido"
+          }
+        },
+        "x-roles": [
+          "platform_admin",
+          "gerente"
+        ]
+      }
+    },
+    "/api/restaurants/{restaurantId}/vision/config": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getDeviceVisionConfig",
+        "summary": "Leer mesas y polígonos normalizados del dispositivo",
+        "security": [
+          {
+            "visionDevice": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisionDeviceConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Credencial inválida o revocada"
+          },
+          "403": {
+            "description": "Restaurante o rol no autorizado"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de estado o ID reutilizado"
+          },
+          "429": {
+            "description": "Límite de intentos excedido"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/vision/ingest": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "ingestTrackedVisionEvent",
+        "summary": "Ingerir eventos SAM con deduplicación persistente",
+        "security": [
+          {
+            "visionDevice": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisionIngestReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Credencial inválida o revocada"
+          },
+          "403": {
+            "description": "Restaurante o rol no autorizado"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de estado o ID reutilizado"
+          },
+          "429": {
+            "description": "Límite de intentos excedido"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackedVisionEvent"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2589,6 +2932,11 @@
       "session": {
         "type": "http",
         "scheme": "bearer"
+      },
+      "visionDevice": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token revocable del dispositivo, limitado a un restaurante y a configuración/ingesta de visión. Solo se entrega al registrarlo."
       }
     },
     "schemas": {
@@ -2889,6 +3237,294 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "TrackedVisionEvent": {
+        "title": "TrackedVisionEvent",
+        "description": "Puente explícito de SAM 2 a la beta. IDs de restaurante y mesa de la beta; no sustituye el contrato UUID /api/v1 del proyecto final.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventId",
+          "analysisId",
+          "tableId",
+          "eventType",
+          "occurredAt",
+          "source",
+          "payload"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "analysisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tableId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "eventType": {
+            "enum": [
+              "table_unattended",
+              "table_attended"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "const": "sam2-annotated-video"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "inference",
+              "frameIndex",
+              "secondsSinceService"
+            ],
+            "properties": {
+              "inference": {
+                "const": true
+              },
+              "frameIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "secondsSinceService": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "reason": {
+                "enum": [
+                  "waiter_present",
+                  "table_empty"
+                ]
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "eventType": {
+                  "const": "table_attended"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "payload": {
+                  "required": [
+                    "reason"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "payload": {
+                  "not": {
+                    "required": [
+                      "reason"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "VisionDeviceCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "VisionDevice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "restaurantId",
+          "name",
+          "active",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "restaurantId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VisionDeviceCreated": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "restaurantId",
+          "name",
+          "active",
+          "createdAt",
+          "token"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "restaurantId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 32
+          }
+        }
+      },
+      "VisionIngestReceipt": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "duplicate",
+          "applied",
+          "reason"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "reason": {
+            "enum": [
+              "applied",
+              "stale",
+              "no_matching_alert",
+              "operational_change"
+            ]
+          }
+        }
+      },
+      "VisionDeviceConfig": {
+        "type": "object",
+        "required": [
+          "restaurantId",
+          "thresholdSeconds",
+          "tables",
+          "zones"
+        ],
+        "properties": {
+          "restaurantId": {
+            "type": "string"
+          },
+          "thresholdSeconds": {
+            "type": "integer",
+            "minimum": 15
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "tableId",
+                "points"
+              ],
+              "properties": {
+                "tableId": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

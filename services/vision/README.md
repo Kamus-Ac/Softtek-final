@@ -27,3 +27,133 @@ Para usar otro clip, ajusta el polígono, los cuadros de entrada y los puntos de
 ## Pruebas
 
 Desde la raíz del proyecto, ejecuta `python -B -m unittest discover -s services/vision -v`. Estas pruebas solo necesitan la biblioteca estándar de Python.
+
+## Conexión con la demo unificada
+
+El analizador ahora puede enviar su salida a la API de `beta/` sin subir imágenes.
+Se mantienen SAM 2.1 Tiny y las anotaciones manuales por persona; no se agrega
+identificación automática de meseros, Grounding DINO ni captura Nikon/RTSP en vivo.
+Los botones de Visión en la PWA siguen siendo simulación guiada. El puente Python
+es un flujo separado: sus eventos se ven en Alertas y actualizan el plano existente.
+
+### 1. Iniciar y registrar un dispositivo
+
+Requiere Node >=24 para la API. Desde la raíz del repositorio:
+
+```powershell
+cd beta/services/api
+npm ci
+npm start
+```
+
+Desde otra terminal PowerShell, de nuevo en la raíz, inicia sesión como gerente.
+Las siguientes credenciales corresponden únicamente a la demo local:
+
+```powershell
+$loginBody = @{ email = 'admin@demo.local'; password = 'demo1234' } | ConvertTo-Json
+$session = Invoke-RestMethod http://127.0.0.1:3150/api/auth/login -Method Post -ContentType application/json -Body $loginBody
+$env:BETA_MANAGER_TOKEN = $session.accessToken
+$device = python services/vision/bridge.py --token-env BETA_MANAGER_TOKEN register --name 'SAM laptop' | ConvertFrom-Json
+$env:BETA_VISION_TOKEN = $device.token
+python services/vision/bridge.py config
+```
+
+El token solo se entrega al crear el dispositivo; no guardarlo en Git ni usar el
+token de gerente para la inferencia. `bridge.py` usa solo biblioteca estándar.
+Para listar o revocar desde una sesión de gerente:
+
+```powershell
+python services/vision/bridge.py --token-env BETA_MANAGER_TOKEN devices
+python services/vision/bridge.py --token-env BETA_MANAGER_TOKEN revoke --device $device.id
+```
+
+### 2. Conectar la calibración con Gestión
+
+En Gestión guarda una zona para la mesa que corresponde al video. El ejemplo usa
+`t2` (Mesa 2 de la beta); `demo.json` usa `mesa-1`, un ID que no existe en la beta.
+Exporta una configuración nueva combinando la zona normalizada con las anotaciones
+locales de cliente/mesero. **Ancho y alto deben coincidir con tus JPEG reales**;
+854×480 es solo un ejemplo, no una resolución obligatoria:
+
+```powershell
+python services/vision/bridge.py export-config --template services/vision/demo.json --output services/vision/data/calibracion-beta.json --table t2 --width 854 --height 480
+```
+
+El comando crea la carpeta de salida y no sobrescribe un archivo existente.
+Actualiza los puntos y cuadros de `cliente`/`mesero` para TU video: el exportador
+solo adapta ID, polígono y umbral. Una calibración de otro encuadre no es válida.
+
+Se toma el umbral de Gestión sin reducirlo en secreto. **El clip original es de
+unos 5 segundos y usa umbral de 2 segundos; la beta permite un mínimo de 15.**
+Con el umbral normal de 90 segundos ese clip no debe generar alertas. Para evaluar
+la integración con inferencia usa un clip suficientemente largo o una configuración
+de restaurante apropiada, manteniendo los FPS reales. No alterar FPS para simular
+que la espera duró más. Las pruebas sintéticas de abajo validan el transporte, no
+la precisión de SAM.
+
+### 3. Ejecutar el análisis con envío
+
+En el entorno donde ya funcionan SAM 2, sus pesos y dependencias, agrega
+`--beta-api` al comando anterior. Es necesario tener `BETA_VISION_TOKEN` en ese
+mismo entorno; las variables de PowerShell no se transfieren automáticamente a
+otra computadora o a WSL. Usa la URL accesible desde ese entorno. El puente acepta
+HTTP solo hacia loopback; para una API remota exige HTTPS.
+
+```bash
+cd ~/sam2
+proyecto=/mnt/c/Users/acman/Desktop/Softtek-final
+.venv/bin/python -B "$proyecto/services/vision/analizar.py" \
+  --frames /ruta/a/jpeg-numerados \
+  --pesos checkpoints/sam2.1_hiera_tiny.pt \
+  --config "$proyecto/services/vision/data/calibracion-beta.json" \
+  --beta-api http://127.0.0.1:3150
+```
+
+La mesa debe estar ocupada desde Gestión. Antes de cargar SAM, el analizador
+comprueba que el token funciona, que la mesa existe y que el umbral coincide.
+La salida JSON tradicional por stdout se conserva; los mensajes del puente van a
+stderr. Los eventos llevan un UUID estable derivado del UUID de análisis, mesa,
+cuadro y tipo. Para repetir una ejecución con los mismos eventos proporciona
+**los mismos** `--analysis-id` y `--started-at` (se imprimen al iniciar).
+
+El inicio del clip debe representar su hora de captura, por ejemplo
+`--started-at 2026-12-01T06:15:00-06:00`. Si se omite, se usa el inicio de la
+ejecución para un ensayo local. Un clip procesado más rápido que su duración
+puede producir fechas futuras: no usar ese ensayo para actualizar un restaurante
+real. Este script sigue analizando un conjunto finito de JPEG; no es captura en vivo.
+
+### 4. Reintentar sin volver a ejecutar SAM
+
+Cada evento se persiste primero en `services/vision/data/vision-outbox.sqlite`,
+ignorado por Git y sin tokens. La cola distingue API y restaurante. Se reintenta
+con el mismo ID ante problemas de conexión/5xx. Un rechazo permanente no borra el
+evento ni continúa con los siguientes: revisa la causa antes de reenviar.
+
+```powershell
+python services/vision/bridge.py flush
+```
+
+Si termina el análisis con pendientes, devuelve código 2 e indica usar `flush`.
+Si la API recibió el evento pero se perdió la respuesta, su recibo persistente
+permite confirmar el reintento sin otra alerta. Un 202 con `applied=false` confirma
+que el evento fue ignorado por antigüedad o por una operación posterior, y se
+retira de la cola. No borrar una cola pendiente sin revisar qué contiene.
+
+### Pruebas de integración sin modelos
+
+Las pruebas normales de reglas y puente no instalan SAM ni PyTorch. Para activar
+además Python → HTTP → API Node → SQLite, después de `npm ci` en la API:
+
+```powershell
+$env:VISION_BETA_INTEGRATION = '1'
+python -B -m unittest discover -s services/vision -v
+Remove-Item Env:VISION_BETA_INTEGRATION
+cd beta
+npm test
+```
+
+La integración levanta una API efímera con base en memoria y procesa observaciones
+sintéticas: no modifica la BD de tu demo y no afirma haber ejecutado SAM. Las
+pruebas Node verifican también permisos, revocación, deduplicación, orden de eventos,
+cambios manuales y notificación WebSocket. La ejecución de SAM sobre imágenes y
+la captura física quedan pendientes de validación en el equipo con el modelo.
