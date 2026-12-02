@@ -31,6 +31,7 @@ Cada integrante modifica su proyecto y ejecuta sus comprobaciones antes de propo
 
 - [Arquitectura y límites entre proyectos](arquitectura/frontends.md)
 - [Plan de Gestión para Brandon](plan-gestion-brandon.md)
+- [Tareas y avance de Gestión](<Tasks gestion.md>)
 - [Contrato de ejecución y compatibilidad](contratos.md)
 - [Plan compartido original](plan-equipo.md)
 - [Plan de desarrollo y decisiones](plan-desarrollo.md)

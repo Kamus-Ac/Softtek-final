@@ -1,0 +1,289 @@
+# Tareas y avance de Gestión
+
+Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este archivo convierte el [plan de Gestión](plan-gestion-brandon.md) en tareas verificables; se actualizará durante el desarrollo, no solo al final.
+
+Última actualización: 2026-12-02. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
+
+## Reglas de avance y Git
+
+1. **Una tarea terminada genera un commit.** Implementar su alcance, comprobarlo, marcar su casilla y registrar evidencia en este archivo dentro del mismo commit. No acumular varias tareas terminadas sin sus commits.
+2. **Una fase terminada genera un push.** Cuando estén completas todas sus tareas y comprobaciones, publicar los commits de esa fase en la rama de trabajo del fork origin. No hacer push por cada tarea ni avanzar a otra fase mientras su publicación siga pendiente.
+3. Usar el identificador en el mensaje, por ejemplo: `feat(gestion): [G01-T01] mejorar estructura del resumen`. Para documentación: `docs(gestion): [G00-T01] preparar seguimiento por fases`.
+4. No se anticipa el hash del propio commit. Su ID de tarea permite localizarlo con `git log --oneline --grep="G01-T01"`. Los hashes de commits anteriores pueden agregarse al registro durante la siguiente tarea, sin crear commits solo para rellenarlos.
+5. Una casilla `[x]` significa trabajo comprobado, no un boceto, una interfaz con datos simulados o una integración que sigue pendiente. La beta existente no cuenta automáticamente como mejora terminada.
+6. Para una tarea sin resolver, conservar `[ ]` y anotar **En curso** o **En espera**, con motivo, dependencia y siguiente acción. No retirar una tarea del alcance sin dejar la decisión de Brandon.
+7. Incluir únicamente archivos de la tarea y sus pruebas/documentación. No descartar cambios ajenos, subir secretos o forzar el push. Si la rama remota cambió, revisar la integración antes de publicar.
+8. Los cambios de API/SQL, visión y Pública se coordinan con sus responsables. Una especificación acordada puede cerrarse; su integración es otra tarea y permanece abierta hasta probarse.
+9. Servicios de pago, proveedores de IA/correo, dispositivos físicos y despliegue necesitan decisiones y acceso antes de usarse. No contratar servicios ni prometer capacidades de hardware sin validación.
+
+El estado de las fases en este archivo refleja tareas verificadas localmente. La publicación se comprueba después del push comparando el último commit local con la rama remota; un fallo de red deja pendiente la publicación, no borra trabajo válido.
+
+## Qué significa terminar
+
+- **Versión operativa de Gestión:** fases 01 a 15 integradas y verificadas. Incluye Inventario y la revisión de sus vínculos con las secciones anteriores.
+- **Evolución ampliada del plan:** fases 16 a 21, sujetas a las decisiones y dependencias indicadas. No bloquean una primera versión operativa, pero no se considerarán implementadas por terminar esa versión.
+- No se declarará terminada una integración obligatoria si depende todavía de datos simulados o de un contrato/backend inexistente.
+
+Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como se añadió; desde Menú se preparan sus contratos y en la fase 15 se verifican nuevamente los flujos conectados. Las referencias A01 a A30 corresponden a los números del bloque de ampliaciones del plan.
+
+## Estado por fases
+
+| Fase | Entrega                            | Estado                       |
+| ---- | ---------------------------------- | ---------------------------- |
+| 00   | Plan y seguimiento                 | Completada localmente        |
+| 01   | Resumen y base responsiva          | Pendiente                    |
+| 02   | Mesas y plano 2D y 3D              | Pendiente                    |
+| 03   | Pedidos y cuentas                  | Pendiente                    |
+| 04   | Cocina                             | Pendiente                    |
+| 05   | Reservas                           | Pendiente                    |
+| 06   | Alertas                            | Pendiente                    |
+| 07   | Menú                               | Pendiente                    |
+| 08   | Visión y zonas                     | Pendiente                    |
+| 09   | Página digital                     | Pendiente                    |
+| 10   | Reportes                           | Pendiente                    |
+| 11   | Correos                            | Pendiente                    |
+| 12   | Equipo                             | Pendiente                    |
+| 13   | Configuración y caja               | Pendiente                    |
+| 14   | Inventario y recetas               | Pendiente                    |
+| 15   | Integración y aceptación operativa | Pendiente                    |
+| 16   | QR y pedidos para recoger          | Planificada con dependencias |
+| 17   | Asistente y previsiones            | Planificada con dependencias |
+| 18   | Escrituras offline                 | Planificada con dependencias |
+| 19   | Turnos y asistencia                | Planificada con dependencias |
+| 20   | Dispositivos y captura             | Planificada con dependencias |
+| 21   | Integraciones y recuperación       | Planificada con dependencias |
+
+## Fase 00 Plan y seguimiento
+
+- [x] G00-T01 Consolidar el plan actual, incluyendo la anotación de Inventario y las treinta ampliaciones; crear este seguimiento, enlazarlo desde docs y verificar formato, enlaces e identificadores.
+
+Al cerrar: un commit de documentación y un push de la fase 00. Esta fase no implementa ni certifica funcionalidades nuevas de la aplicación.
+
+## Fase 01 Resumen y base responsiva
+
+- [ ] G01-T01 Preparar la estructura de Gestión y navegación adaptable para móvil, tablet y escritorio, conservando las restricciones por rol.
+- [ ] G01-T02 Mostrar indicadores reales disponibles de ocupación, pedidos, ventas registradas, reservas y alertas, con sus periodos y unidades.
+- [ ] G01-T03 Añadir accesos desde indicadores y pendientes a la sección o entidad correspondiente.
+- [ ] G01-T04 Resolver carga, vacío, error, desconexión y última actualización, sin presentar ceros ficticios cuando faltan datos.
+- [ ] G01-T05 Probar el recorrido de Resumen, accesibilidad y anchos de 360, 768 y 1440 píxeles; añadir regresiones de navegación y métricas.
+
+Cierre: indicadores coinciden con la API y se puede navegar desde celular sin desbordamiento de página.
+
+## Fase 02 Mesas y plano
+
+- [ ] G02-T01 Acordar el contrato versionado de distribución, visita activa, comensales y fechas; separar geometría del plano y estado operativo.
+- [ ] G02-T02 Integrar Three.js mediante una solución compatible con React y crear la vista ortográfica, carga diferida y alternativa accesible sin WebGL.
+- [ ] G02-T03 Crear edición y persistencia del plano por área: posición, forma, tamaño, rotación y capacidad; permitir editar sin depender solo de arrastrar.
+- [ ] G02-T04 Mostrar ficha, pedidos y contadores a partir de fechas del servidor; verificar que no se reinicien al recargar ni se confunda dato desconocido con cero.
+- [ ] G02-T05 Incorporar mesero asignado, limpieza y bloqueo de mesas con motivos, permisos y actualizaciones coherentes. A05.
+- [ ] G02-T06 Añadir la vista 3D reutilizando el plano y figuras simples de ocupación; comprobar rendimiento, controles táctiles, reducción de movimiento y recuperación tras desconexión.
+
+Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera pedidos ni libera mesas automáticamente.
+
+## Fase 03 Pedidos y cuentas
+
+- [ ] G03-T01 Mejorar selección de platillos, cantidades, notas, variantes y extras; validar importes y disponibilidad con backend.
+- [ ] G03-T02 Mostrar líneas, historial y transiciones del pedido con protección ante envío duplicado o actualización simultánea. A08.
+- [ ] G03-T03 Integrar traslado de pedidos y unión/división de cuentas conservando mesa, visita, cantidades e historial. A06.
+- [ ] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
+- [ ] G03-T05 Añadir la trazabilidad visible de cambios sensibles y sus motivos; comprobar roles y coherencia entre dos sesiones. A08.
+- [ ] G03-T06 Preparar comandas, precuenta y comprobante imprimible/PDF; comprobar reimpresión sin duplicar pedido, flujo de cocina, entrega y cobro. A09.
+
+Cierre: un recorrido de pedido hasta liberar la mesa conserva saldos correctos y no duplica operaciones.
+
+## Fase 04 Cocina
+
+- [ ] G04-T01 Mejorar tablero y lectura táctil de pendientes, preparación y listos, con notas y alérgenos declarados.
+- [ ] G04-T02 Integrar estaciones, líneas y entregas parciales según el contrato acordado, sin tratar todo el pedido como una sola línea. A14.
+- [ ] G04-T03 Mostrar tiempo real y estimado diferenciados, avisos opcionales y recuperación autorizada de tickets marcados por error. A14.
+- [ ] G04-T04 Probar actualizaciones simultáneas, cambios de estación, reconexión y entrega; mantener intactos los permisos de cocina y mesero.
+
+Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
+
+## Fase 05 Reservas
+
+- [ ] G05-T01 Crear agenda, búsqueda y filtros por fecha, turno y estado.
+- [ ] G05-T02 Integrar disponibilidad, capacidad y asignación de mesa con las mismas reglas que Pública.
+- [ ] G05-T03 Mejorar llegada, cancelación y cambios permitidos con mensajes de conflicto claros.
+- [ ] G05-T04 Probar reserva pública, consulta en Gestión, llegada y cancelación, incluyendo intentos simultáneos y mesas bloqueadas.
+
+Cierre: Gestión y Pública muestran estados compatibles y no asignan capacidad duplicada.
+
+## Fase 06 Alertas
+
+- [ ] G06-T01 Mejorar bandeja por prioridad, mesa, antigüedad y responsable, con acceso al contexto.
+- [ ] G06-T02 Separar reconocimiento y resolución, mostrar origen manual/demo/dispositivo y evitar avisos duplicados.
+- [ ] G06-T03 Probar persistencia, reconexión y respeto de operaciones posteriores del personal; no resolver una alerta por perder la cámara.
+
+Cierre: atender una alerta se refleja en su historial y en el estado operativo correspondiente.
+
+## Fase 07 Menú
+
+- [ ] G07-T01 Ampliar formularios y contrato del catálogo: descripción, categoría, precio, costo interno, disponibilidad, preparación estimada y alérgenos.
+- [ ] G07-T02 Integrar variantes, extras, menús por horario y promociones autorizadas, con precios validados en backend. A15.
+- [ ] G07-T03 Preparar biblioteca reutilizable de imágenes con permisos, validación y texto alternativo; acordar vínculo futuro con recetas sin bloquear el catálogo básico. A18.
+- [ ] G07-T04 Incorporar importación estructurada de platillos con plantilla, vista previa, errores por fila y tratamiento de duplicados. A11.
+- [ ] G07-T05 Verificar historial de precios vendidos, visibilidad en Pública, filtros y edición móvil; impedir que costos internos aparezcan públicamente.
+
+Cierre: un platillo administrado aquí puede venderse y publicarse sin exponer datos internos.
+
+## Fase 08 Visión y zonas
+
+- [ ] G08-T01 Integrar listado, alta y revocación de dispositivos con credenciales limitadas, sin exponer secretos en la interfaz.
+- [ ] G08-T02 Mejorar calibración y asociación cámara–zona–mesa–plano, con versiones y aviso de recalibración.
+- [ ] G08-T03 Mostrar eventos del puente Python existente y distinguir secuencia anotada, demo guiada y detección real validada.
+- [ ] G08-T04 Preparar revisión humana de distribución sugerida y observaciones; no prometer reconstrucción completa ni identificación automática de roles.
+- [ ] G08-T05 Mostrar último dato y diagnóstico disponible, probar alertas del puente y pérdida de cámara con el responsable de visión; la captura física completa se valida en la fase 20. A28.
+
+Cierre: la interfaz consume el puente sin romper sus protecciones y no presenta la simulación como inferencia real.
+
+## Fase 09 Página digital
+
+- [ ] G09-T01 Mejorar plantillas, marca y bloques reutilizables de GrapesJS, usando la biblioteca de medios del restaurante. A18.
+- [ ] G09-T02 Añadir autoguardado de proyecto JSON, estados y recuperación de borradores con protección frente a ediciones simultáneas. A20.
+- [ ] G09-T03 Integrar bloques de datos públicos del menú, horarios y disponibilidad con Pública y la versión instalada del editor. A19.
+- [ ] G09-T04 Mejorar vista previa móvil/escritorio, historial, restauración y publicación; autoguardar nunca publica.
+- [ ] G09-T05 Probar el ciclo editar–guardar–recuperar–publicar–consultar en Pública, incluyendo sanitización y permisos.
+
+Cierre: actualizar datos compartidos no exige rehacer la página ni permite ejecutar contenido inseguro.
+
+## Fase 10 Reportes
+
+- [ ] G10-T01 Acordar definiciones, periodos y filtros de ventas, ocupación, primera atención, espera y preparación.
+- [ ] G10-T02 Mejorar visualización y exportación autorizada con datos reales, vacíos claros y formatos legibles en móvil.
+- [ ] G10-T03 Definir reporte de recetas, consumo y margen para conectarlo a Inventario; mantenerlo explícitamente pendiente de datos hasta las fases 14 y 15. A21.
+- [ ] G10-T04 Comprobar indicadores disponibles contra registros de backend y verificar que exportaciones no filtren información innecesaria.
+
+Cierre: las métricas disponibles son explicables; las métricas dependientes de Inventario se comprueban en la integración final.
+
+## Fase 11 Correos
+
+- [ ] G11-T01 Mejorar historial, búsqueda y estados visibles de confirmaciones y cancelaciones.
+- [ ] G11-T02 Integrar errores/reintentos que soporte backend y conservar claramente identificado el modo demo.
+- [ ] G11-T03 Probar destinatarios, permisos y no duplicación; validar entrega externa solo cuando el equipo configure un proveedor real.
+
+Cierre: un correo en bandeja demo no se presenta como entregado fuera del sistema.
+
+## Fase 12 Equipo
+
+- [ ] G12-T01 Mejorar altas, edición, bajas y estados del personal sin borrar el historial operativo.
+- [ ] G12-T02 Integrar roles y asignación por áreas/mesas con permisos comprobados también en API.
+- [ ] G12-T03 Probar sesiones de gerente, mesero y cocina, cambios de autorización e intento de acceso a otro restaurante.
+
+Cierre: cada rol solo puede consultar y modificar lo autorizado; turnos avanzados quedan en la fase 19.
+
+## Fase 13 Configuración y caja
+
+- [ ] G13-T01 Organizar perfil, marca, horarios, turnos operativos, zona horaria y umbrales con validación.
+- [ ] G13-T02 Integrar moneda, cargos, impuestos y propinas según reglas del backend, mostrando sus efectos antes de guardar. A15.
+- [ ] G13-T03 Integrar apertura/cierre de caja por turno, movimientos, métodos, efectivo contado y diferencias, con historial y permisos. A07.
+- [ ] G13-T04 Incorporar tema, idioma disponible, accesibilidad, sonidos y pantalla inicial por usuario/dispositivo sin cambiar reglas globales. A22.
+- [ ] G13-T05 Probar cambios sensibles, cancelación de formularios y caja contra registros de pedidos; documentar requisitos de proveedores sin elegir despliegue todavía.
+
+Cierre: ajustes personales y configuración operativa no se confunden; un cierre conserva trazabilidad.
+
+## Fase 14 Inventario y recetas
+
+Dependencias: acordar modelos, migraciones y contratos con Backend antes de conectar formularios. La foto o voz no reemplaza al registro verificable.
+
+- [ ] G14-T01 Crear gestión de ingredientes, unidades/conversiones y ubicaciones con saldos consultables por restaurante. A01.
+- [ ] G14-T02 Integrar entradas, traslados, consumos, mermas y ajustes con motivo, permisos e historial; distinguir inventario contado de entrada de mercancía. A01.
+- [ ] G14-T03 Integrar recetas versionadas por porción, variante y extra, rendimiento y costo estimado, sin reescribir consumos pasados. A02.
+- [ ] G14-T04 Conectar reserva/consumo con pedidos y cocina, cancelaciones y desperdicios, verificando reintentos sin descuento doble. A03.
+- [ ] G14-T05 Integrar mínimos, porciones calculadas y agotados con Alertas, Pedidos y Pública; volver a validar al confirmar el pedido. A04.
+- [ ] G14-T06 Añadir importación de ingredientes y conteos con revisión, unidades, errores y duplicados antes de confirmar. A11.
+- [ ] G14-T07 Integrar lotes, fechas declaradas, proveedores básicos, lista de compra y recepción; no crear compras o ajustes automáticamente. A12.
+- [ ] G14-T08 Integrar preparaciones por lote, rendimientos e ingredientes intermedios sin duplicar el consumo de materias primas. A13.
+- [ ] G14-T09 Preparar y conectar captura asistida por voz/foto con confirmación, modo manual y permisos; validar “quedan” frente a “entraron” con el proveedor elegido. A10.
+- [ ] G14-T10 Probar un ciclo compra–recepción–receta–pedido–preparación–consumo–merma–conteo, y la conciliación de cantidades/costos.
+
+Cierre: todo saldo tiene movimientos explicables; las propuestas de IA no cambian existencias sin aprobación.
+
+## Fase 15 Integración y aceptación operativa
+
+- [ ] G15-T01 Repetir recorrido completo desde restaurante y catálogo hasta reserva, mesa, pedido, cocina, entrega, cuenta y cierre.
+- [ ] G15-T02 Verificar disponibilidad e inventario bajo cancelaciones, operaciones simultáneas, reintentos y cambios del catálogo.
+- [ ] G15-T03 Conectar y contrastar reportes de consumo real/teórico y margen de ingredientes, sin presentarlo como utilidad neta. A21.
+- [ ] G15-T04 Revisar todas las pantallas en móvil/tablet/escritorio, accesibilidad, tiempos, estados offline y ausencia de errores de consola.
+- [ ] G15-T05 Ejecutar regresiones conjuntas, revisar privacidad/roles/aislamiento y cerrar documentación de uso y pendientes; declarar solo las capacidades realmente validadas.
+
+Cierre: versión operativa de Gestión aceptada sobre backend y Pública compatibles. Las ampliaciones siguientes conservan su estado pendiente.
+
+## Fase 16 QR y pedidos para recoger
+
+Dependencia principal: Pública, sesiones de mesa y contratos de pedido sin mesa.
+
+- [ ] G16-T01 Integrar generación de QR y consulta del menú o solicitud de atención/cuenta sin credenciales internas. A16.
+- [ ] G16-T02 Integrar pedido por QR con validación de mesa, sesión, capacidad operativa y disponibilidad, cuando el equipo apruebe este canal. A16.
+- [ ] G16-T03 Integrar cola para recoger con referencia, horario prometido, preparación y entrega, sin simular reparto. A17.
+- [ ] G16-T04 Probar ambos canales con cocina, inventario, cancelaciones y permisos sin duplicar pedidos.
+
+## Fase 17 Asistente y previsiones
+
+Dependencias: datos confiables, proveedor aprobado y límites de uso/costo.
+
+- [ ] G17-T01 Definir acceso a datos, herramientas permitidas, periodos, privacidad y presupuesto de IA.
+- [ ] G17-T02 Integrar asistente de gerente en modo consulta con procedencia de datos y permisos por restaurante; los cambios solo serán propuestas revisables. A23.
+- [ ] G17-T03 Integrar sugerencias de compra/preparación y medirlas contra resultados reales; usar mínimos simples si falta historial. A24.
+- [ ] G17-T04 Probar errores, información incompleta, separación entre restaurantes y ausencia de cambios automáticos no autorizados.
+
+## Fase 18 Escrituras offline
+
+Dependencias: diseño acordado de autenticación, persistencia local, sincronización y conflictos. La consulta offline existente no certifica esta capacidad.
+
+- [ ] G18-T01 Definir qué acciones se permiten sin conexión y cuáles continúan bloqueadas.
+- [ ] G18-T02 Integrar cola visible y persistente de operaciones, reintentos y resultados, con identificadores estables. A25.
+- [ ] G18-T03 Integrar resolución de conflictos y recuperación de sesión sin cobros o descuentos duplicados. A25.
+- [ ] G18-T04 Probar cortes, recarga, dos dispositivos y reconexión; no habilitar pagos offline sin un diseño/proveedor que lo soporte.
+
+## Fase 19 Turnos y asistencia
+
+- [ ] G19-T01 Integrar planificación de horarios y asignación por área, con vistas de consulta del personal. A27.
+- [ ] G19-T02 Integrar entrada/salida manual y correcciones autorizadas; no usar reconocimiento de personas para asistencia. A27.
+- [ ] G19-T03 Probar cruces de fecha/turno, permisos, historial y exportación sin incorporar nómina completa.
+
+## Fase 20 Dispositivos y captura
+
+Dependencia: modelos y equipos disponibles para probar; no comprar hardware como parte automática de una tarea.
+
+- [ ] G20-T01 Integrar lectura de códigos de barras y asociación al ingrediente/producto, sin confundir identificación con cantidad. A26.
+- [ ] G20-T02 Integrar báscula únicamente con unidades, calibración y modelo comprobados, manteniendo entrada manual. A26.
+- [ ] G20-T03 Integrar impresión térmica/ESC-POS, cola y reimpresiones con el hardware validado. A26.
+- [ ] G20-T04 Integrar captura física validada por Visión y diagnóstico de cuadro/evento, resolución, procesamiento y reconexión; diferenciar pérdida de señal y mesa vacía. A28.
+
+## Fase 21 Integraciones y recuperación
+
+Dependencia: Backend y administración; almacenamiento y despliegue se deciden al final.
+
+- [ ] G21-T01 Integrar panel de salud y trabajos pendientes para correo, visión, impresoras y proveedores disponibles, con reintentos autorizados y secretos ocultos. A29.
+- [ ] G21-T02 Integrar exportaciones y controles de respaldo/recuperación con permisos y auditoría; comprobar restauración en base aislada. A30.
+- [ ] G21-T03 Verificar manejo de fallos de proveedores, documentación operativa y evidencia de recuperación; revisar el alcance ampliado con Brandon antes de declararlo terminado.
+
+## Comprobaciones y cierre de fase
+
+Para cada tarea de aplicación, ejecutar las comprobaciones relevantes y conservar evidencia. Desde la raíz:
+
+    npm --prefix apps/gestion run typecheck
+    npm --prefix apps/gestion run lint
+    npm --prefix apps/gestion run build
+
+Al cerrar una fase de interfaz, probar su recorrido y tamaños de pantalla. Si toca API o flujo compartido, ejecutar también:
+
+    npm test
+    npm run test:e2e
+
+La fase 00 requiere comprobación de Markdown, enlaces y cobertura de tareas; no exige recompilar la aplicación que está corriendo. No reinstalar dependencias con los servidores usando los archivos de Next.
+
+Antes de publicar una fase: comprobar el diff, pruebas, casillas y documentación, y confirmar la rama correcta. Tras el push, verificar que el commit local aparece en la referencia remota y comunicar hash, rama, comprobaciones y pendientes. No crear PR ni modificar su destino sin la petición o acuerdo correspondiente.
+
+## Registro de ejecución
+
+Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes; si una tarea resulta demasiado grande, dividirla antes de cerrarla y conservar la relación con la original.
+
+| Fecha      | Tarea   | Evidencia                                                                                                                     | Localización del commit                         |
+| ---------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 2026-12-02 | G00-T01 | Markdown verificado; enlaces locales válidos; 96 tareas únicas en 22 fases y cobertura de A01 a A30. Sin cambios funcionales. | Buscar G00-T01 en el mensaje del propio commit. |
+
+## Próxima acción
+
+Después de confirmar la publicación de la fase 00, comenzar G01-T01: estructura y navegación responsivas de Resumen. Las fases funcionales siguen pendientes; no iniciar todavía Three.js ni otras secciones.
