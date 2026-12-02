@@ -16,6 +16,10 @@ import { SettingsScreen } from '@/features/restaurants/components/SettingsScreen
 import { RestaurantsScreen } from '@/features/restaurants/components/RestaurantsScreen';
 import { VisionScreen } from '@/features/vision/components/VisionScreen';
 import { PageBuilder } from '@/features/page-builder/components/PageBuilder';
+import {
+  SimulationGuide,
+  simulationEnabled,
+} from '@/features/simulation/components/SimulationGuide';
 
 export function ManagementApp() {
   const c = useWorkspace();
@@ -37,6 +41,7 @@ export function ManagementApp() {
             void c.login(Object.fromEntries(new FormData(event.currentTarget)));
           }}
         >
+          <SimulationGuide />
           <span className="eyebrow">RESTAURANT PLATFORM · BETA</span>
           <h1>Iniciar sesión</h1>
           <p>Prueba la operación completa de un restaurante.</p>
@@ -49,30 +54,34 @@ export function ManagementApp() {
             label="Correo"
             name="email"
             type="email"
-            defaultValue="admin@demo.local"
+            defaultValue={
+              simulationEnabled ? 'admin@simulation.test' : 'admin@demo.local'
+            }
             required
           />
           <Field
             label="Contraseña"
             name="password"
             type="password"
-            defaultValue="demo1234"
+            defaultValue={simulationEnabled ? 'simula1234' : 'demo1234'}
             required
           />
           <button disabled={c.busy}>Entrar</button>
-          <details>
-            <summary>Accesos de prueba</summary>
-            <p>Contraseña para todos: demo1234</p>
-            <p>
-              Gerente: admin@demo.local
-              <br />
-              Mesero: mesero@demo.local
-              <br />
-              Cocina: cocina@demo.local
-              <br />
-              Plataforma: plataforma@demo.local
-            </p>
-          </details>
+          {!simulationEnabled && (
+            <details>
+              <summary>Accesos de prueba</summary>
+              <p>Contraseña para todos: demo1234</p>
+              <p>
+                Gerente: admin@demo.local
+                <br />
+                Mesero: mesero@demo.local
+                <br />
+                Cocina: cocina@demo.local
+                <br />
+                Plataforma: plataforma@demo.local
+              </p>
+            </details>
+          )}
           <a href={publicOrigin} target="_blank" rel="noopener">
             Abrir directorio público
           </a>
@@ -82,6 +91,7 @@ export function ManagementApp() {
   return (
     <>
       <WorkspaceShell c={c}>
+        <SimulationGuide c={c} />
         <div id="view">
           {c.loading && <p role="status">Actualizando…</p>}
           {c.tab === 'dashboard' && <DashboardScreen c={c} key={c.rid} />}

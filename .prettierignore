@@ -1,6 +1,7 @@
 .git/
 .next/
 .next-e2e/
+.next-simulation/
 .migration-backup/
 .sites-runtime/
 .venv/

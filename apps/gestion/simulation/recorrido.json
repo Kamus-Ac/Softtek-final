@@ -1,0 +1,77 @@
+{
+  "title": "Recorrido de simulación",
+  "introduction": "Usas la API y SQL reales sobre una base local separada. Los datos son ficticios; el cobro es un registro demo, los correos quedan en bandeja y visión es guiada.",
+  "steps": [
+    {
+      "tab": "dashboard",
+      "title": "Resumen",
+      "text": "Contrasta ocupación, pedidos activos, reservas, alertas y ventas históricas; abre los pendientes."
+    },
+    {
+      "tab": "floor",
+      "title": "Mesas",
+      "text": "Abre el plano 2D/3D de Salón y Terraza. Mesa 1 está libre para tu recorrido; Mesa 2 espera atención y su conteo es desconocido. Mesas 7/8 muestran limpieza/bloqueo."
+    },
+    {
+      "tab": "orders",
+      "title": "Pedidos",
+      "text": "Crea un pedido en Mesa 1, elige platillos y cantidades. También hay pedidos precargados en Mesas 3, 4, 5 y 6."
+    },
+    {
+      "tab": "kitchen",
+      "title": "Cocina y entrega",
+      "text": "Mueve el pedido de Mesa 1 de Nuevo a Preparando y Listo; márcalo entregado. Luego vuelve a Mesas, solicita la cuenta, registra el cobro demo y verifica que queda libre."
+    },
+    {
+      "tab": "reservations",
+      "title": "Reservas",
+      "text": "Consulta las reservas de mañana y la cancelada. Abre Página pública para crear otra reserva y comprueba que aparece aquí. La llegada solo se permite cerca del horario y con mesa libre/lista."
+    },
+    {
+      "tab": "alerts",
+      "title": "Alertas",
+      "text": "Reconoce la alerta de Mesa 2 o atiende la mesa desde su ficha. Comprueba el cambio en Resumen."
+    },
+    {
+      "tab": "products",
+      "title": "Menú",
+      "text": "Edita o crea platillos y precios. El pastel inactivo no aparece al público ni al tomar pedidos. Costos, variantes e inventario avanzado aún están pendientes."
+    },
+    {
+      "tab": "vision",
+      "title": "Visión y zonas",
+      "text": "La zona de ejemplo NO es una calibración real. Usa Mesa 1 libre y los botones Llegan, Espera, Atiende y Platillo; consulta los eventos y alertas. No hay inferencia DINO/SAM."
+    },
+    {
+      "tab": "page",
+      "title": "Página digital",
+      "text": "La página de ejemplo ya está publicada. Edita, guarda borrador, previsualiza, publica y revisa la página pública. Hay una versión inicial para probar restauración de borrador."
+    },
+    {
+      "tab": "reports",
+      "title": "Reportes",
+      "text": "Contrasta las ventas de prueba y primera atención con los pedidos y visitas. Son acumulados del historial disponible, no todos indicadores del día."
+    },
+    {
+      "tab": "mail",
+      "title": "Correos demo",
+      "text": "Consulta confirmaciones y cancelaciones de reservas. Los enlaces funcionan solo dentro de esta simulación; no se envía correo a Internet."
+    },
+    {
+      "tab": "users",
+      "title": "Equipo",
+      "text": "Hay gerencia, dos meseros y cocina. Prueba los roles en ventanas privadas separadas; la guía no concede permisos."
+    },
+    {
+      "tab": "settings",
+      "title": "Configuración",
+      "text": "Edita el perfil, horarios y umbral. No hay procesador bancario ni despliegue configurado."
+    },
+    {
+      "tab": "restaurants",
+      "title": "Administración de plataforma",
+      "text": "Entra con plataforma@simulation.test para crear otro restaurante y verificar separación. No se ve con el rol de gerente."
+    }
+  ],
+  "pending": "No implementado por esta carga: Inventario/recetas, caja por turno, pagos reales/mixtos, división de cuentas, escrituras offline, correo externo, cámara en vivo/DINO/SAM y las mejoras pendientes del plan."
+}

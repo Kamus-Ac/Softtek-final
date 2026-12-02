@@ -25,6 +25,16 @@ npm start compila las apps y ejecuta Next y FastAPI. npm run dev inicia desarrol
 
 Los accesos y el recorrido están en [beta.md](beta.md). Los puertos de pruebas de navegador son distintos: 13150/15174/15175.
 
+Para futuros arranques desde PowerShell en esta máquina usa (ajusta la ruta del intérprete en otros equipos):
+
+```powershell
+$env:RESTAURANT_PYTHON="C:\Users\user\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe"
+$env:PYTHONPATH="$PWD\services\src;$PWD\services\.venv\Lib\site-packages"
+npm run dev
+```
+
+Para recorrer Gestión con un restaurante precargado y una base separada: **npm run simulation**. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
+
 ## Trabajo independiente
 
 Cada integrante modifica su proyecto y ejecuta sus comprobaciones antes de proponer integración. Los frontends se comunican exclusivamente por HTTP/WebSocket con services, nunca leyendo su base ni importando código Python. Cambiar una respuesta requiere coordinar los tres consumidores y actualizar el contrato ejecutable.

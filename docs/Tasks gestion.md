@@ -304,6 +304,16 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Fase 02 verificada localmente: publicar sus seis commits y comprobar la referencia remota antes de empezar G03-T01 (selección de platillos, cantidades, notas, variantes y extras). Las fases 03 a 21 conservan sus pendientes; no se considera terminada toda la aplicación.
+Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Fase 02 publicada y verificada: 8b7f62698a9f3d707b25b88f75fa05089db5d9d5. Tras la carga de simulación solicitada por Brandon, continúa G03-T01 (selección de platillos, cantidades, notas, variantes y extras). Las fases 03 a 21 conservan sus pendientes; no se considera terminada toda la aplicación.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
+
+## Entrega adicional: datos de simulación
+
+Solicitud de Brandon, 2026-12-02. No sustituye tareas pendientes ni cambia su estado.
+
+- [x] G02-S01 Crear fixtures dentro de apps/gestion, cargador Python idempotente y entorno SQL/puertos/compilación separados, guía de todas las secciones actuales y pruebas del recorrido. Incluir el cambio pendiente de docs/README.md y publicar por petición expresa.
+
+Comprobado el 2026-12-02: 3/3 E2E específicas de simulación y 30/30 regresiones normales; 39 pruebas Python y 12 Node correctas. Tipos, lint de ambas apps y compilaciones de ambos perfiles correctos. Capturas revisadas en 360/768/1440; ajuste del encuadre 3D por aspecto del visor y plantilla con estilos conservados dentro de GrapesJS. El cargador rechaza la base normal/remota/no vacía, conserva cambios al repetir y genera bases nuevas sin borrar las anteriores. El entorno normal no fue detenido ni se modificó su SQL.
+
+Guía de uso: [simulación de Gestión](simulacion-gestion.md). Buscar G02-S01 en el mensaje del propio commit; publicar y verificar origin por petición expresa. No se afirma una implementación de Inventario, cobros reales ni inferencia de cámara. Las suites Python se ejecutaron con el intérprete permitido y PYTHONPATH explícito por el bloqueo local del lanzador venv; no se deshabilitó la política de Windows.

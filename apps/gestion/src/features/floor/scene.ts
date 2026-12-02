@@ -50,17 +50,28 @@ export function createFloorScene({
     : new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   const span = Math.max(area.width, area.depth);
   const center = new THREE.Vector3(area.width / 2, 0, area.depth / 2);
+  const fitDistance = (aspect: number) => {
+    const halfFov = THREE.MathUtils.degToRad(45 / 2);
+    const limitingFov = Math.min(
+      halfFov,
+      Math.atan(Math.tan(halfFov) * aspect),
+    );
+    const radius = Math.hypot(area.width, area.depth) / 2 + 1;
+    return (radius / Math.sin(limitingFov)) * 1.05;
+  };
   const home = () => {
     if (camera instanceof THREE.OrthographicCamera) {
       camera.up.set(0, 0, -1);
       camera.position.set(center.x, 40, center.z);
     } else {
       camera.up.set(0, 1, 0);
-      camera.position.set(
-        center.x + span * 0.6,
-        span * 1.1,
-        center.z + span * 0.8,
-      );
+      camera.position
+        .copy(center)
+        .add(
+          new THREE.Vector3(0.6, 1.1, 0.8).setLength(
+            fitDistance(camera.aspect),
+          ),
+        );
     }
     camera.zoom = 1;
     camera.lookAt(center);
@@ -72,7 +83,12 @@ export function createFloorScene({
     controls.enableDamping = false;
     controls.autoRotate = false;
     controls.minDistance = 2;
-    controls.maxDistance = span * 4;
+    controls.maxDistance = Math.max(
+      span * 4,
+      fitDistance(
+        camera instanceof THREE.PerspectiveCamera ? camera.aspect : 1,
+      ) * 2,
+    );
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.update();
     scene.add(new THREE.HemisphereLight('#ffffff', '#6e7766', 2.5));
@@ -288,7 +304,15 @@ export function createFloorScene({
       camera.top = fit / 2;
       camera.bottom = -fit / 2;
     } else {
+      const target = controls?.target || center;
+      const direction = camera.position.clone().sub(target);
+      direction.multiplyScalar(
+        fitDistance(aspect) / fitDistance(camera.aspect),
+      );
+      camera.position.copy(target).add(direction);
       camera.aspect = aspect;
+      if (controls)
+        controls.maxDistance = Math.max(span * 4, fitDistance(aspect) * 2);
     }
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
@@ -332,7 +356,11 @@ export function createFloorScene({
         const target = controls?.target || center;
         const direction = camera.position.clone().sub(target);
         direction.setLength(
-          THREE.MathUtils.clamp(direction.length() / factor, 2, span * 4),
+          THREE.MathUtils.clamp(
+            direction.length() / factor,
+            2,
+            controls?.maxDistance || span * 4,
+          ),
         );
         camera.position.copy(target).add(direction);
       }

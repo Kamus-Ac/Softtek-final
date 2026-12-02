@@ -83,6 +83,11 @@ export function AccountScreen() {
     return (
       <>
         <h1>Tu cuenta de cliente</h1>
+        {process.env.NEXT_PUBLIC_SIMULATION === '1' && (
+          <p className="notice">
+            SIMULACIÓN · Datos ficticios. Contraseña de prueba: simula1234.
+          </p>
+        )}
         <p className="form-error" role="alert">
           {error}
         </p>
@@ -94,14 +99,22 @@ export function AccountScreen() {
                 label="Correo"
                 name="email"
                 type="email"
-                defaultValue="cliente@demo.local"
+                defaultValue={
+                  process.env.NEXT_PUBLIC_SIMULATION === '1'
+                    ? 'cliente@simulation.test'
+                    : 'cliente@demo.local'
+                }
                 required
               />
               <Field
                 label="Contraseña"
                 name="password"
                 type="password"
-                defaultValue="demo1234"
+                defaultValue={
+                  process.env.NEXT_PUBLIC_SIMULATION === '1'
+                    ? 'simula1234'
+                    : 'demo1234'
+                }
                 required
               />
               <button disabled={busy}>Entrar</button>

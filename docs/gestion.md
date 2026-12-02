@@ -44,6 +44,8 @@ Pruebas de esta sección: tests/gestion-summary.spec.js. Desde la raíz, npm run
 
 ## Mesas y plano
 
+Para practicar con datos ficticios sin alterar tu base habitual, consulta [simulación precargada](simulacion-gestion.md). El comando npm run simulation abre un entorno independiente con plano, pedidos, reservas, equipo y página digital.
+
 El frontend queda en src/features/floor y su backend en services/src/restaurant_backend/modules/floor. Consulta [contrato y límites del módulo](arquitectura/mesas-plano.md) antes de modificar sus rutas o persistencia; no requiere crear otro servidor ni otra base.
 
 1. En Mesas, entra como gerente y pulsa Editar distribución. Crea un área con medidas en metros y coloca las mesas del catálogo mediante coordenadas, tamaño, forma y rotación. Guardar el plano no ocupa ni libera mesas; cambiar capacidad es una operación separada del catálogo.
