@@ -138,3 +138,95 @@ test('Resumen contrasta seis indicadores con la API y declara sus periodos', asy
     'no equivalen a ventas o reservas de hoy',
   );
 });
+
+test('indicadores abren secciones y pendientes enfocan entidades reales', async ({
+  page,
+}) => {
+  await login(page);
+  const accessToken = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('rp-session')).accessToken,
+  );
+  const headers = { authorization: 'Bearer ' + accessToken };
+  const path = API + '/api/restaurants/demo';
+  const send = async (endpoint, data, method = 'POST') => {
+    const response = await page.request.fetch(path + endpoint, {
+      method,
+      headers,
+      data,
+    });
+    expect(response.ok()).toBeTruthy();
+    return response.json();
+  };
+  const table = await send('/tables', {
+    label: 'Mesa enlaces resumen',
+    seats: 4,
+  });
+  const products = await (
+    await page.request.get(path + '/products', { headers })
+  ).json();
+  const order = await send('/orders', {
+    tableId: table.id,
+    items: [{ productId: products.find((p) => p.active).id, quantity: 1 }],
+  });
+  await send('/orders/' + order.id, { status: 'preparing' }, 'PATCH');
+  await send('/orders/' + order.id, { status: 'ready' }, 'PATCH');
+  const alert = await send('/vision-events', {
+    tableId: table.id,
+    eventType: 'table_unattended',
+    source: 'test-summary',
+    severity: 'warning',
+    payload: { inference: false },
+  });
+  const reservation = await send('/reservations', {
+    tableId: table.id,
+    name: 'Reserva enlaces resumen',
+    email: 'resumen@example.test',
+    date: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+    time: '14:00',
+    guests: 2,
+    consent: true,
+  });
+  await page.reload();
+  const returnToSummary = async () => {
+    await page
+      .getByRole('navigation')
+      .getByRole('button', { name: 'Resumen', exact: true })
+      .click();
+    await expect(page.getByTestId('metric-occupancy')).toBeVisible();
+  };
+  for (const [id, title] of [
+    ['occupancy', 'Mesas'],
+    ['orders', 'Pedidos'],
+    ['revenue', 'Reportes'],
+    ['reservations', 'Reservas'],
+    ['alerts', 'Alertas'],
+    ['service', 'Reportes'],
+  ]) {
+    await page
+      .getByTestId('metric-' + id)
+      .getByRole('button')
+      .click();
+    await expect(page.locator('#view-title')).toHaveText(title);
+    await returnToSummary();
+  }
+  for (const [group, title, id, section] of [
+    ['Mesas sin atender', table.label, table.id, 'Mesas'],
+    ['Listos para entregar', table.label, order.id, 'Pedidos'],
+    [
+      'Reservas por recibir',
+      'Reserva enlaces resumen',
+      reservation.id,
+      'Reservas',
+    ],
+    ['Alertas por revisar', table.label, alert.id, 'Alertas'],
+  ]) {
+    await page
+      .getByRole('region', { name: group, exact: true })
+      .getByRole('button')
+      .filter({ hasText: title })
+      .click();
+    await expect(page.locator('#view-title')).toHaveText(section);
+    await expect(page.locator('[id="entity-' + id + '"]')).toBeFocused();
+    await returnToSummary();
+  }
+});

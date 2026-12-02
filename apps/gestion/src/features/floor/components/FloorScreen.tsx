@@ -28,7 +28,12 @@ export function FloorScreen({ c }: { c: Workspace }) {
       <div className="tables">
         {c.data.tables?.map((table) => (
           <button
-            className={'table ' + table.status}
+            id={'entity-' + table.id}
+            className={
+              'table ' +
+              table.status +
+              (c.targetId === table.id ? ' focused-entity' : '')
+            }
             key={table.id}
             data-action="table-detail"
             data-id={table.id}

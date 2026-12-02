@@ -15,9 +15,25 @@ export function WorkspaceShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
+  const lastFocused = useRef<string | null>(null);
   const tabs = tabsFor(c.session!.user.role);
   const publicOrigin =
     process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
+
+  useEffect(() => {
+    if (!c.targetId) {
+      lastFocused.current = null;
+      return;
+    }
+    const key = c.rid + '/' + c.tab + '/' + c.targetId;
+    if (c.loading || key === lastFocused.current) return;
+    const element = document.getElementById('entity-' + c.targetId);
+    if (element) {
+      element.focus();
+      element.scrollIntoView({ block: 'center' });
+      lastFocused.current = key;
+    }
+  }, [c.targetId, c.loading, c.data, c.rid, c.tab]);
 
   useEffect(() => {
     if (!menuOpen) return;

@@ -34,6 +34,7 @@ export function useWorkspace() {
   const [toast, setToast] = useState('');
   const [revision, setRevision] = useState(0);
   const [modal, setModal] = useState<Modal | null>(null);
+  const [targetId, setTargetId] = useState<string | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const base = '/api/restaurants/' + encodeURIComponent(rid);
   const restaurant = restaurants.find((r) => r.id === rid);
@@ -55,9 +56,11 @@ export function useWorkspace() {
     setOffline(false);
     setRevision((value) => value + 1);
   }, []);
-  const navigate = (next: Tab) => {
+  const navigate = (next: Tab, entityId?: string) => {
     if (session && tabsFor(session.user.role).some(([id]) => id === next)) {
       setTab(next);
+      setTargetId(entityId || null);
+      if (next !== tab) setData({});
       setModal(null);
       setError('');
     }
@@ -170,7 +173,17 @@ export function useWorkspace() {
           };
         else if (tab === 'users')
           next = { users: await api.request<User[]>(base + '/users') };
-        else if (tab === 'dashboard' || tab === 'reports')
+        else if (tab === 'dashboard') {
+          const [reports, tables, orders, reservations, events] =
+            await Promise.all([
+              api.request<Reports>(base + '/reports'),
+              api.request<Table[]>(base + '/tables'),
+              api.request<Order[]>(base + '/orders'),
+              api.request<Reservation[]>(base + '/reservations'),
+              api.request<VisionEvent[]>(base + '/vision-events'),
+            ]);
+          next = { reports, tables, orders, reservations, events };
+        } else if (tab === 'reports')
           next = { reports: await api.request<Reports>(base + '/reports') };
         else if (tab === 'alerts')
           next = {
@@ -319,6 +332,8 @@ export function useWorkspace() {
     if (selected)
       localStorage.setItem('rp-profile-' + id, JSON.stringify(selected));
     setModal(null);
+    setTargetId(null);
+    setData({});
     setTab('dashboard');
   };
   async function newOrder(tableId?: string) {
@@ -349,6 +364,7 @@ export function useWorkspace() {
     toast,
     revision,
     modal,
+    targetId,
     setModal,
     setToast,
     setError,

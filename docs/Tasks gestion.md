@@ -63,7 +63,7 @@ Al cerrar: un commit de documentación y un push de la fase 00. Esta fase no imp
 
 - [x] G01-T01 Preparar la estructura de Gestión y navegación adaptable para móvil, tablet y escritorio, conservando las restricciones por rol.
 - [x] G01-T02 Mostrar indicadores reales disponibles de ocupación, pedidos, ventas registradas, reservas y alertas, con sus periodos y unidades.
-- [ ] G01-T03 Añadir accesos desde indicadores y pendientes a la sección o entidad correspondiente.
+- [x] G01-T03 Añadir accesos desde indicadores y pendientes a la sección o entidad correspondiente.
 - [ ] G01-T04 Resolver carga, vacío, error, desconexión y última actualización, sin presentar ceros ficticios cuando faltan datos.
 - [ ] G01-T05 Probar el recorrido de Resumen, accesibilidad y anchos de 360, 768 y 1440 píxeles; añadir regresiones de navegación y métricas.
 
@@ -285,8 +285,9 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 | 2026-12-02 | G00-T01 | Markdown verificado; enlaces locales válidos; 96 tareas únicas en 22 fases y cobertura de A01 a A30. Sin cambios funcionales.                                                                                                                                                             | Buscar G00-T01 en el mensaje del propio commit. |
 | 2026-12-02 | G01-T01 | Shell separado, menú móvil en flujo, Escape/foco, salto a contenido, sesión accesible y permisos. Lint, tipos y compilación de ambas apps correctos; 8/8 E2E (5 nuevos: 360/768/1440 y roles mesero/cocina). Python seleccionado explícitamente por bloqueo del lanzador venv de Windows. | Buscar G01-T01 en el mensaje del propio commit. |
 
+| 2026-12-02 | G01-T02 | Resumen separado; seis indicadores contrastados contra /reports, periodos y unidades explícitos. Lint, tipos, build y 9/9 E2E correctos. | 0c7826e0 |
+| 2026-12-02 | G01-T03 | Seis accesos y cuatro grupos de pendientes con enfoque de entidades reales. Datos creados mediante API aislada; lint, tipos, build y 10/10 E2E correctos. | Buscar G01-T03 en el mensaje del propio commit. |
+
 ## Próxima acción
 
-Evidencia G01-T02 (2026-12-02): Resumen separado de Reportes; seis indicadores contrastados contra /reports en una base aislada, con MXN, segundos, estado actual y acumulados explícitos. Lint, tipos y build correctos; 9/9 E2E. Localizar el commit buscando G01-T02.
-
-Fase 00 publicada en origin (070ccc6). Continuar G01-T03: accesos y pendientes operativos. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.
+Fase 00 publicada en origin (070ccc6). Continuar G01-T04: estados de datos y última actualización. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.
