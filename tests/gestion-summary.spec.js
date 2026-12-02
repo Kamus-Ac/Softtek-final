@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
+const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 
 async function login(page, email = 'admin@demo.local') {
   await page.goto(GESTION);
@@ -95,3 +96,45 @@ for (const email of ['cocina@demo.local', 'mesero@demo.local']) {
     ).toHaveCount(email.startsWith('mesero') ? 1 : 0);
   });
 }
+
+test('Resumen contrasta seis indicadores con la API y declara sus periodos', async ({
+  page,
+}) => {
+  await login(page);
+  await expect(page.getByTestId('metric-occupancy')).toBeVisible();
+  const report = await page.evaluate(async (api) => {
+    const session = JSON.parse(localStorage.getItem('rp-session'));
+    const response = await fetch(api + '/api/restaurants/demo/reports', {
+      headers: { authorization: 'Bearer ' + session.accessToken },
+    });
+    if (!response.ok) throw new Error('No se pudo contrastar el reporte');
+    return response.json();
+  }, API);
+  const values = {
+    occupancy: report.occupied + ' de ' + report.tables,
+    orders: String(report.activeOrders),
+    revenue:
+      new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+      }).format(report.revenueCents / 100) + ' MXN',
+    reservations: String(report.reservations),
+    alerts: String(report.alerts),
+    service:
+      report.averageFirstServiceSeconds === null
+        ? 'Sin datos'
+        : report.averageFirstServiceSeconds + ' s',
+  };
+  for (const [id, value] of Object.entries(values)) {
+    await expect(
+      page.getByTestId('metric-' + id).locator('.metric-value'),
+    ).toHaveText(value);
+  }
+  await expect(page.getByTestId('metric-revenue')).toContainText('Acumulado');
+  await expect(page.getByTestId('metric-reservations')).toContainText(
+    'todos los estados y fechas',
+  );
+  await expect(page.locator('.summary-definition')).toContainText(
+    'no equivalen a ventas o reservas de hoy',
+  );
+});

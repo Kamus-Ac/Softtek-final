@@ -62,7 +62,7 @@ Al cerrar: un commit de documentación y un push de la fase 00. Esta fase no imp
 ## Fase 01 Resumen y base responsiva
 
 - [x] G01-T01 Preparar la estructura de Gestión y navegación adaptable para móvil, tablet y escritorio, conservando las restricciones por rol.
-- [ ] G01-T02 Mostrar indicadores reales disponibles de ocupación, pedidos, ventas registradas, reservas y alertas, con sus periodos y unidades.
+- [x] G01-T02 Mostrar indicadores reales disponibles de ocupación, pedidos, ventas registradas, reservas y alertas, con sus periodos y unidades.
 - [ ] G01-T03 Añadir accesos desde indicadores y pendientes a la sección o entidad correspondiente.
 - [ ] G01-T04 Resolver carga, vacío, error, desconexión y última actualización, sin presentar ceros ficticios cuando faltan datos.
 - [ ] G01-T05 Probar el recorrido de Resumen, accesibilidad y anchos de 360, 768 y 1440 píxeles; añadir regresiones de navegación y métricas.
@@ -287,4 +287,6 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 
 ## Próxima acción
 
-Fase 00 publicada en origin (070ccc6). Continuar G01-T02: indicadores y periodos reales. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.
+Evidencia G01-T02 (2026-12-02): Resumen separado de Reportes; seis indicadores contrastados contra /reports en una base aislada, con MXN, segundos, estado actual y acumulados explícitos. Lint, tipos y build correctos; 9/9 E2E. Localizar el commit buscando G01-T02.
+
+Fase 00 publicada en origin (070ccc6). Continuar G01-T03: accesos y pendientes operativos. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.

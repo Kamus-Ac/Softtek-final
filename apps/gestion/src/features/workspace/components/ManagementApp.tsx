@@ -6,6 +6,7 @@ import { WorkspaceShell } from './WorkspaceShell';
 import { FloorScreen } from '@/features/floor/components/FloorScreen';
 import { OrdersScreen } from '@/features/orders/components/OrdersScreen';
 import { ReportsScreen } from '@/features/reports/components/ReportsScreen';
+import { DashboardScreen } from '@/features/dashboard/components/DashboardScreen';
 import { ProductsScreen } from '@/features/products/components/ProductsScreen';
 import { ReservationsScreen } from '@/features/reservations/components/ReservationsScreen';
 import { UsersScreen } from '@/features/users/components/UsersScreen';
@@ -83,9 +84,8 @@ export function ManagementApp() {
       <WorkspaceShell c={c}>
         <div id="view">
           {c.loading && <p role="status">Actualizando…</p>}
-          {(c.tab === 'dashboard' || c.tab === 'reports') && (
-            <ReportsScreen c={c} />
-          )}
+          {c.tab === 'dashboard' && <DashboardScreen c={c} />}
+          {c.tab === 'reports' && <ReportsScreen c={c} />}
           {c.tab === 'floor' && <FloorScreen c={c} />}
           {(c.tab === 'orders' || c.tab === 'kitchen') && (
             <OrdersScreen c={c} />
