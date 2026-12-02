@@ -1,0 +1,97 @@
+import { test, expect } from '@playwright/test';
+
+const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
+
+async function login(page, email = 'admin@demo.local') {
+  await page.goto(GESTION);
+  await page.getByLabel('Correo', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  const title = email.startsWith('cocina')
+    ? 'Cocina'
+    : email.startsWith('mesero')
+      ? 'Mesas'
+      : 'Resumen';
+  await expect(
+    page.getByRole('main', { name: title, exact: true }),
+  ).toBeVisible();
+}
+
+for (const width of [360, 768, 1440]) {
+  test(
+    'navegación adaptable y teclado a ' + width + ' px',
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await login(page);
+      const toggle = page.getByRole('button', {
+        name: 'Abrir menú',
+        exact: true,
+      });
+      const navigation = page.getByRole('navigation', {
+        name: 'Secciones de Gestión',
+      });
+      if (width <= 900) {
+        await expect(navigation).not.toBeVisible();
+        await toggle.click();
+        await expect(
+          page.getByRole('button', { name: 'Cerrar menú', exact: true }),
+        ).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(toggle).toBeFocused();
+        await toggle.click();
+      } else {
+        await expect(toggle).not.toBeVisible();
+      }
+      await expect(
+        navigation.getByRole('button', { name: 'Resumen', exact: true }),
+      ).toHaveAttribute('aria-current', 'page');
+      await navigation
+        .getByRole('button', { name: 'Mesas', exact: true })
+        .click();
+      await expect(page.locator('#main-content')).toBeFocused();
+      await expect(
+        page.getByRole('heading', { name: 'Mesas', exact: true }),
+      ).toBeVisible();
+      if (width <= 900) {
+        await expect(navigation).not.toBeVisible();
+        await toggle.click();
+      }
+      await expect(
+        page.getByRole('button', { name: 'Cerrar sesión', exact: true }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      await page
+        .getByRole('button', { name: 'Cerrar sesión', exact: true })
+        .click();
+      await expect(
+        page.getByRole('heading', { name: 'Iniciar sesión' }),
+      ).toBeVisible();
+    },
+  );
+}
+
+for (const email of ['cocina@demo.local', 'mesero@demo.local']) {
+  test('menú móvil mantiene permisos de ' + email, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await login(page, email);
+    await page.getByRole('button', { name: 'Abrir menú', exact: true }).click();
+    const navigation = page.getByRole('navigation', {
+      name: 'Secciones de Gestión',
+    });
+    await expect(
+      navigation.getByRole('button', { name: 'Resumen', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      navigation.getByRole('button', { name: 'Equipo', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      navigation.getByRole('button', { name: 'Configuración', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      navigation.getByRole('button', { name: 'Reservas', exact: true }),
+    ).toHaveCount(email.startsWith('mesero') ? 1 : 0);
+  });
+}

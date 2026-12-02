@@ -31,7 +31,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | Fase | Entrega                            | Estado                       |
 | ---- | ---------------------------------- | ---------------------------- |
 | 00   | Plan y seguimiento                 | Completada localmente        |
-| 01   | Resumen y base responsiva          | Pendiente                    |
+| 01   | Resumen y base responsiva          | En curso                     |
 | 02   | Mesas y plano 2D y 3D              | Pendiente                    |
 | 03   | Pedidos y cuentas                  | Pendiente                    |
 | 04   | Cocina                             | Pendiente                    |
@@ -61,7 +61,7 @@ Al cerrar: un commit de documentación y un push de la fase 00. Esta fase no imp
 
 ## Fase 01 Resumen y base responsiva
 
-- [ ] G01-T01 Preparar la estructura de Gestión y navegación adaptable para móvil, tablet y escritorio, conservando las restricciones por rol.
+- [x] G01-T01 Preparar la estructura de Gestión y navegación adaptable para móvil, tablet y escritorio, conservando las restricciones por rol.
 - [ ] G01-T02 Mostrar indicadores reales disponibles de ocupación, pedidos, ventas registradas, reservas y alertas, con sus periodos y unidades.
 - [ ] G01-T03 Añadir accesos desde indicadores y pendientes a la sección o entidad correspondiente.
 - [ ] G01-T04 Resolver carga, vacío, error, desconexión y última actualización, sin presentar ceros ficticios cuando faltan datos.
@@ -280,10 +280,11 @@ Antes de publicar una fase: comprobar el diff, pruebas, casillas y documentació
 
 Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes; si una tarea resulta demasiado grande, dividirla antes de cerrarla y conservar la relación con la original.
 
-| Fecha      | Tarea   | Evidencia                                                                                                                     | Localización del commit                         |
-| ---------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| 2026-12-02 | G00-T01 | Markdown verificado; enlaces locales válidos; 96 tareas únicas en 22 fases y cobertura de A01 a A30. Sin cambios funcionales. | Buscar G00-T01 en el mensaje del propio commit. |
+| Fecha      | Tarea   | Evidencia                                                                                                                                                                                                                                                                                 | Localización del commit                         |
+| ---------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 2026-12-02 | G00-T01 | Markdown verificado; enlaces locales válidos; 96 tareas únicas en 22 fases y cobertura de A01 a A30. Sin cambios funcionales.                                                                                                                                                             | Buscar G00-T01 en el mensaje del propio commit. |
+| 2026-12-02 | G01-T01 | Shell separado, menú móvil en flujo, Escape/foco, salto a contenido, sesión accesible y permisos. Lint, tipos y compilación de ambas apps correctos; 8/8 E2E (5 nuevos: 360/768/1440 y roles mesero/cocina). Python seleccionado explícitamente por bloqueo del lanzador venv de Windows. | Buscar G01-T01 en el mensaje del propio commit. |
 
 ## Próxima acción
 
-Después de confirmar la publicación de la fase 00, comenzar G01-T01: estructura y navegación responsivas de Resumen. Las fases funcionales siguen pendientes; no iniciar todavía Three.js ni otras secciones.
+Fase 00 publicada en origin (070ccc6). Continuar G01-T02: indicadores y periodos reales. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.
