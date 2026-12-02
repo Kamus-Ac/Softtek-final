@@ -4,6 +4,7 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Frame, Table, Zone, VideoSource } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
 import { errorMessage } from '@/lib/format';
+import { LiveVisionPanel } from './LiveVisionPanel';
 
 export function VisionScreen({ c }: { c: Workspace }) {
   const [tables, setTables] = useState<Table[]>([]);
@@ -82,6 +83,14 @@ export function VisionScreen({ c }: { c: Workspace }) {
     list.map(([x, y]) => x * 1000 + ',' + y * 1000).join(' ');
   return (
     <>
+      {session && (
+        <LiveVisionPanel
+          key={base + ':' + session.accessToken}
+          api={api}
+          base={base}
+          rid={c.rid}
+        />
+      )}
       <Panel title="Fuente de video">
         <form
           className="form-grid"
