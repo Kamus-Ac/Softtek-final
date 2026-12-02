@@ -17,7 +17,7 @@ Los DTO de entrada ejecutables están en modules/floor/schemas.py y los tipos de
 - PATCH `/api/restaurants/{rid}/floor-visits/{visitId}`: personal de servicio registra guestCount manual, incluido null para desconocido y cero solo cuando se declara explícitamente; no exceder capacidad. Nunca inferirlo de seats ni de una simulación de visión.
 - PATCH `/api/restaurants/{rid}/floor-tables/{tableId}/control`: disponibilidad ready/cleaning/blocked, motivo y asignación de mesero. expectedRevision obligatorio; asignación solo gerente/admin y usuario activo de ese restaurante con rol mesero. Limpieza/bloqueo requiere mesa libre, sin visita ni pedidos activos. Motivo requerido cuando no está lista.
 
-Las rutas se incorporan durante la integración de la fase 02. Estado G02-T02: GET/PUT floor-layout implementados y comprobados; floor-state, floor-visits y floor-tables/control siguen pendientes. Esta especificación por sí sola no significa que todas las rutas estén disponibles.
+Las rutas se incorporan durante la integración de la fase 02. Estado G02-T04: GET/PUT floor-layout, GET floor-state y PATCH floor-visits implementados y comprobados; floor-tables/control sigue pendiente. Esta especificación por sí sola no significa que todas las rutas estén disponibles.
 
 El visor usa Three.js 0.187.0 dentro de un adaptador React, sin añadir otro reconciliador. Se carga con next/dynamic y ssr false; libera geometrías, materiales, texturas y contexto al desmontarse. Cámara ortográfica, redibujado por cambios/tamaño y zoom explícito; no mantiene un bucle de animación permanente. Ante falta/pérdida de WebGL 2, conserva la lista accesible. Referencias: [cámara ortográfica](https://threejs.org/docs/pages/OrthographicCamera.html), [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) y guía de carga diferida de la versión Next instalada.
 
@@ -28,6 +28,8 @@ Unidades en metros: x/z indican centro, rotación en grados [0,360), ancho/fondo
 Guardar/cambiar de vista no ocupa, cobra ni libera mesas. Una mesa puede existir sin colocación; debe seguir accesible en la lista. No se generará una distribución que se presente como medida por cámara. La calibración cámara–plano es un trabajo posterior de Visión.
 
 La visita activa se identifica por el registro SQL abierto, con openedAt/firstServiceAt. Usar fechas UTC del servidor y compensación de reloj para contadores; desconocido se muestra como tal. Declaración manual y reserva son procedencias distintas. Los comensales de demostración de VisionState no se reutilizan como un conteo real.
+
+La integración actual permite declaración manual de comensales. El origen reservation está reservado para la futura conexión del dato declarado de la reserva, no se rellena de manera ficticia. La duración refleja el inicio de visita registrado; las mesas demo antiguas sin visita/fecha siguen mostrando Sin fecha. El reloj suma tiempo monotónico del navegador a la hora de la consulta del servidor: no usa la hora local del dispositivo como fuente de verdad ni persiste un contador que se reinicie al recargar.
 
 ## Persistencia y compatibilidad
 

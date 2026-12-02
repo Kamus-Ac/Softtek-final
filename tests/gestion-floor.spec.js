@@ -267,3 +267,73 @@ test('borrador inválido o en conflicto no sobrescribe el plano guardado', async
     .getByRole('button', { name: 'Descartar borrador', exact: true })
     .click();
 });
+
+test('visita mantiene fecha tras recargar y distingue comensales desconocidos de cero', async ({
+  page,
+}) => {
+  await login(page);
+  await page.locator('[data-action="table-detail"][data-id="t6"]').click();
+  await page.getByRole('button', { name: 'Ocupar mesa', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.locator('[data-action="table-detail"][data-id="t6"]').click();
+  const region = page.getByRole('region', {
+    name: 'Visita y tiempos de mesa',
+    exact: true,
+  });
+  const count = region
+    .locator('.visit-stats > div')
+    .filter({ has: page.getByText('Comensales declarados', { exact: true }) })
+    .locator('dd');
+  await expect(count).toHaveText('Desconocido');
+  await region
+    .getByLabel('Registrar comensales declarados', { exact: true })
+    .fill('0');
+  await region
+    .getByRole('button', { name: 'Guardar conteo declarado', exact: true })
+    .click();
+  await expect(count).toHaveText('0');
+  await region
+    .getByLabel('Registrar comensales declarados', { exact: true })
+    .fill('2');
+  await region
+    .getByRole('button', { name: 'Guardar conteo declarado', exact: true })
+    .click();
+  await expect(count).toHaveText('2');
+  const getVisit = () =>
+    page.evaluate(async (api) => {
+      const session = JSON.parse(localStorage.getItem('rp-session'));
+      const state = await (
+        await fetch(api + '/api/restaurants/demo/floor-state', {
+          headers: { authorization: 'Bearer ' + session.accessToken },
+        })
+      ).json();
+      return state.tables.find((table) => table.id === 't6').activeVisit;
+    }, API);
+  const before = await getVisit();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Cerrar', exact: true })
+    .click();
+  await page.reload();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Mesas', exact: true })
+    .click();
+  await page.locator('[data-action="table-detail"][data-id="t6"]').click();
+  await expect(count).toHaveText('2');
+  const after = await getVisit();
+  expect(after.id).toBe(before.id);
+  expect(after.openedAt).toBe(before.openedAt);
+  await page
+    .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.locator('[data-action="table-detail"][data-id="t2"]').click();
+  await expect(region).toContainText('Sin fecha');
+  await expect(
+    region.getByRole('button', {
+      name: 'Guardar conteo declarado',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+});

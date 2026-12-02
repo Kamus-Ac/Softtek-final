@@ -7,6 +7,7 @@ import { Field, Status } from '@/components/ui/Controls';
 import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
 import { manager, service, labels } from '@/config/navigation';
 import { localDate, money, errorMessage } from '@/lib/format';
+import { TableVisitPanel } from '@/features/floor/components/TableVisitPanel';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
@@ -117,6 +118,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
           Total pendiente:{' '}
           {money(m.orders.reduce((n, o) => n + o.totalCents, 0))}
         </p>
+        <TableVisitPanel c={c} tableId={m.table.id} />
         {m.orders.map((o) => (
           <p key={o.id}>
             {o.item} · {labels[o.status]}

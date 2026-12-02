@@ -77,3 +77,33 @@ class ControlInput(Input):
     availability: Literal["ready", "cleaning", "blocked"] | None = None
     reason: str | None = Field(default=None, max_length=500)
     assigned_waiter_id: str | None = Field(default=None, max_length=36)
+
+
+class ActiveVisitResponse(Input):
+    id: str
+    opened_at: datetime
+    first_service_at: datetime | None
+    guest_count: int | None
+    guest_source: Literal["manual", "reservation"] | None
+    guest_updated_at: datetime | None
+
+
+class FloorTableResponse(Input):
+    id: str
+    label: str
+    seats: int
+    status: str
+    occupied_at: datetime | None
+    last_service_at: datetime | None
+    availability: Literal["ready", "cleaning", "blocked"]
+    reason: str
+    assigned_waiter_id: str | None
+    assigned_waiter_name: str | None
+    control_revision: int
+    active_visit: ActiveVisitResponse | None
+
+
+class FloorStateResponse(Input):
+    schema_version: Literal[1]
+    server_now: datetime
+    tables: list[FloorTableResponse]

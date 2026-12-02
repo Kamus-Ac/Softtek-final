@@ -2,7 +2,12 @@ from fastapi import APIRouter, Request
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.modules.floor import service
-from restaurant_backend.modules.floor.schemas import LayoutInput, LayoutResponse
+from restaurant_backend.modules.floor.schemas import (
+    FloorStateResponse,
+    GuestInput,
+    LayoutInput,
+    LayoutResponse,
+)
 from restaurant_backend.services import auth
 
 router = APIRouter(prefix="/api/restaurants/{rid}", tags=["floor"])
@@ -19,4 +24,20 @@ async def save_layout(rid: str, data: LayoutInput, request: Request, db: DB, use
     auth.authorize(user, rid, auth.MANAGE)
     result = service.save_layout(db, rid, data, user)
     await commit(request, db, rid, "floor-layout")
+    return result
+
+
+@router.get("/floor-state", response_model=FloorStateResponse)
+def get_state(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid)
+    return service.state(db, rid)
+
+
+@router.patch("/floor-visits/{visit_id}")
+async def update_guests(
+    rid: str, visit_id: str, data: GuestInput, request: Request, db: DB, user: CurrentUser
+):
+    auth.authorize(user, rid, auth.SERVICE)
+    result = service.update_guests(db, rid, visit_id, data, user)
+    await commit(request, db, rid, "floor-visits")
     return result

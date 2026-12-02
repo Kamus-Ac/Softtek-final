@@ -3,10 +3,14 @@ import type { Order } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
 import { labels, manager } from '@/config/navigation';
 import { FloorPlanPanel } from './FloorPlanPanel';
+import { useFloorState } from '../hooks/use-floor-state';
+import { elapsed } from '../elapsed';
 export function FloorScreen({ c }: { c: Workspace }) {
+  const snapshot = useFloorState(c);
+  const rows = snapshot.state?.tables || c.data.tables || [];
   const openTable = (id: string) =>
     void c.run(async () => {
-      const table = c.data.tables?.find((row) => row.id === id);
+      const table = rows.find((row) => row.id === id);
       if (!table || c.offline) return;
       const orders = await c.api.request<Order[]>(c.base + '/orders');
       c.setModal({
@@ -42,26 +46,60 @@ export function FloorScreen({ c }: { c: Workspace }) {
         </p>
       )}
       <FloorPlanPanel c={c} onSelect={openTable} />
+      {snapshot.error && (
+        <p className="note">
+          No se pudieron actualizar fechas y comensales. Los datos anteriores,
+          si existen, conservan su origen; los contadores son estimaciones desde
+          la última consulta.
+        </p>
+      )}
       <div className="tables" aria-label="Lista accesible de mesas">
-        {c.data.tables?.map((table) => (
-          <button
-            id={'entity-' + table.id}
-            className={
-              'table ' +
-              table.status +
-              (c.targetId === table.id ? ' focused-entity' : '')
-            }
-            key={table.id}
-            data-action="table-detail"
-            data-id={table.id}
-            disabled={c.offline || c.busy}
-            onClick={() => openTable(table.id)}
-          >
-            <span>{table.label}</span>
-            <strong>{labels[table.status]}</strong>
-            <small>{table.seats} personas</small>
-          </button>
-        ))}
+        {rows.map((table) => {
+          const operation = snapshot.state?.tables.find(
+            (row) => row.id === table.id,
+          );
+          const visit = operation?.activeVisit;
+          return (
+            <button
+              id={'entity-' + table.id}
+              className={
+                'table ' +
+                table.status +
+                (c.targetId === table.id ? ' focused-entity' : '')
+              }
+              key={table.id}
+              data-action="table-detail"
+              data-id={table.id}
+              disabled={c.offline || c.busy}
+              onClick={() => openTable(table.id)}
+            >
+              <span>{table.label}</span>
+              <strong>{labels[table.status]}</strong>
+              <small>Capacidad: {table.seats} personas</small>
+              {table.status !== 'free' && (
+                <span className="table-timers">
+                  <span>
+                    En mesa:{' '}
+                    {elapsed(
+                      visit?.openedAt || operation?.occupiedAt,
+                      snapshot.now,
+                    )}
+                  </span>
+                  <span>
+                    Espera:{' '}
+                    {elapsed(
+                      visit?.firstServiceAt
+                        ? operation?.lastServiceAt
+                        : visit?.openedAt,
+                      snapshot.now,
+                    )}
+                  </span>
+                  <span>Comensales: {visit?.guestCount ?? 'desconocido'}</span>
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
     </Panel>
   );
