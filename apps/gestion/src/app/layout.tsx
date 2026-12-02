@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import '@/styles/globals.css';
 import '@/styles/workspace.css';
 import '@/styles/dashboard.css';
+import '@/styles/floor.css';
 export const metadata: Metadata = {
   title: 'Gestión · Restaurant Platform',
   manifest: '/manifest.webmanifest',

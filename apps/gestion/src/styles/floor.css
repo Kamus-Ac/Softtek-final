@@ -1,0 +1,37 @@
+.floor-plan-panel {
+  margin: 0 0 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dce5d9;
+}
+.floor-plan-panel .actions {
+  align-items: center;
+}
+.floor-plan-panel button {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.floor-help {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #526159;
+}
+.floor-area-select {
+  max-width: 320px;
+  margin: 16px 0;
+}
+.floor-area-select select {
+  padding-right: 28px;
+}
+.floor-canvas {
+  display: block;
+  width: 100%;
+  height: 420px;
+  border: 1px solid #cbd6ca;
+  border-radius: 12px;
+  touch-action: pan-y;
+}
+@media (max-width: 600px) {
+  .floor-canvas {
+    height: 320px;
+  }
+}

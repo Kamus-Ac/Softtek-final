@@ -1,5 +1,6 @@
 """Contrato v1 del módulo Mesas/Plano. No reutiliza coordenadas de cámaras."""
 
+from datetime import datetime
 from math import cos, radians, sin
 from typing import Literal
 
@@ -61,6 +62,14 @@ class LayoutInput(Input):
 
 class GuestInput(Input):
     guest_count: int | None = Field(ge=0, le=30)
+
+
+class LayoutResponse(Input):
+    schema_version: Literal[1]
+    revision: int = Field(ge=0)
+    units: Literal["m"]
+    areas: list[Area]
+    updated_at: datetime | None
 
 
 class ControlInput(Input):

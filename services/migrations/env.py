@@ -3,6 +3,7 @@ from alembic import context
 from restaurant_backend.core.config import Settings
 from restaurant_backend.database.models import Base
 from restaurant_backend.database.session import Database
+from restaurant_backend.modules.floor import models as floor_models  # noqa: F401
 
 target_metadata = Base.metadata
 

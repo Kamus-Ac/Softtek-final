@@ -2,7 +2,23 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Order } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
 import { labels, manager } from '@/config/navigation';
+import { FloorPlanPanel } from './FloorPlanPanel';
 export function FloorScreen({ c }: { c: Workspace }) {
+  const openTable = (id: string) =>
+    void c.run(async () => {
+      const table = c.data.tables?.find((row) => row.id === id);
+      if (!table || c.offline) return;
+      const orders = await c.api.request<Order[]>(c.base + '/orders');
+      c.setModal({
+        kind: 'table-detail',
+        table,
+        orders: orders.filter(
+          (order) =>
+            order.tableId === id &&
+            !['paid', 'cancelled'].includes(order.status),
+        ),
+      });
+    });
   return (
     <Panel
       title="Plano de mesas"
@@ -25,7 +41,8 @@ export function FloorScreen({ c }: { c: Workspace }) {
           Sin conexión: último plano guardado. Las acciones requieren conexión.
         </p>
       )}
-      <div className="tables">
+      <FloorPlanPanel c={c} onSelect={openTable} />
+      <div className="tables" aria-label="Lista accesible de mesas">
         {c.data.tables?.map((table) => (
           <button
             id={'entity-' + table.id}
@@ -38,20 +55,7 @@ export function FloorScreen({ c }: { c: Workspace }) {
             data-action="table-detail"
             data-id={table.id}
             disabled={c.offline || c.busy}
-            onClick={() =>
-              void c.run(async () => {
-                const orders = await c.api.request<Order[]>(c.base + '/orders');
-                c.setModal({
-                  kind: 'table-detail',
-                  table,
-                  orders: orders.filter(
-                    (o) =>
-                      o.tableId === table.id &&
-                      !['paid', 'cancelled'].includes(o.status),
-                  ),
-                });
-              })
-            }
+            onClick={() => openTable(table.id)}
           >
             <span>{table.label}</span>
             <strong>{labels[table.status]}</strong>

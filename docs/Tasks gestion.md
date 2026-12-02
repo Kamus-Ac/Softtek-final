@@ -72,7 +72,7 @@ Cierre: indicadores coinciden con la API y se puede navegar desde celular sin de
 ## Fase 02 Mesas y plano
 
 - [x] G02-T01 Acordar el contrato versionado de distribución, visita activa, comensales y fechas; separar geometría del plano y estado operativo.
-- [ ] G02-T02 Integrar Three.js mediante una solución compatible con React y crear la vista ortográfica, carga diferida y alternativa accesible sin WebGL.
+- [x] G02-T02 Integrar Three.js mediante una solución compatible con React y crear la vista ortográfica, carga diferida y alternativa accesible sin WebGL.
 - [ ] G02-T03 Crear edición y persistencia del plano por área: posición, forma, tamaño, rotación y capacidad; permitir editar sin depender solo de arrastrar.
 - [ ] G02-T04 Mostrar ficha, pedidos y contadores a partir de fechas del servidor; verificar que no se reinicien al recargar ni se confunda dato desconocido con cero.
 - [ ] G02-T05 Incorporar mesero asignado, limpieza y bloqueo de mesas con motivos, permisos y actualizaciones coherentes. A05.
@@ -289,10 +289,15 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 | 2026-12-02 | G01-T04 | Consultas por grupo, validación de respuestas, cancelación al salir/cambiar restaurante, fecha por recurso, reintentos y consulta offline en memoria. Lint, tipos, build y 14/14 E2E correctos; 9 pruebas Node y 16 de backend correctas con intérprete permitido.                        | Buscar G01-T04 en el mensaje del propio commit. |
 | 2026-12-02 | G01-T05 | 19/19 E2E; capturas revisadas a 360/768/1440, teclado, foco, objetivos de 44 px y texto de acciones >=14 px; sin errores JS. Vacíos/ceros reales, selección retirada y respuesta tardía de otro restaurante comprobados. No es una certificación WCAG completa.                           | Buscar G01-T05 en el mensaje del propio commit. |
 
+### Fase 02
+
+| Fecha      | Tarea   | Evidencia                                                                                                                                                                                                                                                                                                                                                                                  | Commit                                          |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| 2026-12-02 | G02-T01 | Contrato v1 definido bajo autorización de Brandon, DTO aislados y siete pruebas de validación correctas. No certifica integración de todas sus rutas.                                                                                                                                                                                                                                      | 892d92e4                                        |
+| 2026-12-02 | G02-T02 | Three.js 0.187.0 en adaptador React con carga diferida, cámara ortográfica, zoom, selección por raycast, limpieza GPU y lista sin WebGL. Base SQL de layout integrada como dependencia del visor: migración, permisos y revisión 409 probados. 22 E2E compartidos correctos y repetición 3/3 del plano tras mejorar legibilidad/selección; 10 pruebas Python de contrato/layout correctas. | Buscar G02-T02 en el mensaje del propio commit. |
+
 ## Próxima acción
 
-Registro G02-T01 (2026-12-02): contrato v1 y límites documentados bajo la autorización de Brandon para implementar Backend; DTO Python y TypeScript separados del resto. Siete pruebas de validación correctas. Las rutas y persistencia no se consideran implementadas por esta tarea. Localizar commit por G02-T01.
-
-Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Continuar G02-T02 e integrar el contrato definido en [Mesas y Plano](arquitectura/mesas-plano.md), sin dar por implementadas sus rutas todavía.
+Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Continuar G02-T03: editor y persistencia completa por áreas. Fase 02 aún no publicada. Plano ortográfico y rutas de layout disponibles; visitas/controles/3D siguen pendientes.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: crear un módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato emitido y validado; la integración continúa pendiente.
