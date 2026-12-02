@@ -84,7 +84,7 @@ export function ManagementApp() {
       <WorkspaceShell c={c}>
         <div id="view">
           {c.loading && <p role="status">Actualizando…</p>}
-          {c.tab === 'dashboard' && <DashboardScreen c={c} />}
+          {c.tab === 'dashboard' && <DashboardScreen c={c} key={c.rid} />}
           {c.tab === 'reports' && <ReportsScreen c={c} />}
           {c.tab === 'floor' && <FloorScreen c={c} />}
           {(c.tab === 'orders' || c.tab === 'kitchen') && (

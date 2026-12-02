@@ -135,7 +135,7 @@ export function useWorkspace() {
   }, [initialize]);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || tab === 'dashboard') return;
     let active = true;
     async function load() {
       setLoading(true);
@@ -173,17 +173,7 @@ export function useWorkspace() {
           };
         else if (tab === 'users')
           next = { users: await api.request<User[]>(base + '/users') };
-        else if (tab === 'dashboard') {
-          const [reports, tables, orders, reservations, events] =
-            await Promise.all([
-              api.request<Reports>(base + '/reports'),
-              api.request<Table[]>(base + '/tables'),
-              api.request<Order[]>(base + '/orders'),
-              api.request<Reservation[]>(base + '/reservations'),
-              api.request<VisionEvent[]>(base + '/vision-events'),
-            ]);
-          next = { reports, tables, orders, reservations, events };
-        } else if (tab === 'reports')
+        else if (tab === 'reports')
           next = { reports: await api.request<Reports>(base + '/reports') };
         else if (tab === 'alerts')
           next = {
@@ -358,7 +348,7 @@ export function useWorkspace() {
     data,
     offline,
     connection,
-    loading,
+    loading: tab === 'dashboard' ? false : loading,
     busy,
     error,
     toast,

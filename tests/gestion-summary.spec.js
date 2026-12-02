@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
+const reportRoute = API + '/api/restaurants/demo/reports';
 
 async function login(page, email = 'admin@demo.local') {
   await page.goto(GESTION);
@@ -134,7 +135,7 @@ test('Resumen contrasta seis indicadores con la API y declara sus periodos', asy
   await expect(page.getByTestId('metric-reservations')).toContainText(
     'todos los estados y fechas',
   );
-  await expect(page.locator('.summary-definition')).toContainText(
+  await expect(page.locator('.summary-definition').last()).toContainText(
     'no equivalen a ventas o reservas de hoy',
   );
 });
@@ -229,4 +230,133 @@ test('indicadores abren secciones y pendientes enfocan entidades reales', async 
     await expect(page.locator('[id="entity-' + id + '"]')).toBeFocused();
     await returnToSummary();
   }
+});
+
+test('carga inicial no inventa ceros y permite recuperarse de un error', async ({
+  page,
+}) => {
+  let finish;
+  const delayed = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const handler = async (route) => {
+    await delayed;
+    await route.fulfill({
+      status: 503,
+      json: { error: 'Reporte temporalmente fuera de servicio' },
+    });
+  };
+  await page.route(reportRoute, handler);
+  await login(page);
+  await expect(
+    page.getByTestId('metric-orders').locator('.metric-value'),
+  ).toHaveText('—');
+  await expect(
+    page.getByRole('button', { name: 'Actualizar resumen', exact: true }),
+  ).toBeDisabled();
+  finish();
+  await expect(page.locator('.dashboard').getByRole('alert')).toContainText(
+    'no representan cero',
+  );
+  await expect(
+    page.getByTestId('metric-orders').locator('.metric-value'),
+  ).toHaveText('—');
+  await page.unroute(reportRoute, handler);
+  await page
+    .getByRole('button', { name: 'Actualizar resumen', exact: true })
+    .click();
+  await expect(
+    page.getByTestId('metric-orders').locator('.metric-value'),
+  ).not.toHaveText('—');
+  await expect(
+    page.getByTestId('summary-updated').locator('time'),
+  ).toHaveAttribute('datetime', /T/);
+  await expect(page.locator('.dashboard').getByRole('alert')).toHaveCount(0);
+});
+
+test('error parcial no convierte reservas desconocidas en una lista vacía', async ({
+  page,
+}) => {
+  const handler = (route) =>
+    route.fulfill({ status: 503, json: { error: 'Reservas no disponibles' } });
+  await page.route(API + '/api/restaurants/demo/reservations', handler);
+  await login(page);
+  await expect(
+    page.getByTestId('metric-occupancy').locator('.metric-value'),
+  ).not.toHaveText('—');
+  const group = page.getByRole('region', {
+    name: 'Reservas por recibir',
+    exact: true,
+  });
+  await expect(group).toContainText('Pendientes no disponibles');
+  await expect(group).not.toContainText('No hay reservas confirmadas');
+  await expect(
+    page
+      .getByRole('region', { name: 'Listos para entregar', exact: true })
+      .locator('time'),
+  ).toHaveCount(1);
+});
+
+test('fallo posterior y desconexión conservan datos con su fecha, no como actuales', async ({
+  page,
+  context,
+}) => {
+  await login(page);
+  const value = page.getByTestId('metric-occupancy').locator('.metric-value');
+  await expect(value).not.toHaveText('—');
+  const previousValue = await value.textContent();
+  const previousDate = await page
+    .getByTestId('summary-updated')
+    .locator('time')
+    .getAttribute('datetime');
+  await page.route(reportRoute, (route) =>
+    route.fulfill({ status: 503, json: { error: 'Reporte no disponible' } }),
+  );
+  await page
+    .getByRole('button', { name: 'Actualizar resumen', exact: true })
+    .click();
+  await expect(page.locator('.dashboard').getByRole('alert')).toContainText(
+    'Se conservan los valores',
+  );
+  await expect(value).toHaveText(previousValue);
+  await expect(
+    page.getByTestId('summary-updated').locator('time'),
+  ).toHaveAttribute('datetime', previousDate);
+  await context.setOffline(true);
+  await expect(
+    page.getByText('Sin conexión · los datos visibles no se actualizan.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Actualizar resumen', exact: true }),
+  ).toBeDisabled();
+  await expect(value).toHaveText(previousValue);
+  await context.setOffline(false);
+  await page.unroute(reportRoute);
+  await expect(
+    page.getByRole('button', { name: 'Actualizar resumen', exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole('button', { name: 'Actualizar resumen', exact: true })
+    .click();
+  await expect(page.locator('.dashboard').getByRole('alert')).toHaveCount(0);
+});
+
+test('respuesta incompleta nunca se presenta como métrica válida', async ({
+  page,
+}) => {
+  await page.route(reportRoute, (route) =>
+    route.fulfill({ json: { tables: 6, occupied: 0 } }),
+  );
+  await login(page);
+  await expect(page.locator('.dashboard').getByRole('alert')).toContainText(
+    'Respuesta incompleta',
+  );
+  await expect(
+    page.getByTestId('metric-revenue').locator('.metric-value'),
+  ).toHaveText('—');
+  await expect(page.getByTestId('summary-updated')).toContainText(
+    'Sin una consulta válida',
+  );
 });

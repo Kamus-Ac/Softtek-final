@@ -2,6 +2,31 @@
   display: grid;
   gap: 24px;
 }
+.summary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.summary-toolbar p {
+  margin: 0 0 6px;
+  line-height: 1.6;
+}
+.summary-toolbar button {
+  min-height: 44px;
+}
+.metric-warning {
+  color: #7d4615;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.activity-updated {
+  color: #526159;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
 .dashboard-intro {
   display: flex;
   flex-wrap: wrap;

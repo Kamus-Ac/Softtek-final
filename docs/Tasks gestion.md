@@ -64,7 +64,7 @@ Al cerrar: un commit de documentación y un push de la fase 00. Esta fase no imp
 - [x] G01-T01 Preparar la estructura de Gestión y navegación adaptable para móvil, tablet y escritorio, conservando las restricciones por rol.
 - [x] G01-T02 Mostrar indicadores reales disponibles de ocupación, pedidos, ventas registradas, reservas y alertas, con sus periodos y unidades.
 - [x] G01-T03 Añadir accesos desde indicadores y pendientes a la sección o entidad correspondiente.
-- [ ] G01-T04 Resolver carga, vacío, error, desconexión y última actualización, sin presentar ceros ficticios cuando faltan datos.
+- [x] G01-T04 Resolver carga, vacío, error, desconexión y última actualización, sin presentar ceros ficticios cuando faltan datos.
 - [ ] G01-T05 Probar el recorrido de Resumen, accesibilidad y anchos de 360, 768 y 1440 píxeles; añadir regresiones de navegación y métricas.
 
 Cierre: indicadores coinciden con la API y se puede navegar desde celular sin desbordamiento de página.
@@ -288,6 +288,8 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 | 2026-12-02 | G01-T02 | Resumen separado; seis indicadores contrastados contra /reports, periodos y unidades explícitos. Lint, tipos, build y 9/9 E2E correctos. | 0c7826e0 |
 | 2026-12-02 | G01-T03 | Seis accesos y cuatro grupos de pendientes con enfoque de entidades reales. Datos creados mediante API aislada; lint, tipos, build y 10/10 E2E correctos. | Buscar G01-T03 en el mensaje del propio commit. |
 
+| 2026-12-02 | G01-T04 | Consultas por grupo, validación de respuestas, cancelación al salir/cambiar restaurante, fecha por recurso, reintentos y consulta offline en memoria. Lint, tipos, build y 14/14 E2E correctos; 9 pruebas Node y 16 de backend correctas con intérprete permitido. | Buscar G01-T04 en el mensaje del propio commit. |
+
 ## Próxima acción
 
-Fase 00 publicada en origin (070ccc6). Continuar G01-T04: estados de datos y última actualización. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.
+Fase 00 publicada en origin (070ccc6). Continuar G01-T05: aceptación responsiva, accesibilidad y regresión final de Resumen. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.
