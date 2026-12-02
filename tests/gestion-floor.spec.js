@@ -6,6 +6,9 @@ const path = API + '/api/restaurants/demo';
 async function login(page) {
   await page.goto(GESTION);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page.locator('.workspace')).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Abrir menú', exact: true });
+  if (await menu.isVisible()) await menu.click();
   await page
     .getByRole('navigation')
     .getByRole('button', { name: 'Mesas', exact: true })
@@ -397,4 +400,272 @@ test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa'
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(card).toContainText('Libre');
   await expect(card).not.toContainText('En limpieza');
+});
+
+async function prepare3D(request) {
+  await saveLayout(request);
+  const session = await (
+    await request.post(API + '/api/auth/login', {
+      data: { email: 'admin@demo.local', password: 'demo1234' },
+    })
+  ).json();
+  const headers = { authorization: 'Bearer ' + session.accessToken };
+  let state = await (
+    await request.get(path + '/floor-state', { headers })
+  ).json();
+  if (!state.tables.find((table) => table.id === 't1').activeVisit) {
+    expect(
+      (await request.post(path + '/tables/t1/occupy', { headers })).ok(),
+    ).toBeTruthy();
+    state = await (
+      await request.get(path + '/floor-state', { headers })
+    ).json();
+  }
+  const visit = state.tables.find((table) => table.id === 't1').activeVisit;
+  expect(
+    (
+      await request.patch(path + '/floor-visits/' + visit.id, {
+        headers,
+        data: { guestCount: 2 },
+      })
+    ).ok(),
+  ).toBeTruthy();
+  return {
+    headers,
+    layout: await (
+      await request.get(path + '/floor-layout', { headers })
+    ).json(),
+  };
+}
+
+test('vistas 2D y 3D comparten plano y conteo, sin movimiento automático', async ({
+  page,
+  request,
+}, testInfo) => {
+  const prepared = await prepare3D(request);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page);
+  await page
+    .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Vista 3D', exact: true }).click();
+  const canvas = page.getByRole('img', {
+    name: 'Plano 3D de Salón de prueba',
+    exact: true,
+  });
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-guest-figures', '2');
+  expect(Number(await canvas.getAttribute('data-draw-calls'))).toBeLessThan(30);
+  const position = await canvas.getAttribute('data-camera-position');
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.65, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await expect(canvas).not.toHaveAttribute('data-camera-position', position);
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page
+      .getByRole('button', { name: 'Centrar plano', exact: true })
+      .click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath('plano-3d-' + width + '.png'),
+      fullPage: true,
+    });
+  }
+  await page
+    .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })
+    .selectOption('t1');
+  await expect(canvas).toHaveAttribute('data-detail-table', 't1');
+  await page
+    .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })
+    .selectOption('');
+  await page.getByRole('button', { name: 'Vista 2D', exact: true }).click();
+  await expect(
+    page.getByRole('img', {
+      name: 'Plano superior de Salón de prueba',
+      exact: true,
+    }),
+  ).toHaveAttribute('data-ready', 'true');
+  const after = await (
+    await request.get(path + '/floor-layout', { headers: prepared.headers })
+  ).json();
+  expect(after).toEqual(prepared.layout);
+});
+
+test('3D recupera el visor tras pérdida gráfica y reconexión', async ({
+  page,
+  request,
+  context,
+}) => {
+  await prepare3D(request);
+  await login(page);
+  await page
+    .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Vista 3D', exact: true }).click();
+  const canvas = page.getByRole('img', {
+    name: 'Plano 3D de Salón de prueba',
+    exact: true,
+  });
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await canvas.evaluate((element) =>
+    element
+      .getContext('webgl2')
+      .getExtension('WEBGL_lose_context')
+      .loseContext(),
+  );
+  await expect(
+    page.getByText('Se perdió el contexto gráfico.', { exact: false }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Ocultar plano 3D', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Mostrar plano 3D', exact: true })
+    .click();
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await context.setOffline(true);
+  await expect(
+    page.getByText('Sin conexión: consulta la lista guardada.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.tables .table')).toHaveCount(6);
+  await context.setOffline(false);
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+});
+
+test.describe('entrada táctil', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } });
+  test('permite cambiar de vista y usar zoom con controles táctiles', async ({
+    page,
+    request,
+  }) => {
+    await prepare3D(request);
+    await login(page);
+    await page
+      .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
+      .tap();
+    await page.getByRole('button', { name: 'Vista 3D', exact: true }).tap();
+    await expect(
+      page.getByRole('img', {
+        name: 'Plano 3D de Salón de prueba',
+        exact: true,
+      }),
+    ).toHaveAttribute('data-ready', 'true');
+    await page
+      .getByRole('button', { name: 'Acercar plano', exact: true })
+      .tap();
+    await page.getByRole('button', { name: 'Alejar plano', exact: true }).tap();
+    await page
+      .getByRole('button', { name: 'Centrar plano', exact: true })
+      .tap();
+    await page
+      .getByRole('button', { name: 'Ocultar etiquetas', exact: true })
+      .tap();
+    await page.locator('[data-action="table-detail"][data-id="t1"]').tap();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+});
+
+test('presupuesto de render con fixture explícita de 100 mesas', async ({
+  page,
+}, testInfo) => {
+  const now = new Date().toISOString();
+  const tables = Array.from({ length: 100 }, (_, index) => ({
+    id: 'perf-' + index,
+    label: 'Mesa ' + index,
+    seats: 4,
+    status: 'occupied',
+    occupiedAt: now,
+    lastServiceAt: null,
+    availability: 'ready',
+    reason: '',
+    assignedWaiterId: null,
+    assignedWaiterName: null,
+    controlRevision: 0,
+    activeOrders: 1,
+    activeVisit: {
+      id: 'visit-' + index,
+      openedAt: now,
+      firstServiceAt: null,
+      guestCount: 2,
+      guestSource: 'manual',
+      guestUpdatedAt: now,
+    },
+  }));
+  await page.route(path + '/tables', (route) =>
+    route.fulfill({ json: tables }),
+  );
+  await page.route(path + '/floor-state', (route) =>
+    route.fulfill({ json: { schemaVersion: 1, serverNow: now, tables } }),
+  );
+  await page.route(path + '/floor-layout', (route) =>
+    route.fulfill({
+      json: {
+        schemaVersion: 1,
+        units: 'm',
+        revision: 1,
+        updatedAt: now,
+        areas: [
+          {
+            id: 'performance',
+            name: 'Fixture de rendimiento',
+            width: 36,
+            depth: 36,
+            tables: tables.map((table, index) => ({
+              tableId: table.id,
+              x: 1 + (index % 10) * 3.5,
+              z: 1 + Math.floor(index / 10) * 3.5,
+              width: 1.2,
+              depth: 1.2,
+              rotation: 0,
+              shape: 'round',
+            })),
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto(GESTION);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Mesas', exact: true })
+    .click();
+  await expect(page.locator('.tables .table')).toHaveCount(100);
+  const started = Date.now();
+  await page
+    .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Vista 3D', exact: true }).click();
+  const canvas = page.getByRole('img', {
+    name: 'Plano 3D de Fixture de rendimiento',
+    exact: true,
+  });
+  await expect(canvas).toHaveAttribute('data-ready', 'true', {
+    timeout: 20000,
+  });
+  await expect(canvas).toHaveAttribute('data-guest-figures', '200');
+  const calls = Number(await canvas.getAttribute('data-draw-calls'));
+  expect(calls).toBeLessThan(350);
+  await testInfo.attach('presupuesto-render', {
+    body: JSON.stringify({
+      fixture: true,
+      tables: 100,
+      avatars: 200,
+      drawCalls: calls,
+      startupMs: Date.now() - started,
+    }),
+    contentType: 'application/json',
+  });
 });

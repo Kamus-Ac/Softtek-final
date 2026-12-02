@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { useFloorLayout } from '../hooks/use-floor-layout';
 import { manager } from '@/config/navigation';
-import type { FloorLayout } from '../types';
+import type { FloorLayout, FloorState } from '../types';
 
 const FloorCanvas = dynamic(() => import('./FloorCanvas'), {
   ssr: false,
@@ -19,12 +19,17 @@ const FloorLayoutEditor = dynamic(
 export function FloorPlanPanel({
   c,
   onSelect,
+  operations,
+  now,
 }: {
   c: Workspace;
   onSelect: (id: string) => void;
+  operations?: FloorState;
+  now?: number;
 }) {
   const [show, setShow] = useState(false);
   const [areaId, setAreaId] = useState('');
+  const [mode, setMode] = useState<'2d' | '3d'>('2d');
   const [editing, setEditing] = useState<FloorLayout | null>(null);
   const result = useFloorLayout(c);
   const area =
@@ -56,8 +61,26 @@ export function FloorPlanPanel({
           aria-pressed={show}
           onClick={() => setShow(!show)}
         >
-          {show ? 'Ocultar plano 2D' : 'Mostrar plano 2D'}
+          {(show ? 'Ocultar plano ' : 'Mostrar plano ') + mode.toUpperCase()}
         </button>
+        {show && !editing && (
+          <div className="actions" aria-label="Vista del plano">
+            <button
+              className="secondary"
+              aria-pressed={mode === '2d'}
+              onClick={() => setMode('2d')}
+            >
+              Vista 2D
+            </button>
+            <button
+              className="secondary"
+              aria-pressed={mode === '3d'}
+              onClick={() => setMode('3d')}
+            >
+              Vista 3D
+            </button>
+          </div>
+        )}
         <span className="floor-help">
           La lista de mesas siempre permanece disponible.
         </span>
@@ -108,8 +131,12 @@ export function FloorPlanPanel({
                 </select>
               </label>
               <FloorCanvas
+                key={area.id + '/' + mode}
                 area={area}
-                tables={c.data.tables || []}
+                tables={operations?.tables || c.data.tables || []}
+                operations={operations?.tables}
+                now={now}
+                mode={mode}
                 onSelect={onSelect}
               />
               <p className="floor-help">

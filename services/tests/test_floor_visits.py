@@ -44,3 +44,29 @@ def test_visit_roles_and_isolation(client, headers):
         == 403
     )
     assert client.patch(path, headers=headers("mesero@demo.local"), json={"guestCount": 1}).status_code == 200
+
+
+def test_floor_order_count_excludes_cancelled_and_paid(client, headers):
+    auth = headers()
+    base = "/api/restaurants/demo"
+    assert table(client, auth)["activeOrders"] == 0
+    for final_status in ["cancelled", "paid"]:
+        response = client.post(
+            base + "/orders",
+            headers=auth,
+            json={"tableId": "t1", "items": [{"productId": "p1", "quantity": 2}]},
+        )
+        assert response.status_code == 201
+        oid = response.json()["id"]
+        assert table(client, auth)["activeOrders"] == 1
+        assert table(client, auth, "t2")["activeOrders"] == 0
+        transitions = ["cancelled"] if final_status == "cancelled" else ["preparing", "ready", "served"]
+        for status in transitions:
+            assert (
+                client.patch(base + "/orders/" + oid, headers=auth, json={"status": status}).status_code
+                == 200
+            )
+        if final_status == "paid":
+            assert table(client, auth)["activeOrders"] == 1
+            assert client.post(base + "/tables/t1/checkout", headers=auth).status_code == 200
+        assert table(client, auth)["activeOrders"] == 0

@@ -7,6 +7,7 @@ const gestionPort = process.env.E2E_GESTION_PORT || '15174';
 const publicPort = process.env.E2E_PUBLIC_PORT || '15175';
 const env = {
   ...process.env,
+  RESTAURANT_E2E: '1',
   E2E_API_PORT: apiPort,
   E2E_GESTION_PORT: gestionPort,
   E2E_PUBLIC_PORT: publicPort,

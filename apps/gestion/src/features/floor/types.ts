@@ -41,6 +41,7 @@ export interface FloorTable {
   assignedWaiterId: string | null;
   assignedWaiterName: string | null;
   controlRevision: number;
+  activeOrders: number;
   activeVisit: ActiveVisit | null;
 }
 export interface FloorState {

@@ -13,13 +13,17 @@ Se registrará un router en FastAPI. Los únicos cambios compartidos adicionales
 Los DTO de entrada ejecutables están en modules/floor/schemas.py y los tipos del consumidor en features/floor/types.ts.
 
 - GET/PUT `/api/restaurants/{rid}/floor-layout`: lectura por personal autorizado; escritura gerente/admin. `schemaVersion: 1`, `units: "m"`, áreas y colocaciones. El PUT incluye `expectedRevision`. Cada guardado incrementa revision; devolver 409 si alguien guardó antes, sin sobrescribir. Plano inexistente: revision 0, areas vacías y updatedAt null, nunca una distribución reconstruida ficticia.
-- GET `/api/restaurants/{rid}/floor-state`: `serverNow` UTC y mesas con estado operativo, capacidad, disponibilidad, asignación y visita activa. No contiene precios internos ni datos de reservas de clientes.
+- GET `/api/restaurants/{rid}/floor-state`: `serverNow` UTC y mesas con estado operativo, capacidad, disponibilidad, asignación, visita activa y `activeOrders` (cantidad de pedidos no pagados/cancelados). No contiene precios internos ni datos de reservas de clientes.
 - PATCH `/api/restaurants/{rid}/floor-visits/{visitId}`: personal de servicio registra guestCount manual, incluido null para desconocido y cero solo cuando se declara explícitamente; no exceder capacidad. Nunca inferirlo de seats ni de una simulación de visión.
 - PATCH `/api/restaurants/{rid}/floor-tables/{tableId}/control`: disponibilidad ready/cleaning/blocked, motivo y asignación de mesero. expectedRevision obligatorio; asignación solo gerente/admin y usuario activo de ese restaurante con rol mesero. Limpieza/bloqueo requiere mesa libre, sin visita ni pedidos activos. Motivo requerido cuando no está lista.
 
-Estado G02-T05: todas las rutas descritas del módulo están implementadas y comprobadas en SQLite. El frontend permite el plano 2D, edición, visitas y controles; la vista 3D sigue pendiente.
+Estado G02-T06: todas las rutas descritas del módulo están implementadas y comprobadas en SQLite. El frontend permite plano 2D/3D, edición, visitas y controles; ambas vistas consumen la misma distribución persistida.
 
-El visor usa Three.js 0.187.0 dentro de un adaptador React, sin añadir otro reconciliador. Se carga con next/dynamic y ssr false; libera geometrías, materiales, texturas y contexto al desmontarse. Cámara ortográfica, redibujado por cambios/tamaño y zoom explícito; no mantiene un bucle de animación permanente. Ante falta/pérdida de WebGL 2, conserva la lista accesible. Referencias: [cámara ortográfica](https://threejs.org/docs/pages/OrthographicCamera.html), [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) y guía de carga diferida de la versión Next instalada.
+El visor usa Three.js 0.187.0 dentro de un adaptador React, sin añadir otro reconciliador. Se carga con next/dynamic y ssr false; libera geometrías, materiales y texturas al limpiar el efecto, y el contexto al retirar definitivamente el canvas. Cámara ortográfica en 2D y perspectiva con OrbitControls en 3D. Redibuja por cambios, controles, tamaño y el reloj de un segundo; no mantiene un bucle de animación permanente. Ante falta/pérdida de WebGL 2, conserva la lista accesible. Referencias: [cámara ortográfica](https://threejs.org/docs/pages/OrthographicCamera.html), [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html), [OrbitControls](https://threejs.org/docs/pages/OrbitControls.html) y guía de carga diferida de la versión Next instalada.
+
+Las figuras de comensales usan dos InstancedMesh compartidos y representan únicamente el conteo declarado de la visita: máximo ocho figuras por mesa, con conteo completo en la ficha/globo. Desconocido no genera figuras ni significa cero. Etiquetas compactas por defecto; un selector abre un solo globo de estado, tiempo y cantidad de pedidos, evitando ocultar todo el plano. No hay seguimiento de personas ni inferencia automática de geometría.
+
+Órbita por arrastre, zoom/movimiento con dos dedos y botones de zoom/centrado; sin giro automático ni inercia, también con reducción de movimiento. La lista mantiene navegación por teclado y acceso a las mismas fichas. El render limita la resolución a DPR 1.5; el ensayo sintético de 100 mesas y 200 figuras exige menos de 350 draw calls. Es un presupuesto de regresión en navegador automatizado, no una medición de FPS o certificación de un dispositivo físico.
 
 ## Geometría y operación
 
@@ -42,3 +46,5 @@ La integración con código compartido consiste en registrar el router/metadatos
 ## Verificación
 
 Pruebas del contrato: schemaVersion, límites/rotación, NaN, duplicados y null frente a cero. Durante integración: migración de SQLite y compatibilidad SQL/Postgres sin sintaxis específica, revisión concurrente 409, separación de restaurantes/roles, persistencia tras recarga y regresión del recorrido compartido. PostgreSQL real requiere una instancia de prueba: no se afirmará probado si solo se ejecuta SQLite.
+
+Cierre de fase 02: 30 E2E compartidas, 31 pruebas Python y 10 Node correctas. Incluye captura 360/768/1440, entrada táctil emulada, reducción de movimiento, pérdida de contexto gráfico y reconexión. El resumen de pedidos usa agregación SQL y excluye pagados/cancelados. No se probó captura de cámara ni hardware táctil físico. Las compilaciones de E2E van a .next-e2e y no sobrescriben .next de desarrollo/producción local.

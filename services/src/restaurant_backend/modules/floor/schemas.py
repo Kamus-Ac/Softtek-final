@@ -100,6 +100,7 @@ class FloorTableResponse(Input):
     assigned_waiter_id: str | None
     assigned_waiter_name: str | None
     control_revision: int
+    active_orders: int
     active_visit: ActiveVisitResponse | None
 
 

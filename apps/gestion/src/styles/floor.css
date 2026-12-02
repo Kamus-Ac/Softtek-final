@@ -137,6 +137,9 @@
   border-radius: 12px;
   touch-action: pan-y;
 }
+.floor-canvas.is-3d {
+  touch-action: none;
+}
 @media (max-width: 600px) {
   .floor-canvas {
     height: 320px;

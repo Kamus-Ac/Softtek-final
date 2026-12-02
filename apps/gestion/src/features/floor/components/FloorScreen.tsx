@@ -45,7 +45,12 @@ export function FloorScreen({ c }: { c: Workspace }) {
           Sin conexión: último plano guardado. Las acciones requieren conexión.
         </p>
       )}
-      <FloorPlanPanel c={c} onSelect={openTable} />
+      <FloorPlanPanel
+        c={c}
+        onSelect={openTable}
+        operations={snapshot.state}
+        now={snapshot.now}
+      />
       {snapshot.error && (
         <p className="note">
           No se pudieron actualizar fechas y comensales. Los datos anteriores,

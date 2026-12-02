@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   agentRules: false,
+  distDir: process.env.RESTAURANT_E2E === '1' ? '.next-e2e' : '.next',
   logging: { incomingRequests: false },
   turbopack: { root: import.meta.dirname },
   experimental: { cpus: 2 },

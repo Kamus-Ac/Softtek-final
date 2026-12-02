@@ -253,8 +253,16 @@ export function useWorkspace() {
       setOffline(false);
       refresh();
     };
+    const disconnect = () => {
+      setOffline(true);
+      setConnection('Sin conexión · solo consulta');
+    };
     window.addEventListener('online', reconnect);
-    return () => window.removeEventListener('online', reconnect);
+    window.addEventListener('offline', disconnect);
+    return () => {
+      window.removeEventListener('online', reconnect);
+      window.removeEventListener('offline', disconnect);
+    };
   }, [refresh]);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator)

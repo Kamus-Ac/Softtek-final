@@ -1,6 +1,6 @@
 import json
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, timestamp, utcnow
@@ -48,6 +48,13 @@ def save_layout(db, rid, data, user):
 
 def state(db, rid):
     tables = catalog.tables(db, rid)
+    order_counts = dict(
+        db.execute(
+            select(Order.table_id, func.count(Order.id))
+            .where(Order.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
+            .group_by(Order.table_id)
+        ).all()
+    )
     controls = {
         row.table_id: (row, name)
         for row, name in db.execute(
@@ -95,6 +102,7 @@ def state(db, rid):
                 "assignedWaiterId": control.assigned_waiter_id if control else None,
                 "assignedWaiterName": waiter_name,
                 "controlRevision": control.revision if control else 0,
+                "activeOrders": order_counts.get(table.id, 0),
                 "activeVisit": {
                     "id": visit.id,
                     "openedAt": timestamp(visit.opened_at),
