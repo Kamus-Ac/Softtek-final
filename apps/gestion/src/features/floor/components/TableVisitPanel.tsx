@@ -3,6 +3,7 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { service } from '@/config/navigation';
 import { useFloorState } from '../hooks/use-floor-state';
 import { elapsed } from '../elapsed';
+import { TableControlPanel } from './TableControlPanel';
 
 export function TableVisitPanel({
   c,
@@ -28,6 +29,11 @@ export function TableVisitPanel({
       )}
       {table ? (
         <>
+          <TableControlPanel
+            c={c}
+            table={table}
+            key={table.id + '/' + table.controlRevision}
+          />
           <dl className="visit-stats">
             <div>
               <dt>Tiempo en mesa</dt>

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Request
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.modules.floor import service
 from restaurant_backend.modules.floor.schemas import (
+    ControlInput,
     FloorStateResponse,
     GuestInput,
     LayoutInput,
@@ -40,4 +41,12 @@ async def update_guests(
     auth.authorize(user, rid, auth.SERVICE)
     result = service.update_guests(db, rid, visit_id, data, user)
     await commit(request, db, rid, "floor-visits")
+    return result
+
+
+@router.patch("/floor-tables/{tid}/control")
+async def update_control(rid: str, tid: str, data: ControlInput, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.SERVICE)
+    result = service.update_control(db, rid, tid, data, user)
+    await commit(request, db, rid, "floor-control")
     return result

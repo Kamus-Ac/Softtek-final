@@ -4,9 +4,9 @@ from sqlalchemy import select
 
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, timestamp, utcnow
-from restaurant_backend.database.models import TableVisit
-from restaurant_backend.modules.floor.models import FloorLayout, VisitDetails
-from restaurant_backend.services import catalog
+from restaurant_backend.database.models import Order, TableVisit, User
+from restaurant_backend.modules.floor.models import FloorLayout, TableControl, VisitDetails
+from restaurant_backend.services import auth, catalog
 
 
 def layout(db, rid):
@@ -48,6 +48,14 @@ def save_layout(db, rid, data, user):
 
 def state(db, rid):
     tables = catalog.tables(db, rid)
+    controls = {
+        row.table_id: (row, name)
+        for row, name in db.execute(
+            select(TableControl, User.name)
+            .outerjoin(User, User.id == TableControl.assigned_waiter_id)
+            .where(TableControl.restaurant_id == rid)
+        )
+    }
     visits = db.scalars(
         select(TableVisit)
         .where(TableVisit.restaurant_id == rid, TableVisit.closed_at.is_(None))
@@ -71,6 +79,7 @@ def state(db, rid):
         active.setdefault(visit.table_id, visit)
     result = []
     for table in tables:
+        control, waiter_name = controls.get(table.id, (None, None))
         visit = active.get(table.id)
         info = details.get(visit.id) if visit else None
         result.append(
@@ -81,11 +90,11 @@ def state(db, rid):
                 "status": table.status,
                 "occupiedAt": timestamp(table.occupied_at),
                 "lastServiceAt": timestamp(table.last_service_at),
-                "availability": "ready",
-                "reason": "",
-                "assignedWaiterId": None,
-                "assignedWaiterName": None,
-                "controlRevision": 0,
+                "availability": control.availability if control else "ready",
+                "reason": control.reason if control else "",
+                "assignedWaiterId": control.assigned_waiter_id if control else None,
+                "assignedWaiterName": waiter_name,
+                "controlRevision": control.revision if control else 0,
                 "activeVisit": {
                     "id": visit.id,
                     "openedAt": timestamp(visit.opened_at),
@@ -124,3 +133,68 @@ def update_guests(db, rid, visit_id, data, user):
     )
     db.flush()
     return {"ok": True}
+
+
+def update_control(db, rid, tid, data, user):
+    catalog.restaurant(db, rid, lock=True)
+    table = catalog.table(db, rid, tid)
+    row = db.get(TableControl, tid)
+    revision = row.revision if row else 0
+    require(
+        data.expected_revision == revision,
+        "La mesa cambió en otra sesión. Recarga su ficha antes de guardar.",
+        409,
+    )
+    changes = data.model_dump(exclude_unset=True, exclude={"expected_revision"})
+    require(bool(changes), "Faltan cambios del control", 422)
+    availability = changes.get("availability", row.availability if row else "ready")
+    require(availability in {"ready", "cleaning", "blocked"}, "Disponibilidad inválida", 422)
+    reason = changes.get("reason", row.reason if row else "") or ""
+    if "availability" in changes and availability != "ready":
+        visit = db.scalar(
+            select(TableVisit.id).where(
+                TableVisit.restaurant_id == rid, TableVisit.table_id == tid, TableVisit.closed_at.is_(None)
+            )
+        )
+        pending = db.scalar(
+            select(Order.id).where(
+                Order.restaurant_id == rid, Order.table_id == tid, Order.status.not_in(["paid", "cancelled"])
+            )
+        )
+        require(
+            table.status == "free" and visit is None and pending is None,
+            "Solo se puede bloquear o limpiar una mesa libre, sin visita ni pedidos activos",
+            409,
+        )
+    require(availability == "ready" or bool(reason.strip()), "Escribe el motivo de limpieza o bloqueo", 422)
+    if "assigned_waiter_id" in changes:
+        auth.require_role(user, auth.MANAGE)
+        waiter_id = changes["assigned_waiter_id"]
+        if waiter_id:
+            waiter = db.scalar(
+                select(User).where(
+                    User.id == waiter_id,
+                    User.restaurant_id == rid,
+                    User.active.is_(True),
+                    User.role == "mesero",
+                )
+            )
+            require(waiter is not None, "Selecciona un mesero activo de este restaurante", 422)
+    if not row:
+        row = TableControl(
+            table_id=tid,
+            restaurant_id=rid,
+            revision=1,
+            availability=availability,
+            reason="",
+            updated_by=user.id,
+        )
+        db.add(row)
+    else:
+        row.revision += 1
+    row.availability, row.reason = availability, reason if availability != "ready" else ""
+    if "assigned_waiter_id" in changes:
+        row.assigned_waiter_id = changes["assigned_waiter_id"]
+    row.updated_at, row.updated_by = utcnow(), user.id
+    db.flush()
+    return {"ok": True, "revision": row.revision}

@@ -337,3 +337,64 @@ test('visita mantiene fecha tras recargar y distingue comensales desconocidos de
     }),
   ).toHaveCount(0);
 });
+
+test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa', async ({
+  page,
+}) => {
+  await login(page);
+  const card = page.locator('[data-action="table-detail"][data-id="t6"]');
+  await card.click();
+  const availability = page.getByRole('form', {
+    name: 'Disponibilidad operativa',
+    exact: true,
+  });
+  await availability
+    .getByRole('combobox', { name: 'Disponibilidad de mesa', exact: true })
+    .selectOption('blocked');
+  await availability
+    .getByLabel('Motivo de limpieza o bloqueo', { exact: true })
+    .fill('Revisión de mobiliario');
+  await availability
+    .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(card).toContainText('Bloqueada');
+  await card.click();
+  await expect(
+    page.getByRole('button', { name: 'Ocupar mesa', exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Tomar pedido', exact: true }),
+  ).toBeDisabled();
+  const assignment = page.getByRole('form', {
+    name: 'Asignación de mesero',
+    exact: true,
+  });
+  await assignment
+    .getByRole('combobox', { name: 'Mesero asignado', exact: true })
+    .selectOption('u-waiter');
+  await assignment
+    .getByRole('button', { name: 'Guardar asignación', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(card).toContainText('Mesero Demo');
+  await card.click();
+  await availability
+    .getByRole('combobox', { name: 'Disponibilidad de mesa', exact: true })
+    .selectOption('cleaning');
+  await availability
+    .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(card).toContainText('En limpieza');
+  await card.click();
+  await availability
+    .getByRole('combobox', { name: 'Disponibilidad de mesa', exact: true })
+    .selectOption('ready');
+  await availability
+    .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(card).toContainText('Libre');
+  await expect(card).not.toContainText('En limpieza');
+});

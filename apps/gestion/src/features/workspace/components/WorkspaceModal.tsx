@@ -136,7 +136,12 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               ).map(([action, label]) => (
                 <button
                   key={action}
-                  disabled={c.busy}
+                  disabled={
+                    c.busy ||
+                    (action === 'occupy' &&
+                      !!m.table.availability &&
+                      m.table.availability !== 'ready')
+                  }
                   onClick={() =>
                     void c.run(async () => {
                       const result = await c.mutate<{
@@ -156,7 +161,13 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
                   {label}
                 </button>
               ))}
-              <button onClick={() => void c.run(() => c.newOrder(m.table.id))}>
+              <button
+                disabled={
+                  c.busy ||
+                  (!!m.table.availability && m.table.availability !== 'ready')
+                }
+                onClick={() => void c.run(() => c.newOrder(m.table.id))}
+              >
                 Tomar pedido
               </button>
             </>

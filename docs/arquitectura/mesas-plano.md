@@ -17,7 +17,7 @@ Los DTO de entrada ejecutables están en modules/floor/schemas.py y los tipos de
 - PATCH `/api/restaurants/{rid}/floor-visits/{visitId}`: personal de servicio registra guestCount manual, incluido null para desconocido y cero solo cuando se declara explícitamente; no exceder capacidad. Nunca inferirlo de seats ni de una simulación de visión.
 - PATCH `/api/restaurants/{rid}/floor-tables/{tableId}/control`: disponibilidad ready/cleaning/blocked, motivo y asignación de mesero. expectedRevision obligatorio; asignación solo gerente/admin y usuario activo de ese restaurante con rol mesero. Limpieza/bloqueo requiere mesa libre, sin visita ni pedidos activos. Motivo requerido cuando no está lista.
 
-Las rutas se incorporan durante la integración de la fase 02. Estado G02-T04: GET/PUT floor-layout, GET floor-state y PATCH floor-visits implementados y comprobados; floor-tables/control sigue pendiente. Esta especificación por sí sola no significa que todas las rutas estén disponibles.
+Estado G02-T05: todas las rutas descritas del módulo están implementadas y comprobadas en SQLite. El frontend permite el plano 2D, edición, visitas y controles; la vista 3D sigue pendiente.
 
 El visor usa Three.js 0.187.0 dentro de un adaptador React, sin añadir otro reconciliador. Se carga con next/dynamic y ssr false; libera geometrías, materiales, texturas y contexto al desmontarse. Cámara ortográfica, redibujado por cambios/tamaño y zoom explícito; no mantiene un bucle de animación permanente. Ante falta/pérdida de WebGL 2, conserva la lista accesible. Referencias: [cámara ortográfica](https://threejs.org/docs/pages/OrthographicCamera.html), [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) y guía de carga diferida de la versión Next instalada.
 
@@ -36,6 +36,8 @@ La integración actual permite declaración manual de comensales. El origen rese
 Agregar tablas del módulo para layout, controles y datos adicionales de visita, sin reescribir migraciones anteriores. Evitar columnas duplicadas en las tablas compartidas. Autorización y aislamiento por restaurante también en API; transacción con bloqueo del restaurante y comparación de revisión antes del cambio. El WebSocket existente se invalida después de confirmar SQL.
 
 Mantener las respuestas /tables y flujos anteriores compatibles. Las mesas no disponibles se excluyen de asignación pública y se impide crear pedidos/llegadas para ellas. La disponibilidad de mantenimiento no reemplaza los estados comerciales occupied/ordered/bill.
+
+La integración con código compartido consiste en registrar el router/metadatos del módulo y dos puertos pequeños en los servicios existentes: require_ready en ensure_visit y unavailable_ids en la disponibilidad de reservas. Las validaciones y consultas nuevas permanecen en modules/floor. Una asignación no cambia ocupación ni supone seguimiento de personas por cámara. El motivo visible es el del control actual; el historial general de cambios sensibles es una tarea posterior de la fase 03.
 
 ## Verificación
 

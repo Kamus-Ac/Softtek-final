@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from restaurant_backend.core.security import utcnow
@@ -32,3 +32,26 @@ class VisitDetails(Base):
     source: Mapped[str] = mapped_column(String(20))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+
+
+class TableControl(Base):
+    __tablename__ = "floor_table_controls"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["restaurant_id", "table_id"],
+            ["restaurant_tables.restaurant_id", "restaurant_tables.id"],
+            name="fk_floor_control_table",
+        ),
+        CheckConstraint("revision >= 1", name="floor_control_revision_positive"),
+        CheckConstraint(
+            "availability IN ('ready', 'cleaning', 'blocked')", name="floor_control_availability"
+        ),
+    )
+    table_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    restaurant_id: Mapped[str] = mapped_column(String(36), index=True)
+    availability: Mapped[str] = mapped_column(String(16), default="ready")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    assigned_waiter_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    revision: Mapped[int] = mapped_column(default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_by: Mapped[str] = mapped_column(ForeignKey("users.id"))

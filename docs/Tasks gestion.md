@@ -75,7 +75,7 @@ Cierre: indicadores coinciden con la API y se puede navegar desde celular sin de
 - [x] G02-T02 Integrar Three.js mediante una solución compatible con React y crear la vista ortográfica, carga diferida y alternativa accesible sin WebGL.
 - [x] G02-T03 Crear edición y persistencia del plano por área: posición, forma, tamaño, rotación y capacidad; permitir editar sin depender solo de arrastrar.
 - [x] G02-T04 Mostrar ficha, pedidos y contadores a partir de fechas del servidor; verificar que no se reinicien al recargar ni se confunda dato desconocido con cero.
-- [ ] G02-T05 Incorporar mesero asignado, limpieza y bloqueo de mesas con motivos, permisos y actualizaciones coherentes. A05.
+- [x] G02-T05 Incorporar mesero asignado, limpieza y bloqueo de mesas con motivos, permisos y actualizaciones coherentes. A05.
 - [ ] G02-T06 Añadir la vista 3D reutilizando el plano y figuras simples de ocupación; comprobar rendimiento, controles táctiles, reducción de movimiento y recuperación tras desconexión.
 
 Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera pedidos ni libera mesas automáticamente.
@@ -300,8 +300,10 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 
 | 2026-12-02 | G02-T04 | Visitas SQL con conteo manual nullable en tabla propia, reloj compensado mediante performance.now, contadores y ficha junto al pedido. Se preservan ID/fecha tras recarga y se distinguen legado sin fecha, desconocido y cero. 25/25 E2E correctos, 12 pruebas Python de módulo y prueba unitaria de reloj correctas; lint, tipos y build correctos. | Buscar G02-T04 en el mensaje del propio commit. |
 
+| 2026-12-02 | G02-T05 | Controles en tabla SQL propia, motivos, asignación limitada a meseros activos del restaurante y revisión concurrente 409. Pedidos/llegadas rechazan mesas no listas y disponibilidad pública las excluye, sin cambiar Público. 26/26 E2E y 30 pruebas de backend correctas; lint, tipos y build correctos. | Buscar G02-T05 en el mensaje del propio commit. |
+
 ## Próxima acción
 
-Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Continuar G02-T05: asignación y disponibilidad operativa. Fase 02 aún no publicada. Plano, editor, visitas y contadores disponibles; controles y 3D siguen pendientes.
+Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Continuar G02-T06: vista 3D, controles táctiles y verificación de cierre. Fase 02 aún no publicada; falta su última tarea.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: crear un módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato emitido y validado; la integración continúa pendiente.

@@ -75,6 +75,20 @@ export function FloorScreen({ c }: { c: Workspace }) {
             >
               <span>{table.label}</span>
               <strong>{labels[table.status]}</strong>
+              {operation?.availability !== 'ready' &&
+                operation?.availability && (
+                  <span className="table-availability">
+                    {operation.availability === 'cleaning'
+                      ? 'En limpieza'
+                      : 'Bloqueada'}{' '}
+                    · {operation.reason}
+                  </span>
+                )}
+              {operation?.assignedWaiterName && (
+                <span className="floor-help">
+                  Mesero: {operation.assignedWaiterName}
+                </span>
+              )}
               <small>Capacidad: {table.seats} personas</small>
               {table.status !== 'free' && (
                 <span className="table-timers">
