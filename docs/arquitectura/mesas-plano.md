@@ -1,0 +1,38 @@
+# Módulo Mesas y Plano
+
+Decisión de Brandon, 2026-12-02: implementar Backend necesario para Gestión, aislándolo para reducir conflictos. Este contrato se define bajo esa autorización; no se atribuye una revisión o aprobación a otros compañeros.
+
+## Límites
+
+Backend nuevo en `services/src/restaurant_backend/modules/floor/`: schemas, modelos, servicio y router propios. Pruebas `services/tests/test_floor_*.py` y migración nueva con revisión identificable. Frontend en `apps/gestion/src/features/floor/`. No crear otro servidor, otra base ni duplicar autenticación.
+
+Se registrará un router en FastAPI. Los únicos cambios compartidos adicionales serán los guardas de disponibilidad en pedidos/reservas, necesarios para impedir ocupar mesas bloqueadas o en limpieza. No modificar procesamiento de cámaras, sus credenciales ni el proyecto Público. Conservar API existente.
+
+## Contrato v1
+
+Los DTO de entrada ejecutables están en modules/floor/schemas.py y los tipos del consumidor en features/floor/types.ts.
+
+- GET/PUT `/api/restaurants/{rid}/floor-layout`: lectura por personal autorizado; escritura gerente/admin. `schemaVersion: 1`, `units: "m"`, áreas y colocaciones. El PUT incluye `expectedRevision`. Cada guardado incrementa revision; devolver 409 si alguien guardó antes, sin sobrescribir. Plano inexistente: revision 0, areas vacías y updatedAt null, nunca una distribución reconstruida ficticia.
+- GET `/api/restaurants/{rid}/floor-state`: `serverNow` UTC y mesas con estado operativo, capacidad, disponibilidad, asignación y visita activa. No contiene precios internos ni datos de reservas de clientes.
+- PATCH `/api/restaurants/{rid}/floor-visits/{visitId}`: personal de servicio registra guestCount manual, incluido null para desconocido y cero solo cuando se declara explícitamente; no exceder capacidad. Nunca inferirlo de seats ni de una simulación de visión.
+- PATCH `/api/restaurants/{rid}/floor-tables/{tableId}/control`: disponibilidad ready/cleaning/blocked, motivo y asignación de mesero. expectedRevision obligatorio; asignación solo gerente/admin y usuario activo de ese restaurante con rol mesero. Limpieza/bloqueo requiere mesa libre, sin visita ni pedidos activos. Motivo requerido cuando no está lista.
+
+Las rutas se incorporan durante la integración de la fase 02; esta especificación por sí sola no significa que ya estén disponibles.
+
+## Geometría y operación
+
+Unidades en metros: x/z indican centro, rotación en grados [0,360), ancho/fondo y forma rectangle/round. El eje vertical de Three.js es y. La forma redonda exige ancho=fondo. Validar límites después de rotar, IDs únicos y pertenencia al restaurante. Máximo ocho áreas y 200 mesas. La capacidad sigue siendo propiedad del catálogo, no se duplica en el JSON geométrico; se edita con la API de mesas existente.
+
+Guardar/cambiar de vista no ocupa, cobra ni libera mesas. Una mesa puede existir sin colocación; debe seguir accesible en la lista. No se generará una distribución que se presente como medida por cámara. La calibración cámara–plano es un trabajo posterior de Visión.
+
+La visita activa se identifica por el registro SQL abierto, con openedAt/firstServiceAt. Usar fechas UTC del servidor y compensación de reloj para contadores; desconocido se muestra como tal. Declaración manual y reserva son procedencias distintas. Los comensales de demostración de VisionState no se reutilizan como un conteo real.
+
+## Persistencia y compatibilidad
+
+Agregar tablas del módulo para layout, controles y datos adicionales de visita, sin reescribir migraciones anteriores. Evitar columnas duplicadas en las tablas compartidas. Autorización y aislamiento por restaurante también en API; transacción con bloqueo del restaurante y comparación de revisión antes del cambio. El WebSocket existente se invalida después de confirmar SQL.
+
+Mantener las respuestas /tables y flujos anteriores compatibles. Las mesas no disponibles se excluyen de asignación pública y se impide crear pedidos/llegadas para ellas. La disponibilidad de mantenimiento no reemplaza los estados comerciales occupied/ordered/bill.
+
+## Verificación
+
+Pruebas del contrato: schemaVersion, límites/rotación, NaN, duplicados y null frente a cero. Durante integración: migración de SQLite y compatibilidad SQL/Postgres sin sintaxis específica, revisión concurrente 409, separación de restaurantes/roles, persistencia tras recarga y regresión del recorrido compartido. PostgreSQL real requiere una instancia de prueba: no se afirmará probado si solo se ejecuta SQLite.

@@ -32,7 +32,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | ---- | ---------------------------------- | ---------------------------- |
 | 00   | Plan y seguimiento                 | Completada localmente        |
 | 01   | Resumen y base responsiva          | Completada localmente        |
-| 02   | Mesas y plano 2D y 3D              | Pendiente                    |
+| 02   | Mesas y plano 2D y 3D              | En curso                     |
 | 03   | Pedidos y cuentas                  | Pendiente                    |
 | 04   | Cocina                             | Pendiente                    |
 | 05   | Reservas                           | Pendiente                    |
@@ -71,7 +71,7 @@ Cierre: indicadores coinciden con la API y se puede navegar desde celular sin de
 
 ## Fase 02 Mesas y plano
 
-- [ ] G02-T01 Acordar el contrato versionado de distribución, visita activa, comensales y fechas; separar geometría del plano y estado operativo.
+- [x] G02-T01 Acordar el contrato versionado de distribución, visita activa, comensales y fechas; separar geometría del plano y estado operativo.
 - [ ] G02-T02 Integrar Three.js mediante una solución compatible con React y crear la vista ortográfica, carga diferida y alternativa accesible sin WebGL.
 - [ ] G02-T03 Crear edición y persistencia del plano por área: posición, forma, tamaño, rotación y capacidad; permitir editar sin depender solo de arrastrar.
 - [ ] G02-T04 Mostrar ficha, pedidos y contadores a partir de fechas del servidor; verificar que no se reinicien al recargar ni se confunda dato desconocido con cero.
@@ -291,6 +291,8 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 
 ## Próxima acción
 
-Fase 00 publicada en origin (070ccc6). Fase 01 comprobada; publicar sus cinco commits en origin y comparar HEAD remoto antes de avanzar.
+Registro G02-T01 (2026-12-02): contrato v1 y límites documentados bajo la autorización de Brandon para implementar Backend; DTO Python y TypeScript separados del resto. Siete pruebas de validación correctas. Las rutas y persistencia no se consideran implementadas por esta tarea. Localizar commit por G02-T01.
 
-Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: crear un módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. G02-T01 sigue pendiente hasta emitir y verificar su contrato.
+Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Continuar G02-T02 e integrar el contrato definido en [Mesas y Plano](arquitectura/mesas-plano.md), sin dar por implementadas sus rutas todavía.
+
+Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: crear un módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato emitido y validado; la integración continúa pendiente.
