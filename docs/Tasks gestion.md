@@ -73,7 +73,7 @@ Cierre: indicadores coinciden con la API y se puede navegar desde celular sin de
 
 - [x] G02-T01 Acordar el contrato versionado de distribución, visita activa, comensales y fechas; separar geometría del plano y estado operativo.
 - [x] G02-T02 Integrar Three.js mediante una solución compatible con React y crear la vista ortográfica, carga diferida y alternativa accesible sin WebGL.
-- [ ] G02-T03 Crear edición y persistencia del plano por área: posición, forma, tamaño, rotación y capacidad; permitir editar sin depender solo de arrastrar.
+- [x] G02-T03 Crear edición y persistencia del plano por área: posición, forma, tamaño, rotación y capacidad; permitir editar sin depender solo de arrastrar.
 - [ ] G02-T04 Mostrar ficha, pedidos y contadores a partir de fechas del servidor; verificar que no se reinicien al recargar ni se confunda dato desconocido con cero.
 - [ ] G02-T05 Incorporar mesero asignado, limpieza y bloqueo de mesas con motivos, permisos y actualizaciones coherentes. A05.
 - [ ] G02-T06 Añadir la vista 3D reutilizando el plano y figuras simples de ocupación; comprobar rendimiento, controles táctiles, reducción de movimiento y recuperación tras desconexión.
@@ -296,8 +296,10 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 | 2026-12-02 | G02-T01 | Contrato v1 definido bajo autorización de Brandon, DTO aislados y siete pruebas de validación correctas. No certifica integración de todas sus rutas.                                                                                                                                                                                                                                      | 892d92e4                                        |
 | 2026-12-02 | G02-T02 | Three.js 0.187.0 en adaptador React con carga diferida, cámara ortográfica, zoom, selección por raycast, limpieza GPU y lista sin WebGL. Base SQL de layout integrada como dependencia del visor: migración, permisos y revisión 409 probados. 22 E2E compartidos correctos y repetición 3/3 del plano tras mejorar legibilidad/selección; 10 pruebas Python de contrato/layout correctas. | Buscar G02-T02 en el mensaje del propio commit. |
 
+| 2026-12-02 | G02-T03 | Editor numérico por áreas, formas/tamaño/rotación, capacidad del catálogo guardada por separado, límites y borrador conservado ante 409. Cinco E2E de plano correctos, incluyendo varias áreas, guardar/recargar y conflicto real de API; lint, tipos y build correctos. | Buscar G02-T03 en el mensaje del propio commit. |
+
 ## Próxima acción
 
-Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Continuar G02-T03: editor y persistencia completa por áreas. Fase 02 aún no publicada. Plano ortográfico y rutas de layout disponibles; visitas/controles/3D siguen pendientes.
+Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Continuar G02-T04: visitas y contadores desde SQL. Fase 02 aún no publicada. Plano ortográfico y editor de layout disponibles; visitas/controles/3D siguen pendientes.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: crear un módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato emitido y validado; la integración continúa pendiente.

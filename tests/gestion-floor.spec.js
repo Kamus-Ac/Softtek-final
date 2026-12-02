@@ -150,3 +150,120 @@ test('sin WebGL mantiene consulta accesible y acciones de la lista', async ({
   await page.locator('[data-action="table-detail"][data-id="t1"]').click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('edita áreas, posición y capacidad sin arrastrar, guarda y recupera', async ({
+  page,
+  request,
+}) => {
+  await saveLayout(request);
+  await login(page);
+  await page
+    .getByRole('button', { name: 'Editar distribución', exact: true })
+    .click();
+  const editor = page.getByRole('form', {
+    name: 'Editor de distribución',
+    exact: true,
+  });
+  await editor
+    .getByLabel('Nombre del área', { exact: true })
+    .fill('Salón editado');
+  await editor
+    .getByRole('combobox', { name: 'Mesa que editas', exact: true })
+    .selectOption('t2');
+  await editor.getByLabel('Centro X (m)', { exact: true }).fill('7');
+  await editor.getByLabel('Rotación (grados)', { exact: true }).fill('60');
+  await editor
+    .getByRole('button', { name: 'Editar capacidad de mesa', exact: true })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Capacidad', { exact: true })
+    .fill('5');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Guardar', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await editor
+    .getByRole('button', { name: 'Añadir área', exact: true })
+    .click();
+  await editor
+    .getByLabel('Nombre del área', { exact: true })
+    .fill('Terraza edición');
+  await editor.getByLabel('Ancho del área (m)', { exact: true }).fill('6');
+  await editor.getByLabel('Fondo del área (m)', { exact: true }).fill('5');
+  await editor
+    .getByRole('combobox', { name: 'Área que editas', exact: true })
+    .selectOption({ label: 'Salón editado' });
+  await editor
+    .getByRole('button', { name: 'Guardar distribución', exact: true })
+    .click();
+  await expect(editor).toHaveCount(0);
+  await expect(
+    page.getByRole('img', {
+      name: 'Plano superior de Salón editado',
+      exact: true,
+    }),
+  ).toHaveAttribute('data-ready', 'true');
+  await page.reload();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Mesas', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Editar distribución', exact: true })
+    .click();
+  await expect(
+    editor.getByLabel('Nombre del área', { exact: true }),
+  ).toHaveValue('Salón editado');
+  await editor
+    .getByRole('combobox', { name: 'Mesa que editas', exact: true })
+    .selectOption('t2');
+  await expect(editor.getByLabel('Centro X (m)', { exact: true })).toHaveValue(
+    '7',
+  );
+  await expect(
+    editor.getByLabel('Rotación (grados)', { exact: true }),
+  ).toHaveValue('60');
+  await expect(editor).toContainText('Capacidad del catálogo: 5 personas');
+  await editor
+    .getByRole('button', { name: 'Descartar borrador', exact: true })
+    .click();
+});
+
+test('borrador inválido o en conflicto no sobrescribe el plano guardado', async ({
+  page,
+  request,
+}) => {
+  await saveLayout(request);
+  await login(page);
+  await page
+    .getByRole('button', { name: 'Editar distribución', exact: true })
+    .click();
+  const editor = page.getByRole('form', {
+    name: 'Editor de distribución',
+    exact: true,
+  });
+  await editor
+    .getByRole('combobox', { name: 'Mesa que editas', exact: true })
+    .selectOption('t1');
+  await editor.getByLabel('Centro X (m)', { exact: true }).fill('0');
+  await editor
+    .getByRole('button', { name: 'Guardar distribución', exact: true })
+    .click();
+  await expect(editor.getByRole('alert')).toContainText('debe quedar dentro');
+  await editor.getByLabel('Centro X (m)', { exact: true }).fill('3');
+  await saveLayout(request);
+  await editor
+    .getByRole('button', { name: 'Guardar distribución', exact: true })
+    .click();
+  await expect(editor.getByRole('alert')).toContainText(
+    'El plano cambió en otra sesión',
+  );
+  await expect(editor.getByLabel('Centro X (m)', { exact: true })).toHaveValue(
+    '3',
+  );
+  await editor
+    .getByRole('button', { name: 'Descartar borrador', exact: true })
+    .click();
+});

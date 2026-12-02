@@ -15,6 +15,40 @@
   line-height: 1.6;
   color: #526159;
 }
+.floor-editor {
+  margin-top: 24px;
+  display: grid;
+  gap: 20px;
+}
+.floor-editor h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.floor-editor fieldset {
+  border: 1px solid #cbd6ca;
+  border-radius: 12px;
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.floor-editor legend {
+  padding: 0 8px;
+  font-weight: 650;
+}
+.floor-editor input,
+.floor-editor select {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.floor-editor .primary {
+  background: #235638;
+  color: white;
+  padding: 12px 16px;
+  border-radius: 10px;
+}
 .floor-area-select {
   max-width: 320px;
   margin: 16px 0;

@@ -3,11 +3,18 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { useFloorLayout } from '../hooks/use-floor-layout';
+import { manager } from '@/config/navigation';
+import type { FloorLayout } from '../types';
 
 const FloorCanvas = dynamic(() => import('./FloorCanvas'), {
   ssr: false,
   loading: () => <p role="status">Cargando visor de plano…</p>,
 });
+const FloorLayoutEditor = dynamic(
+  () =>
+    import('./FloorLayoutEditor').then((module) => module.FloorLayoutEditor),
+  { loading: () => <p role="status">Cargando editor de distribución…</p> },
+);
 
 export function FloorPlanPanel({
   c,
@@ -18,6 +25,7 @@ export function FloorPlanPanel({
 }) {
   const [show, setShow] = useState(false);
   const [areaId, setAreaId] = useState('');
+  const [editing, setEditing] = useState<FloorLayout | null>(null);
   const result = useFloorLayout(c);
   const area =
     result.layout?.areas.find((row) => row.id === areaId) ||
@@ -28,6 +36,21 @@ export function FloorPlanPanel({
       aria-label="Distribución del restaurante"
     >
       <div className="actions">
+        {manager(c.session!.user.role) && !editing && (
+          <button
+            className="secondary"
+            disabled={
+              c.offline ||
+              c.loading ||
+              result.loading ||
+              !result.layout ||
+              !!result.error
+            }
+            onClick={() => setEditing(structuredClone(result.layout!))}
+          >
+            Editar distribución
+          </button>
+        )}
         <button
           className="secondary"
           aria-pressed={show}
@@ -39,7 +62,21 @@ export function FloorPlanPanel({
           La lista de mesas siempre permanece disponible.
         </span>
       </div>
-      {show && (
+      {editing && (
+        <FloorLayoutEditor
+          initial={editing}
+          c={c}
+          onSaved={() => {
+            setEditing(null);
+            setShow(true);
+          }}
+          onCancel={() => {
+            setEditing(null);
+            c.refresh();
+          }}
+        />
+      )}
+      {show && !editing && (
         <>
           {result.loading && <p role="status">Consultando distribución…</p>}
           {result.error && (
