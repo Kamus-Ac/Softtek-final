@@ -31,7 +31,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | Fase | Entrega                            | Estado                       |
 | ---- | ---------------------------------- | ---------------------------- |
 | 00   | Plan y seguimiento                 | Completada localmente        |
-| 01   | Resumen y base responsiva          | En curso                     |
+| 01   | Resumen y base responsiva          | Completada localmente        |
 | 02   | Mesas y plano 2D y 3D              | Pendiente                    |
 | 03   | Pedidos y cuentas                  | Pendiente                    |
 | 04   | Cocina                             | Pendiente                    |
@@ -65,7 +65,7 @@ Al cerrar: un commit de documentación y un push de la fase 00. Esta fase no imp
 - [x] G01-T02 Mostrar indicadores reales disponibles de ocupación, pedidos, ventas registradas, reservas y alertas, con sus periodos y unidades.
 - [x] G01-T03 Añadir accesos desde indicadores y pendientes a la sección o entidad correspondiente.
 - [x] G01-T04 Resolver carga, vacío, error, desconexión y última actualización, sin presentar ceros ficticios cuando faltan datos.
-- [ ] G01-T05 Probar el recorrido de Resumen, accesibilidad y anchos de 360, 768 y 1440 píxeles; añadir regresiones de navegación y métricas.
+- [x] G01-T05 Probar el recorrido de Resumen, accesibilidad y anchos de 360, 768 y 1440 píxeles; añadir regresiones de navegación y métricas.
 
 Cierre: indicadores coinciden con la API y se puede navegar desde celular sin desbordamiento de página.
 
@@ -283,13 +283,14 @@ Cada tarea terminada añade una fila en su mismo commit. Los IDs son permanentes
 | Fecha      | Tarea   | Evidencia                                                                                                                                                                                                                                                                                 | Localización del commit                         |
 | ---------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | 2026-12-02 | G00-T01 | Markdown verificado; enlaces locales válidos; 96 tareas únicas en 22 fases y cobertura de A01 a A30. Sin cambios funcionales.                                                                                                                                                             | Buscar G00-T01 en el mensaje del propio commit. |
-| 2026-12-02 | G01-T01 | Shell separado, menú móvil en flujo, Escape/foco, salto a contenido, sesión accesible y permisos. Lint, tipos y compilación de ambas apps correctos; 8/8 E2E (5 nuevos: 360/768/1440 y roles mesero/cocina). Python seleccionado explícitamente por bloqueo del lanzador venv de Windows. | Buscar G01-T01 en el mensaje del propio commit. |
-
-| 2026-12-02 | G01-T02 | Resumen separado; seis indicadores contrastados contra /reports, periodos y unidades explícitos. Lint, tipos, build y 9/9 E2E correctos. | 0c7826e0 |
-| 2026-12-02 | G01-T03 | Seis accesos y cuatro grupos de pendientes con enfoque de entidades reales. Datos creados mediante API aislada; lint, tipos, build y 10/10 E2E correctos. | Buscar G01-T03 en el mensaje del propio commit. |
-
-| 2026-12-02 | G01-T04 | Consultas por grupo, validación de respuestas, cancelación al salir/cambiar restaurante, fecha por recurso, reintentos y consulta offline en memoria. Lint, tipos, build y 14/14 E2E correctos; 9 pruebas Node y 16 de backend correctas con intérprete permitido. | Buscar G01-T04 en el mensaje del propio commit. |
+| 2026-12-02 | G01-T01 | Shell separado, menú móvil en flujo, Escape/foco, salto a contenido, sesión accesible y permisos. Lint, tipos y compilación de ambas apps correctos; 8/8 E2E (5 nuevos: 360/768/1440 y roles mesero/cocina). Python seleccionado explícitamente por bloqueo del lanzador venv de Windows. | 3671286e                                        |
+| 2026-12-02 | G01-T02 | Resumen separado; seis indicadores contrastados contra /reports, periodos y unidades explícitos. Lint, tipos, build y 9/9 E2E correctos.                                                                                                                                                  | 0c7826e0                                        |
+| 2026-12-02 | G01-T03 | Seis accesos y cuatro grupos de pendientes con enfoque de entidades reales. Datos creados mediante API aislada; lint, tipos, build y 10/10 E2E correctos.                                                                                                                                 | 51534906                                        |
+| 2026-12-02 | G01-T04 | Consultas por grupo, validación de respuestas, cancelación al salir/cambiar restaurante, fecha por recurso, reintentos y consulta offline en memoria. Lint, tipos, build y 14/14 E2E correctos; 9 pruebas Node y 16 de backend correctas con intérprete permitido.                        | Buscar G01-T04 en el mensaje del propio commit. |
+| 2026-12-02 | G01-T05 | 19/19 E2E; capturas revisadas a 360/768/1440, teclado, foco, objetivos de 44 px y texto de acciones >=14 px; sin errores JS. Vacíos/ceros reales, selección retirada y respuesta tardía de otro restaurante comprobados. No es una certificación WCAG completa.                           | Buscar G01-T05 en el mensaje del propio commit. |
 
 ## Próxima acción
 
-Fase 00 publicada en origin (070ccc6). Continuar G01-T05: aceptación responsiva, accesibilidad y regresión final de Resumen. Fase 01 todavía sin publicar; se hará push al completar sus cinco tareas. No iniciar todavía Three.js ni otras secciones.
+Fase 00 publicada en origin (070ccc6). Fase 01 comprobada; publicar sus cinco commits en origin y comparar HEAD remoto antes de avanzar.
+
+Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: crear un módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. G02-T01 sigue pendiente hasta emitir y verificar su contrato.

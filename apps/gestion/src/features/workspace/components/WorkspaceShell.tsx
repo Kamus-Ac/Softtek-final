@@ -19,6 +19,25 @@ export function WorkspaceShell({
   const tabs = tabsFor(c.session!.user.role);
   const publicOrigin =
     process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
+  const selectedRows =
+    c.tab === 'floor'
+      ? c.data.tables
+      : c.tab === 'orders'
+        ? c.data.orders
+        : c.tab === 'reservations'
+          ? c.data.reservations
+          : c.tab === 'alerts'
+            ? c.data.events
+            : undefined;
+  const targetMissing =
+    !!c.targetId &&
+    !c.loading &&
+    !!selectedRows &&
+    !selectedRows.some((row) => row.id === c.targetId);
+
+  useEffect(() => {
+    if (!c.targetId || targetMissing) main.current?.focus();
+  }, [c.tab, c.rid, c.targetId, targetMissing]);
 
   useEffect(() => {
     if (!c.targetId) {
@@ -155,6 +174,15 @@ export function WorkspaceShell({
           {c.error && (
             <p className="error" role="alert">
               {c.error}
+            </p>
+          )}
+          {targetMissing && (
+            <p className="note" role="status">
+              El elemento seleccionado ya no está disponible en esta sección.
+              Los datos pueden haber cambiado desde el Resumen.{' '}
+              <button className="secondary" onClick={() => c.navigate(c.tab)}>
+                Mostrar sección sin selección
+              </button>
             </p>
           )}
           {children}

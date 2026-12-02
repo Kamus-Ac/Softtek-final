@@ -12,7 +12,9 @@ async function login(page, email = 'admin@demo.local') {
     ? 'Cocina'
     : email.startsWith('mesero')
       ? 'Mesas'
-      : 'Resumen';
+      : email.startsWith('plataforma')
+        ? 'Restaurantes'
+        : 'Resumen';
   await expect(
     page.getByRole('main', { name: title, exact: true }),
   ).toBeVisible();
@@ -359,4 +361,197 @@ test('respuesta incompleta nunca se presenta como métrica válida', async ({
   await expect(page.getByTestId('summary-updated')).toContainText(
     'Sin una consulta válida',
   );
+});
+
+for (const width of [360, 768, 1440]) {
+  test(
+    'aceptación visual y teclado de Resumen a ' + width + ' px',
+    async ({ page }, testInfo) => {
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await login(page);
+      await expect(
+        page.getByRole('button', { name: 'Actualizar resumen', exact: true }),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId('metric-orders').locator('.metric-value'),
+      ).not.toHaveText('—');
+      await expect(page.locator('main')).toHaveCount(1);
+      await expect(page.locator('h1')).toHaveText('Resumen');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      const sizes = await page
+        .locator('.dashboard button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => ({
+            font: parseFloat(getComputedStyle(button).fontSize),
+            height: button.getBoundingClientRect().height,
+          })),
+        );
+      expect(sizes.every((size) => size.font >= 14 && size.height >= 44)).toBe(
+        true,
+      );
+      await page.screenshot({
+        path: testInfo.outputPath('resumen-' + width + '.png'),
+        fullPage: true,
+      });
+      await page
+        .getByRole('link', { name: 'Saltar al contenido', exact: true })
+        .focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#main-content')).toBeFocused();
+      await page.getByTestId('metric-occupancy').getByRole('button').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#view-title')).toHaveText('Mesas');
+      await expect(page.locator('#main-content')).toBeFocused();
+      expect(errors).toEqual([]);
+    },
+  );
+}
+
+test('cero real, vacíos y cambio de restaurante descartan respuestas tardías', async ({
+  page,
+}) => {
+  await login(page, 'plataforma@demo.local');
+  const token = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('rp-session')).accessToken,
+  );
+  const response = await page.request.post(API + '/api/restaurants', {
+    headers: { authorization: 'Bearer ' + token },
+    data: {
+      name: 'Restaurante nuevo de prueba sin operaciones',
+      slug: 'resumen-vacio-' + Date.now(),
+      city: 'Ciudad de México',
+    },
+  });
+  expect(response.ok()).toBeTruthy();
+  const restaurant = await response.json();
+  await page.reload();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Resumen', exact: true })
+    .click();
+  await expect(
+    page.getByTestId('metric-occupancy').locator('.metric-value'),
+  ).not.toHaveText('—');
+  let release;
+  let started;
+  let finished;
+  const delayed = new Promise((resolve) => {
+    release = resolve;
+  });
+  const requested = new Promise((resolve) => {
+    started = resolve;
+  });
+  const completed = new Promise((resolve) => {
+    finished = resolve;
+  });
+  await page.route(reportRoute, async (route) => {
+    const original = await route.fetch();
+    started();
+    await delayed;
+    await route.fulfill({ response: original }).catch(() => {});
+    finished();
+  });
+  await page
+    .getByRole('button', { name: 'Actualizar resumen', exact: true })
+    .click();
+  await requested;
+  await page
+    .getByRole('combobox', { name: 'Restaurante', exact: true })
+    .selectOption(restaurant.id);
+  await expect(
+    page.getByTestId('metric-occupancy').locator('.metric-value'),
+  ).toHaveText('0 de 0');
+  release();
+  await completed;
+  await expect(
+    page.getByTestId('metric-occupancy').locator('.metric-value'),
+  ).toHaveText('0 de 0');
+  await expect(
+    page.getByTestId('metric-revenue').locator('.metric-value'),
+  ).toHaveText('$0.00 MXN');
+  await expect(
+    page.getByTestId('metric-service').locator('.metric-value'),
+  ).toHaveText('Sin datos');
+  await expect(
+    page.getByRole('region', { name: 'Reservas por recibir', exact: true }),
+  ).toContainText('No hay reservas confirmadas');
+  await expect(
+    page.getByRole('region', { name: 'Listos para entregar', exact: true }),
+  ).toContainText('No hay pedidos listos');
+  await expect(
+    page.getByRole('region', { name: 'Mesas sin atender', exact: true }),
+  ).toContainText('No hay mesas con estado');
+});
+
+test('un pendiente retirado no deja una selección silenciosa ni roba el foco', async ({
+  page,
+}) => {
+  await login(page);
+  const token = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('rp-session')).accessToken,
+  );
+  const headers = { authorization: 'Bearer ' + token };
+  const path = API + '/api/restaurants/demo';
+  const tableResponse = await page.request.post(path + '/tables', {
+    headers,
+    data: { label: 'Mesa pendiente retirado', seats: 2 },
+  });
+  expect(tableResponse.ok()).toBeTruthy();
+  const table = await tableResponse.json();
+  const products = await (
+    await page.request.get(path + '/products', { headers })
+  ).json();
+  const orderResponse = await page.request.post(path + '/orders', {
+    headers,
+    data: {
+      tableId: table.id,
+      items: [
+        {
+          productId: products.find((product) => product.active).id,
+          quantity: 1,
+        },
+      ],
+    },
+  });
+  expect(orderResponse.ok()).toBeTruthy();
+  const order = await orderResponse.json();
+  for (const status of ['preparing', 'ready']) {
+    const transition = await page.request.patch(path + '/orders/' + order.id, {
+      headers,
+      data: { status },
+    });
+    expect(transition.ok()).toBeTruthy();
+  }
+  await page.reload();
+  const group = page.getByRole('region', {
+    name: 'Listos para entregar',
+    exact: true,
+  });
+  const item = group.locator('.activity-item').filter({ hasText: table.label });
+  await expect(item).toBeVisible();
+  await page.route(API + '/api/restaurants/demo/orders', (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await item.click();
+  await expect(
+    page.getByText('El elemento seleccionado ya no está disponible', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('#main-content')).toBeFocused();
+  await page
+    .getByRole('button', { name: 'Mostrar sección sin selección', exact: true })
+    .click();
+  await expect(
+    page.getByText('El elemento seleccionado ya no está disponible', {
+      exact: false,
+    }),
+  ).toHaveCount(0);
 });
