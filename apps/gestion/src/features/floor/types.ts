@@ -28,6 +28,18 @@ export interface ActiveVisit {
   guestCount: number | null;
   guestSource: 'manual' | 'reservation' | null;
   guestUpdatedAt: string | null;
+  meal?: {
+    phase: 'unknown' | 'dining' | 'finishing';
+    revision: number;
+    updatedAt: string;
+  } | null;
+}
+export interface ServiceOrder {
+  id: string;
+  item: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
 }
 export interface FloorTable {
   id: string;
@@ -43,6 +55,7 @@ export interface FloorTable {
   controlRevision: number;
   activeOrders: number;
   activeVisit: ActiveVisit | null;
+  serviceOrders?: ServiceOrder[];
 }
 export interface FloorState {
   schemaVersion: 1;

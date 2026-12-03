@@ -5,6 +5,7 @@ import type { Table } from '@/types/domain';
 import { createFloorScene, type FloorScene } from '../scene';
 import { elapsed } from '../elapsed';
 import { labels } from '@/config/navigation';
+import { serviceSignal } from '../service-signals';
 
 const NO_OPERATIONS: FloorTable[] = [];
 export default function FloorCanvas({
@@ -14,6 +15,9 @@ export default function FloorCanvas({
   mode = '2d',
   operations = NO_OPERATIONS,
   now = NaN,
+  thresholdSeconds = 120,
+  stale = false,
+  focusTableId = '',
 }: {
   area: FloorArea;
   tables: Table[];
@@ -21,6 +25,9 @@ export default function FloorCanvas({
   mode?: '2d' | '3d';
   operations?: FloorTable[];
   now?: number;
+  thresholdSeconds?: number;
+  stale?: boolean;
+  focusTableId?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const selected = useRef(onSelect);
@@ -30,10 +37,13 @@ export default function FloorCanvas({
   const [ready, setReady] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const labelsVisible = useRef(true);
-  const [detailId, setDetailId] = useState('');
-  const detail = useRef('');
+  const [detailId, setDetailId] = useState(focusTableId);
+  const detail = useRef(focusTableId);
   const selectedTable = tables.find((row) => row.id === detailId);
   const selectedOperation = operations.find((row) => row.id === detailId);
+  const selectedSignal = selectedTable
+    ? serviceSignal(selectedOperation || selectedTable, now, thresholdSeconds)
+    : null;
   useEffect(() => {
     selected.current = onSelect;
   }, [onSelect]);
@@ -52,6 +62,7 @@ export default function FloorCanvas({
           tables,
           mode,
           operations,
+          thresholdSeconds,
           onSelect: (id) => selected.current(id),
           onLost: () =>
             setError(
@@ -77,7 +88,7 @@ export default function FloorCanvas({
       commands.current = null;
       engine?.dispose();
     };
-  }, [area, tables, operations, mode]);
+  }, [area, tables, operations, mode, thresholdSeconds]);
   return (
     <div className={'floor-viewport' + (mode === '3d' ? ' is-diorama' : '')}>
       {error ? (
@@ -97,6 +108,11 @@ export default function FloorCanvas({
               {mode.toUpperCase()} · Distribución manual
             </span>
           </div>
+          {stale && (
+            <p className="floor-stale" role="status">
+              Verificando servicio: las señales del visor pueden ser anteriores.
+            </p>
+          )}
           <div
             className="actions floor-scene-controls"
             aria-label="Controles del plano"
@@ -183,6 +199,11 @@ export default function FloorCanvas({
           aria-label="Detalle visual de mesa"
         >
           <strong>{selectedTable.label}</strong>
+          {selectedSignal && (
+            <span>
+              {selectedSignal.label} · {selectedSignal.detail}
+            </span>
+          )}
           <span>
             {selectedOperation?.availability === 'blocked'
               ? 'Bloqueada'

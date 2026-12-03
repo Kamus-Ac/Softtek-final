@@ -64,6 +64,25 @@ class GuestInput(Input):
     guest_count: int | None = Field(ge=0, le=30)
 
 
+class MealInput(Input):
+    expected_revision: int = Field(ge=0)
+    phase: Literal["unknown", "dining", "finishing"]
+
+
+class MealResponse(Input):
+    phase: Literal["unknown", "dining", "finishing"]
+    revision: int
+    updated_at: datetime
+
+
+class ServiceOrderResponse(Input):
+    id: str
+    item: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
 class LayoutResponse(Input):
     schema_version: Literal[1]
     revision: int = Field(ge=0)
@@ -86,6 +105,7 @@ class ActiveVisitResponse(Input):
     guest_count: int | None
     guest_source: Literal["manual", "reservation"] | None
     guest_updated_at: datetime | None
+    meal: MealResponse | None = None
 
 
 class FloorTableResponse(Input):
@@ -102,6 +122,7 @@ class FloorTableResponse(Input):
     control_revision: int
     active_orders: int
     active_visit: ActiveVisitResponse | None
+    service_orders: list[ServiceOrderResponse]
 
 
 class FloorStateResponse(Input):

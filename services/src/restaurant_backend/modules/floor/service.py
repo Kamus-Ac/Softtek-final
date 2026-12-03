@@ -1,11 +1,11 @@
 import json
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, timestamp, utcnow
 from restaurant_backend.database.models import Order, TableVisit, User
-from restaurant_backend.modules.floor.models import FloorLayout, TableControl, VisitDetails
+from restaurant_backend.modules.floor.models import FloorLayout, MealProgress, TableControl, VisitDetails
 from restaurant_backend.services import auth, catalog
 
 
@@ -48,13 +48,29 @@ def save_layout(db, rid, data, user):
 
 def state(db, rid):
     tables = catalog.tables(db, rid)
-    order_counts = dict(
-        db.execute(
-            select(Order.table_id, func.count(Order.id))
-            .where(Order.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
-            .group_by(Order.table_id)
-        ).all()
-    )
+    service_orders = {}
+    for order in db.scalars(
+        select(Order)
+        .where(Order.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
+        .order_by(Order.created_at)
+    ):
+        service_orders.setdefault(order.table_id, []).append(
+            {
+                "id": order.id,
+                "item": order.item,
+                "status": order.status,
+                "createdAt": timestamp(order.created_at),
+                "updatedAt": timestamp(order.updated_at),
+            }
+        )
+    meals = {
+        row.visit_id: row
+        for row in db.scalars(
+            select(MealProgress)
+            .join(TableVisit, TableVisit.id == MealProgress.visit_id)
+            .where(MealProgress.restaurant_id == rid, TableVisit.closed_at.is_(None))
+        )
+    }
     controls = {
         row.table_id: (row, name)
         for row, name in db.execute(
@@ -102,7 +118,8 @@ def state(db, rid):
                 "assignedWaiterId": control.assigned_waiter_id if control else None,
                 "assignedWaiterName": waiter_name,
                 "controlRevision": control.revision if control else 0,
-                "activeOrders": order_counts.get(table.id, 0),
+                "activeOrders": len(service_orders.get(table.id, [])),
+                "serviceOrders": service_orders.get(table.id, []),
                 "activeVisit": {
                     "id": visit.id,
                     "openedAt": timestamp(visit.opened_at),
@@ -110,6 +127,13 @@ def state(db, rid):
                     "guestCount": info.guest_count if info else None,
                     "guestSource": info.source if info else None,
                     "guestUpdatedAt": timestamp(info.updated_at) if info else None,
+                    "meal": {
+                        "phase": meals[visit.id].phase,
+                        "revision": meals[visit.id].revision,
+                        "updatedAt": timestamp(meals[visit.id].updated_at),
+                    }
+                    if visit.id in meals
+                    else None,
                 }
                 if visit
                 else None,
@@ -141,6 +165,38 @@ def update_guests(db, rid, visit_id, data, user):
     )
     db.flush()
     return {"ok": True}
+
+
+def update_meal(db, rid, visit_id, data, user):
+    catalog.restaurant(db, rid, lock=True)
+    visit = db.scalar(select(TableVisit).where(TableVisit.id == visit_id, TableVisit.restaurant_id == rid))
+    require(visit is not None, "Visita no encontrada", 404)
+    require(visit.closed_at is None, "La visita ya terminó", 409)
+    row = db.get(MealProgress, visit_id)
+    require(
+        (row.revision if row else 0) == data.expected_revision,
+        "La observación cambió en otra sesión. Actualiza antes de confirmar.",
+        409,
+    )
+    if data.phase != "unknown":
+        delivered = db.scalar(
+            select(Order.id).where(
+                Order.restaurant_id == rid,
+                Order.table_id == visit.table_id,
+                Order.status == "served",
+                Order.created_at >= visit.opened_at,
+            )
+        )
+        require(delivered is not None, "Registra una entrega antes de confirmar el avance de comida", 409)
+    if not row:
+        row = MealProgress(visit_id=visit_id, restaurant_id=rid, updated_by=user.id, phase=data.phase)
+        db.add(row)
+    else:
+        row.revision += 1
+        row.phase = data.phase
+    row.updated_at, row.updated_by = utcnow(), user.id
+    db.flush()
+    return {"ok": True, "revision": row.revision}
 
 
 def update_control(db, rid, tid, data, user):

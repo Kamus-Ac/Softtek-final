@@ -372,7 +372,9 @@ test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa'
     page.getByRole('button', { name: 'Ocupar mesa', exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByRole('button', { name: 'Tomar pedido', exact: true }),
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Tomar pedido', exact: true }),
   ).toBeDisabled();
   const assignment = page.getByRole('form', {
     name: 'Asignación de mesero',
@@ -496,6 +498,9 @@ test('vistas 2D y 3D comparten plano y conteo, sin movimiento automático', asyn
   await page
     .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })
     .selectOption('t1');
+  await page
+    .getByRole('button', { name: 'Ubicar siguiente en 3D', exact: true })
+    .click();
   await expect(canvas).toHaveAttribute('data-detail-table', 't1');
   await page
     .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })

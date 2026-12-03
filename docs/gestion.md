@@ -65,6 +65,21 @@ Las figuras 3D son esquemáticas (máximo ocho por mesa), no personas detectadas
 
 El guardado de distribución/controles valida una revisión; un conflicto 409 requiere recargar/revisar, no sobrescribe silenciosamente. Las pruebas de este recorrido están en tests/gestion-floor.spec.js y services/tests/test_floor_*.py.
 
+## Mesas como tablero de servicio · diciembre 2026
+
+Mesas continúa el estilo del piloto visual de Resumen, sin extenderlo a las otras secciones. El plano tiene señales de acción, una cola sugerida y filtros por mesa/responsable, pendientes, entregas y mesas asignadas al usuario.
+
+1. Mira la tarjeta **Empieza por aquí**. El orden es: primera atención vencida según el umbral del restaurante; pedidos listos; primera atención o alerta posterior; cuenta; pedidos en cocina; terminación confirmada. Dentro de cada grupo se usa la fecha más antigua; los registros sin fecha quedan al final. Es una regla explicable, no una ruta óptima de meseros.
+2. **Ubicar siguiente en 3D** abre el área que contiene esa mesa y su globo. Los aros y etiquetas comparten las mismas reglas que la lista. Las etiquetas que se superponen se ocultan priorizando las acciones; la cola y el selector mantienen el acceso a todas. Sin distribución guardada no se inventa una ubicación.
+3. **Tomar pedido** abre el formulario con la mesa sugerida seleccionada. **Confirmar entrega** registra un solo pedido listo, completo, sin entrar a Cocina. Confirma solo después de llevarlo físicamente: no entrega todos los pedidos de la mesa ni modifica precios/cobros. El detalle muestra los platos de los pedidos aún nuevos o en preparación.
+4. **Comiendo**, **Terminando** y **Sin confirmar** son observaciones opcionales del personal en la ficha de la mesa. Se guardan por visita en SQL, con hora, autor y revisión. Para afirmar un avance debe existir una entrega registrada; se pueden corregir y no se heredan al liberar/ocupar de nuevo la mesa. La cocina no puede cambiarlas. Un conflicto entre sesiones requiere actualizar.
+
+Una entrega no confirma que el cliente esté comiendo, y los minutos transcurridos no prueban que haya terminado. “Falta entregar” significa que hay pedidos pendientes junto a otros entregados; no implementa entrega parcial por línea ni detecta platillos faltantes mediante cámara. Tampoco solicita la cuenta, cobra, libera mesas ni toma decisiones automáticamente por esos estados.
+
+El estado se consulta por cambios de la app, cada 30 segundos con la pestaña visible y al volver a ella, con límite de diez segundos por petición. Datos vencidos (más de 45 segundos desde la consulta válida), error o desconexión pausan las acciones rápidas y muestran aviso en el visor/tablero. Se conserva la lista accesible sin WebGL. No se ha medido todavía el ahorro de tiempo con usuarios reales: esta entrega reduce navegación, no certifica tiempos de operación.
+
+**Actualización local:** hay una migración nueva, `floor_0006`. Con el servidor detenido, ejecutar desde la raíz `uv run --project services python -m restaurant_backend.cli migrate` antes del arranque normal. Si Windows bloquea el launcher del venv, usar el intérprete y PYTHONPATH permitidos descritos en [README](README.md), ejecutando `& $env:RESTAURANT_PYTHON -m restaurant_backend.cli migrate`. `npm run simulation` ya aplica las migraciones y conserva la base de práctica; no requiere `--fresh`.
+
 ## Pruebas sin interferir con desarrollo
 
 Desde la raíz, npm run test:e2e compila ambas apps en .next-e2e, usa puertos 13150/15174/15175 y una base temporal. El arranque normal sigue usando .next y 3150/5174/5175. No es necesario recompilar la app normal después de cada E2E; no ejecutar dos pruebas E2E a la vez usando los mismos puertos/directorios. Instalar dependencias todavía requiere detener los servidores que usan esos archivos en Windows.

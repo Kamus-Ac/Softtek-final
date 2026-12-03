@@ -3,8 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
 import { elapsed } from './elapsed';
-import { labels } from '@/config/navigation';
 import { buildDiorama, tableColors } from './diorama';
+import { serviceSignal, type ServiceSignal } from './service-signals';
 
 export interface FloorScene {
   zoom: (factor: number) => void;
@@ -23,6 +23,7 @@ export function createFloorScene({
   mode,
   onSelect,
   onLost,
+  thresholdSeconds = 120,
 }: {
   canvas: HTMLCanvasElement;
   area: FloorArea;
@@ -31,6 +32,7 @@ export function createFloorScene({
   mode: '2d' | '3d';
   onSelect: (id: string) => void;
   onLost: () => void;
+  thresholdSeconds?: number;
 }): FloorScene {
   const context = canvas.getContext('webgl2');
   if (!context)
@@ -145,6 +147,7 @@ export function createFloorScene({
     context: CanvasRenderingContext2D;
     table: Table;
     operation?: FloorTable;
+    signal: ServiceSignal;
   }[] = [];
   const colors = tableColors;
   let detailedId = '';
@@ -152,6 +155,33 @@ export function createFloorScene({
   let labelsEnabled = true;
   const diorama = is3D ? buildDiorama(scene, area, tables, operations) : null;
   if (diorama) meshes.push(...diorama.hits);
+  const placements = area.tables.filter((placement) =>
+    tables.some((table) => table.id === placement.tableId),
+  );
+  const markers =
+    is3D && placements.length
+      ? new THREE.InstancedMesh(
+          new THREE.RingGeometry(0.48, 0.53, 32).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+          placements.length,
+        )
+      : null;
+  if (markers) {
+    const pose = new THREE.Object3D();
+    placements.forEach((placement, index) => {
+      pose.position.set(placement.x, 0.005, placement.z);
+      pose.scale.set(placement.width + 1.8, 1, placement.depth + 1.8);
+      pose.updateMatrix();
+      markers.setMatrixAt(index, pose.matrix);
+    });
+    markers.instanceMatrix.needsUpdate = true;
+    scene.add(markers);
+  }
   canvas.dataset.guestFigures = String(diorama?.guests || 0);
   canvas.dataset.chairFigures = String(diorama?.chairs || 0);
   canvas.dataset.sceneStyle = is3D ? 'restaurant-diorama' : 'orthographic';
@@ -200,7 +230,14 @@ export function createFloorScene({
       );
       sprite.position.set(placement.x, is3D ? 2.5 : 0.3, placement.z);
       scene.add(sprite);
-      labelRows.push({ sprite, texture, context: ctx, table, operation });
+      labelRows.push({
+        sprite,
+        texture,
+        context: ctx,
+        table,
+        operation,
+        signal: serviceSignal(operation || table, NaN, thresholdSeconds),
+      });
     }
   }
   const draw = () => {
@@ -210,14 +247,20 @@ export function createFloorScene({
       width: number;
       height: number;
     }[] = [];
+    // Selected bubble wins; then preserve the most actionable labels.
     const rows = [...labelRows].sort(
       (a, b) =>
-        Number(b.table.id === detailedId) - Number(a.table.id === detailedId),
+        Number(b.table.id === detailedId) - Number(a.table.id === detailedId) ||
+        a.signal.priority - b.signal.priority,
     );
     for (const { sprite, table } of rows) {
       const detail = is3D && table.id === detailedId;
-      const width = detail ? Math.min(256, canvas.clientWidth - 24) : 144;
-      const height = detail ? width / 2 : 36;
+      const width = detail
+        ? Math.min(256, canvas.clientWidth - 24)
+        : is3D
+          ? 168
+          : 144;
+      const height = detail ? width / 2 : is3D ? 63 : 36;
       const worldPerPixel =
         camera instanceof THREE.OrthographicCamera
           ? (camera.top - camera.bottom) /
@@ -256,15 +299,16 @@ export function createFloorScene({
     lastNow = now;
     for (const row of labelRows) {
       const { context: ctx, table, operation } = row;
+      row.signal = serviceSignal(operation || table, now, thresholdSeconds);
       const detail = is3D && table.id === detailedId;
-      const width = detail ? 512 : 480;
-      const height = detail ? 256 : 120;
+      const width = detail || is3D ? 512 : 480;
+      const height = detail ? 256 : is3D ? 192 : 120;
       if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
         row.texture.dispose();
         ctx.canvas.width = width;
         ctx.canvas.height = height;
       }
-      row.sprite.position.y = is3D ? (detail ? 2.4 : 1.6) : 0.3;
+      row.sprite.position.y = is3D ? (detail ? 2.5 : 1.8) : 0.3;
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -277,12 +321,7 @@ export function createFloorScene({
         ctx.font = 'bold 32px system-ui';
         ctx.fillText(table.label.slice(0, 26), 256, 40, 480);
         ctx.font = '28px system-ui';
-        const status =
-          operation?.availability === 'blocked'
-            ? 'Bloqueada'
-            : operation?.availability === 'cleaning'
-              ? 'En limpieza'
-              : labels[table.status] || table.status;
+        const status = row.signal.label;
         ctx.fillText(status, 256, 90, 480);
         ctx.fillText(
           table.status === 'free'
@@ -306,6 +345,42 @@ export function createFloorScene({
           202,
           480,
         );
+      } else if (is3D) {
+        ctx.fillStyle = '#fffffffa';
+        ctx.beginPath();
+        ctx.roundRect(8, 8, 496, 176, 25);
+        ctx.fill();
+        ctx.strokeStyle = row.signal.color;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.fillStyle = '#213c31';
+        ctx.font = '700 46px system-ui';
+        ctx.fillText(table.label.slice(0, 24), 256, 45, 468);
+        ctx.font = '600 34px system-ui';
+        const prefix =
+          row.signal.kind === 'urgent'
+            ? '! '
+            : row.signal.kind === 'ready'
+              ? '✓ '
+              : '';
+        ctx.fillText(prefix + row.signal.label, 256, 102, 472);
+        ctx.font = '30px system-ui';
+        ctx.fillStyle = '#52665b';
+        const time = row.signal.anchor ? elapsed(row.signal.anchor, now) : '';
+        ctx.fillText(
+          row.signal.kind === 'dining' || row.signal.kind === 'finishing'
+            ? 'Personal · ' + time
+            : row.signal.kind === 'free'
+              ? 'Lista para recibir'
+              : row.signal.kind === 'ready'
+                ? time + ' · listo'
+                : row.signal.kind === 'pending'
+                  ? time + ' · desde pedido'
+                  : time || 'Ver ficha',
+          256,
+          151,
+          472,
+        );
       } else {
         ctx.fillStyle = '#17261d';
         ctx.font = '600 52px system-ui';
@@ -323,6 +398,18 @@ export function createFloorScene({
         ctx.fillText(table.label.slice(0, 24), 240, 60, 416);
       }
       row.texture.needsUpdate = true;
+    }
+    if (markers) {
+      placements.forEach((placement, index) => {
+        const table =
+          operations.find((row) => row.id === placement.tableId) ||
+          tables.find((row) => row.id === placement.tableId)!;
+        markers.setColorAt(
+          index,
+          new THREE.Color(serviceSignal(table, now, thresholdSeconds).color),
+        );
+      });
+      if (markers.instanceColor) markers.instanceColor.needsUpdate = true;
     }
     draw();
     canvas.dataset.detailTable = detailedId;

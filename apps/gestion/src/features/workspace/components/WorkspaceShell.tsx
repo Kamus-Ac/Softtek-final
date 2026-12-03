@@ -80,7 +80,11 @@ export function WorkspaceShell({
       <div
         className={
           'shell management-shell' +
-          (c.tab === 'dashboard' ? ' dashboard-shell' : '')
+          (c.tab === 'dashboard'
+            ? ' dashboard-shell'
+            : c.tab === 'floor'
+              ? ' floor-shell'
+              : '')
         }
       >
         <div className="mobile-bar">

@@ -47,6 +47,14 @@ La integración con código compartido consiste en registrar el router/metadatos
 
 ## Verificación
 
+### Extensión aditiva de servicio (floor_0006)
+
+`floor-state` incluye `serviceOrders` por mesa: id, descripción del pedido, estado, createdAt y updatedAt de pedidos no pagados/cancelados. Se leen en una consulta agrupada en memoria, no una petición por mesa. Las reglas de prioridad viven como función pura en `features/floor/service-signals.ts` y son compartidas por el tablero y las etiquetas del visor; no modifican el estado comercial.
+
+`PATCH /floor-visits/{visitId}/meal` recibe `expectedRevision` y `phase: unknown | dining | finishing`. Roles SERVICE, aislamiento por restaurante, visita abierta y comparación de revisión bajo bloqueo del restaurante; una revisión antigua devuelve 409. La tabla aislada `floor_meal_progress` referencia la visita y guarda autor/fecha/revisión. dining/finishing requieren una orden servida creada durante esa visita. No cambia pedidos, stock, pagos ni estados de visión. Se expone como `activeVisit.meal`; null significa sin observación, no comiendo ni terminado.
+
+Los aros del visor usan un InstancedMesh adicional, con colores actualizados por el reloj sin reconstruir la escena cada segundo. La ocupación decorativa sigue siendo manual/declarada. La entrega rápida reutiliza la transición existente ready → served, incluyendo sus permisos y respuesta 409; no incorpora un atajo de cobro. Las pruebas sintéticas siguen exigiendo los mismos límites de render.
+
 Pruebas del contrato: schemaVersion, límites/rotación, NaN, duplicados y null frente a cero. Durante integración: migración de SQLite y compatibilidad SQL/Postgres sin sintaxis específica, revisión concurrente 409, separación de restaurantes/roles, persistencia tras recarga y regresión del recorrido compartido. PostgreSQL real requiere una instancia de prueba: no se afirmará probado si solo se ejecuta SQLite.
 
 Cierre de fase 02: 30 E2E compartidas, 31 pruebas Python y 10 Node correctas. Incluye captura 360/768/1440, entrada táctil emulada, reducción de movimiento, pérdida de contexto gráfico y reconexión. El resumen de pedidos usa agregación SQL y excluye pagados/cancelados. No se probó captura de cámara ni hardware táctil físico. Las compilaciones de E2E van a .next-e2e y no sobrescriben .next de desarrollo/producción local.

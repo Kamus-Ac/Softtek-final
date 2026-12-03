@@ -21,26 +21,50 @@ export function FloorPlanPanel({
   onSelect,
   operations,
   now,
+  thresholdSeconds = 120,
+  stale = false,
+  recommendedId,
 }: {
   c: Workspace;
   onSelect: (id: string) => void;
   operations?: FloorState;
   now?: number;
+  thresholdSeconds?: number;
+  stale?: boolean;
+  recommendedId?: string;
 }) {
   const [show, setShow] = useState(false);
   const [areaId, setAreaId] = useState('');
   const [mode, setMode] = useState<'2d' | '3d'>('2d');
+  const [focusTableId, setFocusTableId] = useState('');
   const [editing, setEditing] = useState<FloorLayout | null>(null);
   const result = useFloorLayout(c);
   const area =
     result.layout?.areas.find((row) => row.id === areaId) ||
     result.layout?.areas[0];
+  const recommendationArea = result.layout?.areas.find((row) =>
+    row.tables.some((table) => table.tableId === recommendedId),
+  );
   return (
     <section
       className="floor-plan-panel"
       aria-label="Distribución del restaurante"
     >
       <div className="actions">
+        {!editing && (
+          <button
+            className="floor-primary"
+            disabled={!recommendationArea || stale}
+            onClick={() => {
+              setAreaId(recommendationArea!.id);
+              setMode('3d');
+              setShow(true);
+              setFocusTableId(recommendedId!);
+            }}
+          >
+            Ubicar siguiente en 3D
+          </button>
+        )}
         {manager(c.session!.user.role) && !editing && (
           <button
             className="secondary"
@@ -131,11 +155,14 @@ export function FloorPlanPanel({
                 </select>
               </label>
               <FloorCanvas
-                key={area.id + '/' + mode}
+                key={area.id + '/' + mode + '/' + focusTableId}
                 area={area}
                 tables={operations?.tables || c.data.tables || []}
                 operations={operations?.tables}
                 now={now}
+                thresholdSeconds={thresholdSeconds}
+                stale={stale}
+                focusTableId={focusTableId}
                 mode={mode}
                 onSelect={onSelect}
               />

@@ -4,6 +4,7 @@ import { service } from '@/config/navigation';
 import { useFloorState } from '../hooks/use-floor-state';
 import { elapsed } from '../elapsed';
 import { TableControlPanel } from './TableControlPanel';
+import { MealProgressControls } from './MealProgressControls';
 
 export function TableVisitPanel({
   c,
@@ -33,6 +34,11 @@ export function TableVisitPanel({
             c={c}
             table={table}
             key={table.id + '/' + table.controlRevision}
+          />
+          <MealProgressControls
+            c={c}
+            table={table}
+            disabled={snapshot.loading || !!snapshot.error || snapshot.expired}
           />
           <dl className="visit-stats">
             <div>
