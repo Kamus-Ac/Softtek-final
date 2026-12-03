@@ -96,7 +96,15 @@ export function DashboardActivity({
             key={group.id}
             aria-labelledby={'activity-' + group.id}
           >
-            <h3 id={'activity-' + group.id}>{group.title}</h3>
+            <div className="activity-group-heading">
+              <h3 id={'activity-' + group.id}>{group.title}</h3>
+              <span
+                className="activity-count"
+                aria-label="Elementos en esta consulta"
+              >
+                {snapshot.updatedAt[group.source] ? group.items.length : '—'}
+              </span>
+            </div>
             {snapshot.errors[group.source] && (
               <p className="metric-warning">
                 No se pudo consultar este grupo: {snapshot.errors[group.source]}

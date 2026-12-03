@@ -4,6 +4,7 @@ import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
 import { elapsed } from './elapsed';
 import { labels } from '@/config/navigation';
+import { buildDiorama, tableColors } from './diorama';
 
 export interface FloorScene {
   zoom: (factor: number) => void;
@@ -42,8 +43,14 @@ export function createFloorScene({
     antialias: true,
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = mode === '3d';
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#edf1eb');
+  scene.background = new THREE.Color('#e9eeeb');
   const is3D = mode === '3d';
   const camera = is3D
     ? new THREE.PerspectiveCamera(45, 1, 0.1, 1000)
@@ -52,12 +59,29 @@ export function createFloorScene({
   const center = new THREE.Vector3(area.width / 2, 0, area.depth / 2);
   const fitDistance = (aspect: number) => {
     const halfFov = THREE.MathUtils.degToRad(45 / 2);
-    const limitingFov = Math.min(
-      halfFov,
-      Math.atan(Math.tan(halfFov) * aspect),
-    );
-    const radius = Math.hypot(area.width, area.depth) / 2 + 1;
-    return (radius / Math.sin(limitingFov)) * 1.05;
+    const direction = new THREE.Vector3(0.6, 1.1, 0.8).normalize();
+    const right = new THREE.Vector3()
+      .crossVectors(camera.up, direction)
+      .normalize();
+    const vertical = new THREE.Vector3()
+      .crossVectors(direction, right)
+      .normalize();
+    let distance = 0;
+    // Fit projected bounds rather than a bounding sphere: retain room for chairs
+    // and labels without leaving most of a wide viewport empty.
+    for (const x of [-area.width / 2 - 0.6, area.width / 2 + 0.6])
+      for (const z of [-area.depth / 2 - 0.6, area.depth / 2 + 0.6])
+        for (const y of [-0.35, 1.8]) {
+          const point = new THREE.Vector3(x, y, z);
+          const towardCamera = point.dot(direction);
+          distance = Math.max(
+            distance,
+            towardCamera +
+              Math.abs(point.dot(right)) / (Math.tan(halfFov) * aspect),
+            towardCamera + Math.abs(point.dot(vertical)) / Math.tan(halfFov),
+          );
+        }
+    return distance * 1.05;
   };
   const home = () => {
     if (camera instanceof THREE.OrthographicCamera) {
@@ -91,17 +115,28 @@ export function createFloorScene({
     );
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.update();
-    scene.add(new THREE.HemisphereLight('#ffffff', '#6e7766', 2.5));
-    const sun = new THREE.DirectionalLight('#fff4dc', 2);
-    sun.position.set(center.x + 5, 15, center.z + 4);
-    scene.add(sun);
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(area.width, area.depth),
-      new THREE.MeshStandardMaterial({ color: '#e1e8dc', roughness: 1 }),
+    scene.add(new THREE.HemisphereLight('#fff8e9', '#758d7e', 1.7));
+    const sun = new THREE.DirectionalLight('#fff4df', 3);
+    sun.position.set(center.x + span * 0.5, span * 1.4, center.z + span * 0.75);
+    sun.target.position.copy(center);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -span;
+    sun.shadow.camera.right = sun.shadow.camera.top = span;
+    sun.shadow.camera.near = 0.1;
+    sun.shadow.camera.far = span * 5 + 20;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0003;
+    sun.shadow.radius = 3;
+    scene.add(sun, sun.target);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(span * 5, span * 5),
+      new THREE.ShadowMaterial({ opacity: 0.14 }),
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(center.x, -0.01, center.z);
-    scene.add(floor);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(center.x, -0.345, center.z);
+    ground.receiveShadow = true;
+    scene.add(ground);
   }
   const meshes: THREE.Mesh[] = [];
   const labelRows: {
@@ -111,21 +146,15 @@ export function createFloorScene({
     table: Table;
     operation?: FloorTable;
   }[] = [];
-  const colors: Record<string, string> = {
-    free: '#b5d8be',
-    occupied: '#f0d194',
-    ordered: '#c9c3ee',
-    waiting: '#eeb2ab',
-    bill: '#afc8eb',
-  };
-  const people: THREE.Vector3[] = [];
+  const colors = tableColors;
   let detailedId = '';
   let lastNow = NaN;
-  const legGeometry = new THREE.CylinderGeometry(0.06, 0.06, 0.75, 8);
-  const legMaterial = new THREE.MeshStandardMaterial({
-    color: '#59654f',
-    roughness: 1,
-  });
+  let labelsEnabled = true;
+  const diorama = is3D ? buildDiorama(scene, area, tables, operations) : null;
+  if (diorama) meshes.push(...diorama.hits);
+  canvas.dataset.guestFigures = String(diorama?.guests || 0);
+  canvas.dataset.chairFigures = String(diorama?.chairs || 0);
+  canvas.dataset.sceneStyle = is3D ? 'restaurant-diorama' : 'orthographic';
   for (const placement of area.tables) {
     const table = tables.find((row) => row.id === placement.tableId);
     if (!table) continue;
@@ -134,44 +163,25 @@ export function createFloorScene({
       operation?.availability !== 'ready' && operation?.availability
         ? '#b3b7b2'
         : colors[table.status] || '#d4d8d1';
-    const geometry =
-      placement.shape === 'round'
-        ? new THREE.CylinderGeometry(
-            placement.width / 2,
-            placement.width / 2,
-            0.12,
-            24,
-          )
-        : new THREE.BoxGeometry(placement.width, 0.12, placement.depth);
-    const mesh = new THREE.Mesh(
-      geometry,
-      is3D
-        ? new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
-        : new THREE.MeshBasicMaterial({ color }),
-    );
-    mesh.position.set(placement.x, is3D ? 0.85 : 0.1, placement.z);
-    mesh.rotation.y = -THREE.MathUtils.degToRad(placement.rotation);
-    mesh.userData.tableId = table.id;
-    meshes.push(mesh);
-    scene.add(mesh);
-    if (is3D) {
-      const leg = new THREE.Mesh(legGeometry, legMaterial);
-      leg.position.set(placement.x, 0.375, placement.z);
-      scene.add(leg);
-      const count = Math.min(operation?.activeVisit?.guestCount ?? 0, 8);
-      const angle = THREE.MathUtils.degToRad(placement.rotation);
-      for (let index = 0; index < count; index++) {
-        const position = (index * Math.PI * 2) / count;
-        const x = Math.cos(position) * (placement.width / 2 + 0.5);
-        const z = Math.sin(position) * (placement.depth / 2 + 0.5);
-        people.push(
-          new THREE.Vector3(
-            placement.x + x * Math.cos(angle) - z * Math.sin(angle),
-            0,
-            placement.z + x * Math.sin(angle) + z * Math.cos(angle),
-          ),
-        );
-      }
+    if (!is3D) {
+      const geometry =
+        placement.shape === 'round'
+          ? new THREE.CylinderGeometry(
+              placement.width / 2,
+              placement.width / 2,
+              0.12,
+              24,
+            )
+          : new THREE.BoxGeometry(placement.width, 0.12, placement.depth);
+      const mesh = new THREE.Mesh(
+        geometry,
+        new THREE.MeshBasicMaterial({ color }),
+      );
+      mesh.position.set(placement.x, 0.1, placement.z);
+      mesh.rotation.y = -THREE.MathUtils.degToRad(placement.rotation);
+      mesh.userData.tableId = table.id;
+      meshes.push(mesh);
+      scene.add(mesh);
     }
     const image = document.createElement('canvas');
     image.width = is3D ? 512 : 480;
@@ -179,38 +189,35 @@ export function createFloorScene({
     const ctx = image.getContext('2d');
     if (ctx) {
       const texture = new THREE.CanvasTexture(image);
+      texture.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: texture, depthTest: false }),
+        new THREE.SpriteMaterial({
+          map: texture,
+          depthTest: false,
+          depthWrite: false,
+          toneMapped: false,
+        }),
       );
       sprite.position.set(placement.x, is3D ? 2.5 : 0.3, placement.z);
       scene.add(sprite);
       labelRows.push({ sprite, texture, context: ctx, table, operation });
     }
   }
-  if (people.length) {
-    const body = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.13, 0.19, 0.75, 8),
-      new THREE.MeshStandardMaterial({ color: '#446853', roughness: 1 }),
-      people.length,
-    );
-    const heads = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.17, 8, 8),
-      new THREE.MeshStandardMaterial({ color: '#b7ca9a', roughness: 1 }),
-      people.length,
-    );
-    const transform = new THREE.Matrix4();
-    people.forEach((position, index) => {
-      transform.makeTranslation(position.x, 0.5, position.z);
-      body.setMatrixAt(index, transform);
-      transform.makeTranslation(position.x, 1.05, position.z);
-      heads.setMatrixAt(index, transform);
-    });
-    scene.add(body, heads);
-  }
-  canvas.dataset.guestFigures = String(people.length);
   const draw = () => {
-    for (const { sprite, table } of labelRows) {
+    const occupiedLabels: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }[] = [];
+    const rows = [...labelRows].sort(
+      (a, b) =>
+        Number(b.table.id === detailedId) - Number(a.table.id === detailedId),
+    );
+    for (const { sprite, table } of rows) {
       const detail = is3D && table.id === detailedId;
+      const width = detail ? Math.min(256, canvas.clientWidth - 24) : 144;
+      const height = detail ? width / 2 : 36;
       const worldPerPixel =
         camera instanceof THREE.OrthographicCamera
           ? (camera.top - camera.bottom) /
@@ -219,11 +226,27 @@ export function createFloorScene({
               Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
               camera.position.distanceTo(sprite.position)) /
             Math.max(1, canvas.clientHeight);
-      sprite.scale.set(
-        (detail ? 256 : 200) * worldPerPixel,
-        (detail ? 128 : 40) * worldPerPixel,
-        1,
-      );
+      sprite.scale.set(width * worldPerPixel, height * worldPerPixel, 1);
+      const point = sprite.position.clone().project(camera);
+      const rect = {
+        x: ((point.x + 1) * canvas.clientWidth) / 2 - width / 2,
+        y: ((1 - point.y) * canvas.clientHeight) / 2 - height / 2,
+        width,
+        height,
+      };
+      const collision =
+        is3D &&
+        !detail &&
+        occupiedLabels.some(
+          (row) =>
+            rect.x < row.x + row.width &&
+            rect.x + rect.width > row.x &&
+            rect.y < row.y + row.height &&
+            rect.y + rect.height > row.y,
+        );
+      sprite.visible =
+        labelsEnabled && !collision && point.z >= -1 && point.z <= 1;
+      if (sprite.visible) occupiedLabels.push(rect);
     }
     renderer.render(scene, camera);
     canvas.dataset.drawCalls = String(renderer.info.render.calls);
@@ -235,13 +258,13 @@ export function createFloorScene({
       const { context: ctx, table, operation } = row;
       const detail = is3D && table.id === detailedId;
       const width = detail ? 512 : 480;
-      const height = detail ? 256 : 96;
+      const height = detail ? 256 : 120;
       if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
         row.texture.dispose();
         ctx.canvas.width = width;
         ctx.canvas.height = height;
       }
-      row.sprite.position.y = is3D ? (detail ? 2.5 : 1.5) : 0.3;
+      row.sprite.position.y = is3D ? (detail ? 2.4 : 1.6) : 0.3;
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -285,8 +308,19 @@ export function createFloorScene({
         );
       } else {
         ctx.fillStyle = '#17261d';
-        ctx.font = 'bold 40px system-ui';
-        ctx.fillText(table.label.slice(0, 28), 240, 48, 460);
+        ctx.font = '600 52px system-ui';
+        if (is3D) {
+          const pillWidth = Math.min(
+            456,
+            ctx.measureText(table.label.slice(0, 24)).width + 64,
+          );
+          ctx.fillStyle = '#fffffff0';
+          ctx.beginPath();
+          ctx.roundRect(240 - pillWidth / 2, 14, pillWidth, 92, 28);
+          ctx.fill();
+          ctx.fillStyle = '#234438';
+        }
+        ctx.fillText(table.label.slice(0, 24), 240, 60, 416);
       }
       row.texture.needsUpdate = true;
     }
@@ -337,7 +371,13 @@ export function createFloorScene({
       camera,
     );
     const hit = raycaster.intersectObjects(meshes)[0];
-    if (hit) onSelect(String(hit.object.userData.tableId));
+    if (hit) {
+      const id =
+        hit.instanceId === undefined
+          ? hit.object.userData.tableId
+          : hit.object.userData.tableIds?.[hit.instanceId];
+      if (id) onSelect(String(id));
+    }
   };
   const lost = (event: Event) => {
     event.preventDefault();
@@ -375,9 +415,7 @@ export function createFloorScene({
       resize();
     },
     labels: (visible) => {
-      labelRows.forEach((row) => {
-        row.sprite.visible = visible;
-      });
+      labelsEnabled = visible;
       draw();
     },
     time: updateTime,
@@ -399,12 +437,14 @@ export function createFloorScene({
       canvas.removeEventListener('pointerdown', pointerDown);
       canvas.removeEventListener('pointerup', pointerUp);
       canvas.removeEventListener('webglcontextlost', lost);
-      const geometries = new Set<THREE.BufferGeometry>([legGeometry]);
-      const materials = new Set<THREE.Material>([legMaterial]);
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
       const textures = new Set<THREE.Texture>();
       scene.traverse((object) => {
+        if (object instanceof THREE.DirectionalLight) object.shadow.dispose();
         if (object instanceof THREE.Mesh || object instanceof THREE.Sprite) {
           if (object instanceof THREE.Mesh) geometries.add(object.geometry);
+          if (object instanceof THREE.InstancedMesh) object.dispose();
           for (const material of Array.isArray(object.material)
             ? object.material
             : [object.material]) {

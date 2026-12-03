@@ -67,6 +67,8 @@ Edita fixtures.json para cambiar el escenario inicial y recorrido.json para las 
 
     npm run test:simulation
 
-Prueba el arranque completo con una nueva base aislada, flujo pedido–cocina–cobro, reserva pública, editor, roles y anchos 360/768/1440. Las pruebas normales siguen con npm run test:e2e y no se sustituyen por este recorrido. Detén una simulación manual antes de lanzar su prueba de navegador; el test no reutiliza un servidor con datos desconocidos.
+Prueba el arranque completo con una nueva base aislada, flujo pedido–cocina–cobro, reserva pública, editor, roles y anchos 360/768/1440. Incluye capturas del piloto visual de Resumen. Las pruebas normales siguen con npm run test:e2e y no se sustituyen por este recorrido.
+
+El perfil de QA usa 13151/15184/15185 y compila ambas apps en `.next-simulation-qa`: puede convivir con una simulación manual, sin detenerla ni reemplazar su compilación/base. `--qa` siempre crea una base nueva, incluso sin `--fresh`, y no reutiliza servidores con datos desconocidos. No ejecutar dos suites de simulación simultáneamente. Para una revisión manual aislada se puede ejecutar `npm run simulation -- --qa`.
 
 Las bases UUID de pruebas también se conservan localmente y están ignoradas. No contienen clientes reales. Las pruebas no certifican PostgreSQL, pagos externos, correo externo, cámara real ni hardware físico.

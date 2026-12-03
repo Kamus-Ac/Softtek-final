@@ -42,6 +42,14 @@ Resumen tiene su propia sección en src/features/dashboard y no modifica los cá
 
 Pruebas de esta sección: tests/gestion-summary.spec.js. Desde la raíz, npm run test:e2e incluye esas pruebas y el recorrido beta compartido, usando una base temporal aislada.
 
+## Muestra de diseño de Resumen · diciembre 2026
+
+El piloto visual se limita a Resumen: navegación verde bosque, acentos lima, tarjetas de indicadores, accesos a pedido/cocina, ocupación y pendientes. La clase `dashboard-shell` se retira al cambiar de sección; no se extendió el diseño al resto de Gestión ni a Pública. Mantiene los periodos, estados sin datos y avisos de consulta anteriores. La vista rápida de mesas es una cuadrícula sin escala, no el plano físico; las barras de cocina comparan cantidades actuales, no una serie histórica. No hay porcentajes de crecimiento ni ventas inventadas.
+
+El salón 3D tiene una mejora independiente: mobiliario con volumen, sillas, figuras sentadas según comensales declarados, piso procedural, sombras estáticas y etiquetas que evitan superponerse. Reutiliza coordenadas/rotación del plano existente, sin modificar SQL ni inferir paredes desde cámara. El borde solo delimita el área configurada. Las sillas y figuras son esquemáticas (máximo ocho por mesa); los valores completos o desconocidos se consultan en el detalle accesible. La geometría repetida se agrupa con instancias y el visor solo dibuja al cambiar, sin animación automática. No se incorporaron modelos ni texturas externos.
+
+Para ver estos cambios en una simulación ya abierta, detener solo ese arranque y volver a ejecutar `npm run simulation` desde la raíz, en la terminal con el intérprete Python permitido si aplica. No usar `--fresh` si se quieren conservar los ejercicios. Se recompilan ambas apps y se mantiene la base habitual de simulación.
+
 ## Mesas y plano
 
 Para practicar con datos ficticios sin alterar tu base habitual, consulta [simulación precargada](simulacion-gestion.md). El comando npm run simulation abre un entorno independiente con plano, pedidos, reservas, equipo y página digital.

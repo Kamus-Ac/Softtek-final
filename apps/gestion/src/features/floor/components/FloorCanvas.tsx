@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FloorArea, FloorTable } from '../types';
 import type { Table } from '@/types/domain';
 import { createFloorScene, type FloorScene } from '../scene';
+import { elapsed } from '../elapsed';
+import { labels } from '@/config/navigation';
 
 const NO_OPERATIONS: FloorTable[] = [];
 export default function FloorCanvas({
@@ -30,6 +32,8 @@ export default function FloorCanvas({
   const labelsVisible = useRef(true);
   const [detailId, setDetailId] = useState('');
   const detail = useRef('');
+  const selectedTable = tables.find((row) => row.id === detailId);
+  const selectedOperation = operations.find((row) => row.id === detailId);
   useEffect(() => {
     selected.current = onSelect;
   }, [onSelect]);
@@ -75,14 +79,28 @@ export default function FloorCanvas({
     };
   }, [area, tables, operations, mode]);
   return (
-    <div className="floor-viewport">
+    <div className={'floor-viewport' + (mode === '3d' ? ' is-diorama' : '')}>
       {error ? (
         <p className="note" role="status">
           {error}
         </p>
       ) : (
         <>
-          <div className="actions" aria-label="Controles del plano">
+          <div className="floor-scene-heading">
+            <div>
+              <span>
+                {mode === '3d' ? 'MAQUETA INTERACTIVA' : 'VISTA SUPERIOR'}
+              </span>
+              <strong>{area.name}</strong>
+            </div>
+            <span className="floor-scene-badge">
+              {mode.toUpperCase()} · Distribución manual
+            </span>
+          </div>
+          <div
+            className="actions floor-scene-controls"
+            aria-label="Controles del plano"
+          >
             <button
               className="secondary"
               onClick={() => commands.current?.zoom(1.2)}
@@ -114,22 +132,25 @@ export default function FloorCanvas({
               {showLabels ? 'Ocultar etiquetas' : 'Mostrar etiquetas'}
             </button>
           </div>
-          <p className="floor-help">
-            {mode === '3d'
-              ? 'Vista 3D: arrastra para girar, usa dos dedos para zoom o mover. Sin animación automática; también funciona con reducción de movimiento.'
-              : 'Vista superior.'}{' '}
-            Pulsa una mesa para consultar pedido y tiempos, o usa la lista con
-            teclado.
-          </p>
-          {mode === '3d' && (
-            <p className="floor-help">
-              Figuras esquemáticas de comensales declarados, máximo ocho por
-              mesa. La etiqueta conserva el conteo completo; ? significa
-              desconocido. No son personas rastreadas ni una reconstrucción por
-              cámara.
-            </p>
-          )}
         </>
+      )}
+      <canvas
+        ref={canvas}
+        className={'floor-canvas' + (mode === '3d' ? ' is-3d' : '')}
+        role="img"
+        aria-label={
+          (mode === '3d' ? 'Plano 3D de ' : 'Plano superior de ') + area.name
+        }
+        data-ready={ready}
+        hidden={!!error}
+      />
+      {!error && (
+        <p className="floor-scene-hint">
+          {mode === '3d'
+            ? 'Arrastra para girar · dos dedos para mover o acercar.'
+            : 'Vista superior del área.'}{' '}
+          Pulsa una mesa para abrir su ficha.
+        </p>
       )}
       {mode === '3d' && !error && (
         <label className="floor-area-select">
@@ -155,16 +176,48 @@ export default function FloorCanvas({
           </select>
         </label>
       )}
-      <canvas
-        ref={canvas}
-        className={'floor-canvas' + (mode === '3d' ? ' is-3d' : '')}
-        role="img"
-        aria-label={
-          (mode === '3d' ? 'Plano 3D de ' : 'Plano superior de ') + area.name
-        }
-        data-ready={ready}
-        hidden={!!error}
-      />
+      {mode === '3d' && selectedTable && !error && (
+        <div
+          className="floor-scene-selection"
+          role="region"
+          aria-label="Detalle visual de mesa"
+        >
+          <strong>{selectedTable.label}</strong>
+          <span>
+            {selectedOperation?.availability === 'blocked'
+              ? 'Bloqueada'
+              : selectedOperation?.availability === 'cleaning'
+                ? 'En limpieza'
+                : labels[selectedTable.status] || selectedTable.status}
+          </span>
+          <span>
+            En mesa:{' '}
+            {selectedOperation?.activeVisit
+              ? elapsed(selectedOperation.activeVisit.openedAt, now)
+              : 'Sin visita registrada'}
+          </span>
+          <span>
+            Comensales:{' '}
+            {selectedOperation?.activeVisit?.guestCount ?? 'Desconocido'} ·
+            Pedidos: {selectedOperation?.activeOrders ?? 'Desconocido'}
+          </span>
+        </div>
+      )}
+      {!error && (
+        <details className="floor-scene-notes">
+          <summary>Sobre la vista y sus datos</summary>
+          <p className="floor-help">
+            Usa también la lista de mesas con teclado. La escena no tiene
+            movimiento automático. Las sillas y el marco son esquemáticos, no
+            mobiliario ni paredes medidos por una cámara. Se muestran hasta ocho
+            sillas y ocho comensales declarados por mesa; la ficha conserva las
+            cantidades completas. ? significa desconocido. Las figuras no son
+            personas rastreadas ni indican platillos detectados. Algunas
+            etiquetas se ocultan al solaparse: usa el selector para destacar una
+            mesa.
+          </p>
+        </details>
+      )}
     </div>
   );
 }

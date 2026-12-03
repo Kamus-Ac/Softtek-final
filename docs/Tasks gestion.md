@@ -2,7 +2,7 @@
 
 Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este archivo convierte el [plan de Gestión](plan-gestion-brandon.md) en tareas verificables; se actualizará durante el desarrollo, no solo al final.
 
-Última actualización: 2026-12-02. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
+Última actualización: 2026-12-03. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
 
 ## Reglas de avance y Git
 
@@ -317,3 +317,15 @@ Solicitud de Brandon, 2026-12-02. No sustituye tareas pendientes ni cambia su es
 Comprobado el 2026-12-02: 3/3 E2E específicas de simulación y 30/30 regresiones normales; 39 pruebas Python y 12 Node correctas. Tipos, lint de ambas apps y compilaciones de ambos perfiles correctos. Capturas revisadas en 360/768/1440; ajuste del encuadre 3D por aspecto del visor y plantilla con estilos conservados dentro de GrapesJS. El cargador rechaza la base normal/remota/no vacía, conserva cambios al repetir y genera bases nuevas sin borrar las anteriores. El entorno normal no fue detenido ni se modificó su SQL.
 
 Guía de uso: [simulación de Gestión](simulacion-gestion.md). Buscar G02-S01 en el mensaje del propio commit; publicar y verificar origin por petición expresa. No se afirma una implementación de Inventario, cobros reales ni inferencia de cámara. Las suites Python se ejecutaron con el intérprete permitido y PYTHONPATH explícito por el bloqueo local del lanzador venv; no se deshabilitó la política de Windows.
+
+## Entrega visual adicional solicitada por Brandon · 2026-12-03
+
+- [x] G-UX01 Mejorar el diorama Three.js y realizar una muestra UX/UI limitada a Resumen; comprobar datos, navegación, estados de error, accesibilidad, adaptación y presupuesto de render, sin extender todavía el estilo a las demás secciones.
+
+Resumen: verde bosque/lima, jerarquía de seis indicadores, accesos reales a pedido/cocina, ocupación y pendientes. La cuadrícula de mesas no se presenta como plano físico y las barras de cocina no son una tendencia histórica. Conserva unidades, periodos, desconocidos y fechas de consulta. El estilo del contenedor se retira al salir de Resumen.
+
+Three.js: diorama de madera, mobiliario con volumen, sillas, comensales sentados declarados, iluminación, sombras estáticas, encuadre por aspecto y etiquetas sin superposición. Reutiliza el plano SQL existente. No infiere paredes, capacidad ni comensales desde cámara; los elementos decorativos son esquemáticos y el detalle HTML conserva los valores completos. No se modificó el backend ni se añadieron dependencias.
+
+Evidencia: 30/30 E2E normales, 4/4 de simulación, 39 pruebas Python y 13 Node correctas; tipos y lint de ambas apps correctos. Builds de ambos perfiles comprobados. Revisión visual de capturas 360/768/1440; controles táctiles emulados, teclado, desconexión, recuperación WebGL y fixture de 100 mesas/200 figuras dentro del presupuesto existente, sin relajar límites. No equivale a medir FPS en un móvil físico. La prueba de simulación usa otros puertos, otra compilación y una base nueva; no se detuvo ni sobrescribió la sesión manual de Brandon.
+
+Un commit para esta tarea, localizable con `git log --oneline --grep="G-UX01"`; publicar al cerrar esta entrega en `origin/feat/PWA-improvement`. No fusionar ni publicar directamente en main. La aceptación estética y la extensión a otras pantallas quedan pendientes de la revisión de Brandon; las fases 03 a 21 no se marcan terminadas. Continúa G03-T01 después de resolver esa revisión/prioridad.

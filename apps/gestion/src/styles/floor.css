@@ -140,6 +140,115 @@
 .floor-canvas.is-3d {
   touch-action: none;
 }
+.floor-viewport {
+  border: 1px solid #d5dfd8;
+  border-radius: 18px;
+  padding: 18px;
+  background: #f5f8f5;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.floor-scene-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.floor-scene-heading > div {
+  display: grid;
+  gap: 6px;
+}
+.floor-scene-heading strong {
+  font-size: 1.15rem;
+  color: #254937;
+}
+.floor-scene-heading > div > span {
+  font-size: 0.875rem;
+  color: #687d70;
+  letter-spacing: 0.07em;
+}
+.floor-scene-badge {
+  font-size: 0.875rem;
+  background: white;
+  border: 1px solid #d5dfd8;
+  border-radius: 24px;
+  padding: 8px 12px;
+  color: #4e6c59;
+}
+.floor-scene-controls {
+  margin-bottom: 14px;
+}
+.floor-scene-controls .secondary {
+  background: white;
+  border: 1px solid #cedbd2;
+  border-radius: 9px;
+  color: #355a43;
+  padding: 10px 14px;
+}
+.floor-scene-controls .secondary[aria-pressed='true'] {
+  background: #e5efdf;
+  border-color: #b3c8ac;
+}
+.floor-viewport .floor-canvas {
+  border: 0;
+  height: 500px;
+  background: #e9eeeb;
+  border-radius: 12px;
+}
+.floor-scene-hint {
+  font-size: 0.875rem;
+  color: #5b7262;
+  line-height: 1.6;
+  margin: 14px 0;
+}
+.floor-scene-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  border: 1px solid #c7d9c6;
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 0.875rem;
+  color: #35533e;
+  line-height: 1.6;
+}
+.floor-scene-selection strong {
+  flex-basis: 100%;
+  font-size: 1rem;
+}
+.floor-scene-notes {
+  border-top: 1px solid #d7e2d8;
+  padding-top: 12px;
+  margin-top: 16px;
+  color: #5d7565;
+}
+.floor-scene-notes summary {
+  min-height: 44px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .floor-viewport {
+    padding: 12px;
+  }
+  .floor-scene-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .floor-viewport .floor-canvas {
+    height: 360px;
+  }
+  .floor-scene-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .floor-scene-controls button {
+    width: 100%;
+    padding-inline: 5px;
+  }
+}
 @media (max-width: 600px) {
   .floor-canvas {
     height: 320px;

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-const GESTION = 'http://127.0.0.1:5184';
-const PUBLIC = 'http://127.0.0.1:5185';
+const GESTION = 'http://127.0.0.1:15184';
+const PUBLIC = 'http://127.0.0.1:15185';
 const nav = (page, label) =>
   page
     .getByRole('navigation')
@@ -185,4 +185,49 @@ test('cuentas precargadas conservan permisos y reservas de cliente', async ({
   ).toBeVisible();
   await expect(customer.locator('.reservation-row')).toHaveCount(1);
   await customer.close();
+});
+
+test('muestra visual de Resumen conserva datos, accesos y alcance de estilos', async ({
+  page,
+}, testInfo) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await login(page);
+  await expect(
+    page.getByTestId('metric-occupancy').locator('.metric-value'),
+  ).not.toHaveText('—');
+  await expect(page.locator('.dashboard-shell')).toHaveCount(1);
+  await expect(
+    page.getByRole('heading', { name: 'Cada mesa cuenta', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Servicio en marcha', exact: true }),
+  ).toBeVisible();
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath('resumen-muestra-' + width + '.png'),
+      fullPage: true,
+    });
+    await page.screenshot({
+      path: testInfo.outputPath('resumen-portada-' + width + '.png'),
+    });
+  }
+  await page.getByRole('button', { name: 'Nuevo pedido', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Cancelar', exact: true })
+    .click();
+  await page.getByTestId('metric-occupancy').getByRole('button').click();
+  await expect(page.locator('.dashboard-shell')).toHaveCount(0);
+  await nav(page, 'Resumen');
+  await expect(page.locator('.dashboard-shell')).toHaveCount(1);
+  expect(errors).toEqual([]);
 });

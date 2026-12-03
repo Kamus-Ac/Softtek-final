@@ -77,7 +77,12 @@ export function WorkspaceShell({
       <a className="skip-link" href="#main-content">
         Saltar al contenido
       </a>
-      <div className="shell management-shell">
+      <div
+        className={
+          'shell management-shell' +
+          (c.tab === 'dashboard' ? ' dashboard-shell' : '')
+        }
+      >
         <div className="mobile-bar">
           <strong>{c.restaurant!.name}</strong>
           <button
