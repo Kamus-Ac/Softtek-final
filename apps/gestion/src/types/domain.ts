@@ -30,6 +30,7 @@ export interface Table {
   label: string;
   seats: number;
   status: string;
+  availability?: 'ready' | 'cleaning' | 'blocked';
 }
 export interface Product {
   id: string;

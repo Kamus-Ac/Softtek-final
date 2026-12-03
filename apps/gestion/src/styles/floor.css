@@ -1,0 +1,147 @@
+.floor-plan-panel {
+  margin: 0 0 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dce5d9;
+}
+.table-timers {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #34453a;
+}
+.table-availability {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #7d4615;
+  margin-block: 8px;
+}
+.table-control-panel {
+  margin: 16px 0 24px;
+  border-bottom: 1px solid #dce5d9;
+  padding-bottom: 20px;
+}
+.table-control-form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 20px;
+}
+.table-control-form small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #526159;
+}
+.tables .table strong,
+.tables .table small {
+  font-size: 0.875rem;
+}
+.table-visit-panel {
+  margin: 20px 0;
+  padding: 16px 0;
+  border-block: 1px solid #dce5d9;
+}
+.table-visit-panel h3 {
+  margin-top: 0;
+}
+.visit-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.visit-stats dt {
+  font-size: 0.875rem;
+  color: #526159;
+  margin-bottom: 6px;
+}
+.visit-stats dd {
+  margin: 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.guest-form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.guest-form small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #526159;
+}
+@media (max-width: 480px) {
+  .visit-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.floor-plan-panel .actions {
+  align-items: center;
+}
+.floor-plan-panel button {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.floor-help {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #526159;
+}
+.floor-editor {
+  margin-top: 24px;
+  display: grid;
+  gap: 20px;
+}
+.floor-editor h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.floor-editor fieldset {
+  border: 1px solid #cbd6ca;
+  border-radius: 12px;
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.floor-editor legend {
+  padding: 0 8px;
+  font-weight: 650;
+}
+.floor-editor input,
+.floor-editor select {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.floor-editor .primary {
+  background: #235638;
+  color: white;
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+.floor-area-select {
+  max-width: 320px;
+  margin: 16px 0;
+}
+.floor-area-select select {
+  padding-right: 28px;
+}
+.floor-canvas {
+  display: block;
+  width: 100%;
+  height: 420px;
+  border: 1px solid #cbd6ca;
+  border-radius: 12px;
+  touch-action: pan-y;
+}
+.floor-canvas.is-3d {
+  touch-action: none;
+}
+@media (max-width: 600px) {
+  .floor-canvas {
+    height: 320px;
+  }
+}

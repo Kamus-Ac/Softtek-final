@@ -25,11 +25,23 @@ npm start compila las apps y ejecuta Next y FastAPI. npm run dev inicia desarrol
 
 Los accesos y el recorrido están en [beta.md](beta.md). Los puertos de pruebas de navegador son distintos: 13150/15174/15175.
 
+Para futuros arranques desde PowerShell en esta máquina usa (ajusta la ruta del intérprete en otros equipos):
+
+```powershell
+$env:RESTAURANT_PYTHON="C:\Users\user\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe"
+$env:PYTHONPATH="$PWD\services\src;$PWD\services\.venv\Lib\site-packages"
+npm run dev
+```
+
+Para recorrer Gestión con un restaurante precargado y una base separada: **npm run simulation**. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
+
 ## Trabajo independiente
 
 Cada integrante modifica su proyecto y ejecuta sus comprobaciones antes de proponer integración. Los frontends se comunican exclusivamente por HTTP/WebSocket con services, nunca leyendo su base ni importando código Python. Cambiar una respuesta requiere coordinar los tres consumidores y actualizar el contrato ejecutable.
 
 - [Arquitectura y límites entre proyectos](arquitectura/frontends.md)
+- [Plan de Gestión para Brandon](plan-gestion-brandon.md)
+- [Tareas y avance de Gestión](<Tasks gestion.md>)
 - [Contrato de ejecución y compatibilidad](contratos.md)
 - [Plan compartido original](plan-equipo.md)
 - [Plan de desarrollo y decisiones](plan-desarrollo.md)
@@ -46,5 +58,7 @@ Cada integrante modifica su proyecto y ejecuta sus comprobaciones antes de propo
     npm run test:e2e
 
 Las pruebas de navegador usan Microsoft Edge y una base SQL temporal aislada en services/data, ignorada por Git. El comando test:e2e compila para sus puertos de prueba; después usa npm start para regenerar la configuración local normal.
+
+Si Windows bloquea únicamente el lanzador de Python de .venv, el arranque y las pruebas aceptan `RESTAURANT_PYTHON` con la ruta absoluta de un intérprete instalado y permitido. Debe disponer de las dependencias de services. Para usar las de .venv mediante `PYTHONPATH`, el intérprete debe ser de la misma versión y arquitectura; incluir services/src y services/.venv/Lib/site-packages. No desactivar las políticas de seguridad ni versionar rutas personales. Esta alternativa no cambia los comandos de uv del setup.
 
 No se versionan archivos .env, bases locales, entornos virtuales, dependencias ni compilaciones.

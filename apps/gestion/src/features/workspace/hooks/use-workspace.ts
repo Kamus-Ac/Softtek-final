@@ -34,6 +34,7 @@ export function useWorkspace() {
   const [toast, setToast] = useState('');
   const [revision, setRevision] = useState(0);
   const [modal, setModal] = useState<Modal | null>(null);
+  const [targetId, setTargetId] = useState<string | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const base = '/api/restaurants/' + encodeURIComponent(rid);
   const restaurant = restaurants.find((r) => r.id === rid);
@@ -55,9 +56,11 @@ export function useWorkspace() {
     setOffline(false);
     setRevision((value) => value + 1);
   }, []);
-  const navigate = (next: Tab) => {
+  const navigate = (next: Tab, entityId?: string) => {
     if (session && tabsFor(session.user.role).some(([id]) => id === next)) {
       setTab(next);
+      setTargetId(entityId || null);
+      if (next !== tab) setData({});
       setModal(null);
       setError('');
     }
@@ -132,7 +135,7 @@ export function useWorkspace() {
   }, [initialize]);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || tab === 'dashboard') return;
     let active = true;
     async function load() {
       setLoading(true);
@@ -170,7 +173,7 @@ export function useWorkspace() {
           };
         else if (tab === 'users')
           next = { users: await api.request<User[]>(base + '/users') };
-        else if (tab === 'dashboard' || tab === 'reports')
+        else if (tab === 'reports')
           next = { reports: await api.request<Reports>(base + '/reports') };
         else if (tab === 'alerts')
           next = {
@@ -250,8 +253,16 @@ export function useWorkspace() {
       setOffline(false);
       refresh();
     };
+    const disconnect = () => {
+      setOffline(true);
+      setConnection('Sin conexión · solo consulta');
+    };
     window.addEventListener('online', reconnect);
-    return () => window.removeEventListener('online', reconnect);
+    window.addEventListener('offline', disconnect);
+    return () => {
+      window.removeEventListener('online', reconnect);
+      window.removeEventListener('offline', disconnect);
+    };
   }, [refresh]);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator)
@@ -319,6 +330,8 @@ export function useWorkspace() {
     if (selected)
       localStorage.setItem('rp-profile-' + id, JSON.stringify(selected));
     setModal(null);
+    setTargetId(null);
+    setData({});
     setTab('dashboard');
   };
   async function newOrder(tableId?: string) {
@@ -343,12 +356,13 @@ export function useWorkspace() {
     data,
     offline,
     connection,
-    loading,
+    loading: tab === 'dashboard' ? false : loading,
     busy,
     error,
     toast,
     revision,
     modal,
+    targetId,
     setModal,
     setToast,
     setError,
