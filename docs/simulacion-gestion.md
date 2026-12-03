@@ -1,0 +1,72 @@
+# Simulación precargada de Gestión
+
+Datos ficticios en [apps/gestion/simulation](../apps/gestion/simulation). Permite probar el flujo **actual** de las aplicaciones con la API Python y SQL reales; no es un mock del navegador ni implementa las fases pendientes.
+
+## Iniciar
+
+Con las dependencias del proyecto ya instaladas, desde la raíz de Softtek-final:
+
+    npm run simulation
+
+Abre Gestión en http://127.0.0.1:5184 y Pública en http://127.0.0.1:5185/la-terraza-simulacion. API local: http://127.0.0.1:3151/docs. La primera carga compila ambas apps antes de abrir los servidores.
+
+Usuario de Gestión: admin@simulation.test. Contraseña para todas las cuentas de este entorno: simula1234. Son credenciales públicas de demostración, nunca deben usarse en un despliegue real. En Windows, si el lanzador del venv está bloqueado, usa primero la selección de intérprete y PYTHONPATH documentada en [README](README.md); no reinstales dependencias mientras los servidores las usan.
+
+También hay mesero@simulation.test, mesera@simulation.test, cocina@simulation.test y plataforma@simulation.test. En Pública usa cliente@simulation.test para consultar una reserva asociada. Para comparar roles, abre ventanas privadas o perfiles distintos; iniciar otra cuenta en el mismo origen reemplaza la sesión de esa ventana.
+
+La guía desplegable de simulación aparece al entrar y sobre las secciones. Sus accesos respetan el rol: no conceden permisos de gerente a cocina o meseros.
+
+## Datos incluidos
+
+| Área                 | Estado precargado                                                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Restaurante y equipo | La Terraza, perfil editable, gerencia, dos meseros, cocina, administración y cliente                                                                       |
+| Mesas                | Diez mesas en Salón/Terraza; plano SQL 2D/3D; Mesa 1 libre para un recorrido nuevo; Mesa 2 sin atender/conteo desconocido; Mesas 7/8 en limpieza/bloqueada |
+| Menú                 | Siete productos: seis disponibles y uno inactivo; importes en centavos MXN                                                                                 |
+| Pedidos y cocina     | Siete pedidos: nuevo, preparando, listo, entregado, dos pagados y uno cancelado; totales y líneas persistentes                                             |
+| Visitas y reportes   | Fechas relativas a la primera carga; cinco visitas activas y tres cerradas; ventas demo iniciales de $865 MXN y cuatro pedidos activos                     |
+| Reservas y correo    | Dos reservas futuras y una cancelada; cuatro mensajes en bandeja local, sin envío externo                                                                  |
+| Alertas y visión     | Alerta sin atender, zona ilustrativa y fuente de fotogramas existentes; inferencia marcada como falsa                                                      |
+| Página digital       | Plantilla publicada y versión inicial restaurable; editor, borrador, vista previa y publicación disponibles                                                |
+
+Los contadores parten de fechas almacenadas. Un segundo arranque no renueva esas fechas ni vuelve a poner una mesa en su estado inicial. Las reservas serán de mañana/pasado mañana respecto de la **primera** carga; si la base envejece, crea una nueva simulación.
+
+## Recorrido sugerido
+
+1. Consulta Resumen y el plano 2D/3D de ambas áreas.
+2. En Mesa 1, toma un pedido. En Cocina pásalo por preparación/listo/entregado. Regresa a Mesas, solicita cuenta y registra cobro demo. Verifica la mesa libre y el total nuevo en Reportes.
+3. En la página pública, consulta disponibilidad para mañana y confirma una reserva. Comprueba Gestión y Correos demo; cancela con el enlace de confirmación.
+4. Edita un platillo, revisa el menú público y comprueba que un producto inactivo no se ofrece.
+5. En Página digital guarda un borrador, previsualiza, publica y consulta Pública. Restaurar una versión modifica el borrador, no publica automáticamente.
+6. En Visión elige una mesa libre/lista y prueba llegada, espera, atención y platillo. La zona es ilustrativa, no una calibración medida sobre ese restaurante ficticio.
+7. Prueba el resto de secciones y los roles desde la guía. Bloqueo/limpieza debe impedir nuevas ocupaciones y asignaciones.
+
+Son operaciones locales de prueba. Cobro demo no mueve dinero; la bandeja no envía correo; los botones de visión no ejecutan SAM/DINO. Inventario/recetas, pagos mixtos, caja por turno, división de cuentas, escrituras offline, inferencia real, dispositivos físicos y las otras ampliaciones de [Tasks gestión](Tasks%20gestion.md) siguen pendientes. Una carga de datos no certifica esas funciones.
+
+## Persistencia, aislamiento y repetición
+
+- El arranque habitual usa services/data/gestion-simulation.sqlite, ignorada por Git. La carga es idempotente: no sobrescribe lo que cambies al practicar.
+- Para comenzar otra instancia con los datos iniciales, detén la anterior con Ctrl+C y ejecuta:
+
+      npm run simulation -- --fresh
+
+  Crea una base con nombre UUID y conserva la anterior. No borra archivos. El siguiente arranque sin --fresh vuelve a la base habitual, no a la UUID. No se ofrece restauración sobre una base en uso.
+
+- Para preparar únicamente la base habitual, sin servidores ni compilación:
+
+      npm run simulation:prepare
+
+- Puertos, CORS y direcciones públicas se fijan a loopback 3151/5184/5185. Las apps se compilan en .next-simulation; no sobrescriben .next ni .next-e2e. No ejecutar dos simulaciones al mismo tiempo con estos puertos/directorios.
+- El cargador CLI solo admite SQLite con el nombre reservado bajo services/data y entorno development/test. Rechaza beta.sqlite, PostgreSQL y otras rutas; el lanzador valida antes de migrar. No existe una ruta HTTP de carga/reset ni se modifica npm start/setup para cargar estos datos.
+- Los frontends no leen SQL ni importan Python: el lanzador entrega fixtures al módulo services/src/restaurant_backend/modules/simulation, que reutiliza los servicios existentes. Los tokens de sesión/reserva y hashes se generan al cargar y no se guardan en el JSON ni se publican.
+- La aplicación normal puede seguir corriendo en 5174/5175/3150. Son bases y orígenes del navegador diferentes. La simulación se sirve solo en la computadora local; no es un entorno de despliegue.
+
+## Modificar datos y comprobar
+
+Edita fixtures.json para cambiar el escenario inicial y recorrido.json para las instrucciones. Usa --fresh para probar modificaciones sin sobrescribir ejercicios anteriores. Los IDs de fixture son propios del entorno sim-brandon. El cargador rechaza una base no vacía que no sea la simulación.
+
+    npm run test:simulation
+
+Prueba el arranque completo con una nueva base aislada, flujo pedido–cocina–cobro, reserva pública, editor, roles y anchos 360/768/1440. Las pruebas normales siguen con npm run test:e2e y no se sustituyen por este recorrido. Detén una simulación manual antes de lanzar su prueba de navegador; el test no reutiliza un servidor con datos desconocidos.
+
+Las bases UUID de pruebas también se conservan localmente y están ignoradas. No contienen clientes reales. Las pruebas no certifican PostgreSQL, pagos externos, correo externo, cámara real ni hardware físico.

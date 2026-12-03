@@ -8,7 +8,14 @@ export function AlertsScreen({ c }: { c: Workspace }) {
       actions={<button onClick={c.refresh}>Actualizar</button>}
     >
       {c.data.events?.map((v) => (
-        <article className="list-row" key={v.id}>
+        <article
+          id={'entity-' + v.id}
+          tabIndex={-1}
+          className={
+            'list-row' + (c.targetId === v.id ? ' focused-entity' : '')
+          }
+          key={v.id}
+        >
           <div>
             <strong>
               {v.eventType === 'table_unattended'

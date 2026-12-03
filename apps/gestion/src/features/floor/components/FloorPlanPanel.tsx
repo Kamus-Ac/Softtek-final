@@ -1,0 +1,161 @@
+'use client';
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import type { Workspace } from '@/features/workspace/hooks/use-workspace';
+import { useFloorLayout } from '../hooks/use-floor-layout';
+import { manager } from '@/config/navigation';
+import type { FloorLayout, FloorState } from '../types';
+
+const FloorCanvas = dynamic(() => import('./FloorCanvas'), {
+  ssr: false,
+  loading: () => <p role="status">Cargando visor de plano…</p>,
+});
+const FloorLayoutEditor = dynamic(
+  () =>
+    import('./FloorLayoutEditor').then((module) => module.FloorLayoutEditor),
+  { loading: () => <p role="status">Cargando editor de distribución…</p> },
+);
+
+export function FloorPlanPanel({
+  c,
+  onSelect,
+  operations,
+  now,
+}: {
+  c: Workspace;
+  onSelect: (id: string) => void;
+  operations?: FloorState;
+  now?: number;
+}) {
+  const [show, setShow] = useState(false);
+  const [areaId, setAreaId] = useState('');
+  const [mode, setMode] = useState<'2d' | '3d'>('2d');
+  const [editing, setEditing] = useState<FloorLayout | null>(null);
+  const result = useFloorLayout(c);
+  const area =
+    result.layout?.areas.find((row) => row.id === areaId) ||
+    result.layout?.areas[0];
+  return (
+    <section
+      className="floor-plan-panel"
+      aria-label="Distribución del restaurante"
+    >
+      <div className="actions">
+        {manager(c.session!.user.role) && !editing && (
+          <button
+            className="secondary"
+            disabled={
+              c.offline ||
+              c.loading ||
+              result.loading ||
+              !result.layout ||
+              !!result.error
+            }
+            onClick={() => setEditing(structuredClone(result.layout!))}
+          >
+            Editar distribución
+          </button>
+        )}
+        <button
+          className="secondary"
+          aria-pressed={show}
+          onClick={() => setShow(!show)}
+        >
+          {(show ? 'Ocultar plano ' : 'Mostrar plano ') + mode.toUpperCase()}
+        </button>
+        {show && !editing && (
+          <div className="actions" aria-label="Vista del plano">
+            <button
+              className="secondary"
+              aria-pressed={mode === '2d'}
+              onClick={() => setMode('2d')}
+            >
+              Vista 2D
+            </button>
+            <button
+              className="secondary"
+              aria-pressed={mode === '3d'}
+              onClick={() => setMode('3d')}
+            >
+              Vista 3D
+            </button>
+          </div>
+        )}
+        <span className="floor-help">
+          La lista de mesas siempre permanece disponible.
+        </span>
+      </div>
+      {editing && (
+        <FloorLayoutEditor
+          initial={editing}
+          c={c}
+          onSaved={() => {
+            setEditing(null);
+            setShow(true);
+          }}
+          onCancel={() => {
+            setEditing(null);
+            c.refresh();
+          }}
+        />
+      )}
+      {show && !editing && (
+        <>
+          {result.loading && <p role="status">Consultando distribución…</p>}
+          {result.error && (
+            <p className="error" role="alert">
+              {result.error}{' '}
+              <button className="secondary" onClick={c.refresh}>
+                Reintentar plano
+              </button>
+            </p>
+          )}
+          {c.offline ? (
+            <p className="note">
+              Sin conexión: consulta la lista guardada. El plano requiere una
+              consulta válida.
+            </p>
+          ) : area ? (
+            <>
+              <label className="floor-area-select">
+                Área del plano
+                <select
+                  value={area.id}
+                  onChange={(event) => setAreaId(event.target.value)}
+                >
+                  {result.layout!.areas.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <FloorCanvas
+                key={area.id + '/' + mode}
+                area={area}
+                tables={operations?.tables || c.data.tables || []}
+                operations={operations?.tables}
+                now={now}
+                mode={mode}
+                onSelect={onSelect}
+              />
+              <p className="floor-help">
+                Distribución configurada manualmente · revisión{' '}
+                {result.layout!.revision}. Las mesas sin colocación siguen en la
+                lista.
+              </p>
+            </>
+          ) : (
+            !result.loading &&
+            !result.error && (
+              <p className="note">
+                Todavía no hay una distribución configurada. No se ha
+                reconstruido un plano con la cámara. Usa la lista de mesas.
+              </p>
+            )
+          )}
+        </>
+      )}
+    </section>
+  );
+}

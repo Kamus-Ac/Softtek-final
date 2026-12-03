@@ -2,15 +2,16 @@ import json
 import re
 
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import utcnow
-from restaurant_backend.database.models import VisionEvent, VisionSource, Zone
+from restaurant_backend.database.models import VisionDevice, VisionEvent, VisionSource, Zone
 from restaurant_backend.schemas.inputs import EventInput, ObservationInput, SourceInput, ZoneInput
-from restaurant_backend.services import auth, catalog, vision, vision_device
+from restaurant_backend.services import auth, catalog, vision, vision_device, vision_live
 from restaurant_backend.services.serialization import serialize
 from restaurant_backend.vision.rules import validate_polygon
 
@@ -153,7 +154,48 @@ async def revoke_device(rid: str, did: str, request: Request, db: DB, user: Curr
     auth.authorize(user, rid, auth.MANAGE)
     result = vision_device.revoke_device(db, rid, did)
     await commit(request, db, rid, "vision")
+    request.app.state.live_vision.revoke(rid, did)
     return result
+
+
+@router.get("/vision/live")
+def live_frame(rid: str, request: Request, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    require(catalog.restaurant(db, rid).active, "Restaurante inactivo", 403)
+    frame = request.app.state.live_vision.latest(rid)
+    if frame:
+        device = db.get(VisionDevice, frame["cameraId"])
+        if device and device.active and device.restaurant_id == rid:
+            return {"status": "live", "frame": frame}
+    return {"status": "offline"}
+
+
+@router.post("/vision/live")
+async def publish_live_frame(rid: str, request: Request):
+    authorization = request.headers.get("authorization", "")
+    sessions = request.app.state.database.sessions
+
+    def authenticate():
+        with sessions() as db:
+            return vision_device.authenticate_device(db, rid, authorization).id
+
+    await run_in_threadpool(authenticate)
+    body = bytearray()
+    async for chunk in request.stream():
+        require(len(body) + len(chunk) <= vision_live.MAX_BODY_BYTES, "Cuadro demasiado grande", 413)
+        body.extend(chunk)
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        require(False, "Cuerpo JSON inválido")
+
+    def publish():
+        frame, captured_at = vision_live.validate_frame(payload)
+        camera_id = authenticate()
+        request.app.state.live_vision.publish(rid, camera_id, frame, captured_at)
+
+    await run_in_threadpool(publish)
+    return {"ok": True}
 
 
 @router.get("/vision/config")

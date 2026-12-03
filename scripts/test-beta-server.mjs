@@ -19,6 +19,7 @@ if (databasePath)
   mkdirSync(resolve(root, 'services', 'data'), { recursive: true });
 const env = {
   ...process.env,
+  RESTAURANT_E2E: '1',
   ENVIRONMENT: 'test',
   ...(databasePath
     ? { DATABASE_URL: 'sqlite:///' + databasePath.replaceAll('\\', '/') }

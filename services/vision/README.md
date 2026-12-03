@@ -158,3 +158,84 @@ sintéticas: no modifica la BD de tu demo y no afirma haber ejecutado SAM. Las
 pruebas Node verifican también permisos, revocación, deduplicación, orden de eventos,
 cambios manuales y notificación WebSocket. La ejecución de SAM sobre imágenes y
 la captura física quedan pendientes de validación en el equipo con el modelo.
+
+
+---
+
+## Visión en vivo (piloto)
+
+Los módulos `capture.py`, `live.py`, `live_sam.py` y `recorder.py` implementan el productor único que alimenta el visor privado de Gestión (`POST /api/restaurants/{rid}/vision/live`), la inferencia real SAM 2.1 Tiny por ventanas acotadas y la grabación local opcional de clips MP4 sin audio. El analizador histórico de JPEG finitos (`analizar.py`) se conserva intacto.
+
+### 1. Elección de fuente y arranque rápido
+
+Con la API FastAPI corriendo (`npm start` o `uv run --project services python -m restaurant_backend.cli serve`) y un token de dispositivo en `$env:BETA_VISION_TOKEN`:
+
+**Fuente de prueba (`simulacion.1`, marcada como prueba en el visor):**
+```powershell
+python services/vision/live.py `
+  --source sample `
+  --frames simulacion.1/simulacion `
+  --fps 4 `
+  --api http://127.0.0.1:3150 `
+  --restaurant demo
+```
+Agrega `--no-loop` o `--max-frames 25` para una corrida finita.
+
+**Fuente USB con Nikon D3200 + digiCamControl (Windows, solo loopback):**
+1. Conecta la Nikon D3200 por cable USB de datos y abre **digiCamControl** en Windows.
+2. Activa el servidor web local en digiCamControl (puerto por defecto `5513`) **únicamente en loopback** (`127.0.0.1`). `capture.py` rechaza cualquier URL fuera de `127.0.0.1`/`localhost`/`::1`.
+3. Abre **Live View** en digiCamControl y verifica en el equipo de captura que `http://127.0.0.1:5513/liveview.jpg` entrega cuadros cambiantes.
+4. Ejecuta el productor:
+```powershell
+python services/vision/live.py `
+  --source usb `
+  --digicam-url http://127.0.0.1:5513/liveview.jpg `
+  --stale-after 4.0 `
+  --fps 4 `
+  --api http://127.0.0.1:3150 `
+  --restaurant demo
+```
+- **Desconexión USB / salida de Live View / último JPEG repetido:** `DigiCamControlSource` compara el SHA-256 de cada JPEG recibido y, si se proporciona `--digicam-status-url`, verifica el estado de Live View. Si digiCamControl sigue devolviendo el último JPEG congelado o responde HTTP 404/503/sin conexión, el productor **no fecha ni publica el cuadro como nuevo**, aplica espera exponencial acotada (`0.25 s` → `5.0 s`) y el visor pasa a `offline` al vencer el TTL de 5 s.
+- **Reactivar Live View en la Nikon D3200:** Nikon apaga Live View automáticamente tras su temporizador interno o al desconectarse el USB. Para reactivarlo, reconecta el cable si fue desconexión física y pulsa el botón **Live View (Lv)** en digiCamControl (o en la cámara); el productor retomará el envío automáticamente en cuanto detecte un JPEG nuevo.
+- **Productor Windows → SAM en WSL:** en Windows con WSL2 (modo mirrored o host IP), el productor en Windows puede publicar directo a `http://127.0.0.1:3150`, o ejecutarse desde WSL apuntando al FastAPI local.
+
+### 2. Calibración de mesas, personas y entrada de nuevas personas (SAM 2.1 Tiny)
+
+`live_sam.py` ejecuta **SAM 2.1 Hiera Tiny** en ventanas finitas (`--sam-window`, por defecto `8` cuadros) con memoria y disco acotados (`TemporaryDirectory` por ventana):
+- **Mesas fijas (`kind: "table"`, `fixed: true`):** se inicializan con puntos/cajas explícitos o automáticamente desde el polígono `zona` calibrado en Gestión (`bridge.py export-config`). Al ser fijas, se reinicializan en cada ventana sin deriva.
+- **Personas (`kind: "person"`):** se propagan dentro de la ventana y se reinicializan al abrir la ventana siguiente usando la bounding box y centroide de su última máscara válida.
+- **Cómo añadir una persona que entra después de arrancar:**
+  1. En clips de prueba: indica `"enter_frame": <número_de_cuadro>` en el JSON de semillas (`--sam-seeds`).
+  2. En vivo sin detener el productor: edita el archivo JSON pasado en `--sam-seeds` agregando una nueva entrada bajo `"people"` con un `id` nuevo y sus `"points"` o `"box"`. `WindowedSamEngine` detecta el cambio de `mtime` al abrir la siguiente ventana y siembra la nueva persona automáticamente.
+- **Degradación segura:** si SAM falla, faltan pesos o se produce un error, el productor omite `annotatedJpeg` y envía `analysisStatus: "degraded"` para conservar la vista original sin anotaciones y nunca mezclar máscaras de otro cuadro.
+
+Ejemplo real en WSL (SAM 2.1 Tiny + clip MP4 local en `/tmp`, fuera de Git):
+```bash
+cd ~/sam2
+proyecto=/mnt/c/Users/admon/Desktop/Softtek
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/vision/live.py" \
+  --source sample \
+  --frames "$proyecto/simulacion.1/simulacion" \
+  --no-loop --max-frames 16 --fps 4 \
+  --sam-pesos checkpoints/sam2.1_hiera_tiny.pt \
+  --sam-seeds "$proyecto/services/vision/demo.json" \
+  --sam-window 8 \
+  --record --record-dir /tmp --record-name softtek-live-pilot.mp4 --record-max-sec 300
+```
+
+### 3. Grabación local de clips de prueba
+
+- **Apagada por defecto:** solo se activa pasando explícitamente `--record`.
+- **Sin audio (`-an`), formato MP4 (`libx264`, `yuv420p`, `+faststart`)** y guardado fuera de Git (`services/vision/data/clips/` por defecto, ignorado en `.gitignore`).
+- **Límites documentados:** `--record-max-sec` (default `60 s`) y `--record-max-mb` (default `25 MB` de cuadros acumulados). Al detener (`Ctrl+C`, fin de `--max-frames` o límite alcanzado), exporta y verifica con `ffprobe`/`ffmpeg` que el MP4 es reproducible (`verified_playable: true`).
+
+### 4. Métricas observadas (2026-12-02)
+
+| Parámetro | Valor medido |
+|---|---|
+| Equipo | Intel Core i5-10210U @ 1.60 GHz, 15.8 GiB RAM, Windows 11 + Ubuntu WSL2 |
+| Modelo / dispositivo | SAM 2.1 Hiera Tiny (`sam2.1_hiera_tiny.pt`), `device="cpu"` (`OMP_NUM_THREADS=4`) |
+| Captura + publicación HTTP (`sample`, sin SAM) | **4.0 FPS** efectivos hacia FastAPI `/vision/live` (`200 OK`, JPEG ~95 KB) |
+| Inferencia real SAM 2.1 por ventanas (`window=8`, 16 cuadros, 1 mesa + 2 personas, 2.ª persona entra en cuadro 13) | **0.066 FPS** promedio (**15 059 ms/cuadro**; Ventana 1 con 2 objetos: ~10.6 s/cuadro; Ventana 2 con 3 objetos: ~15.1 s/cuadro; 16/16 `ready`, 0 `degraded`) |
+| Clip MP4 local (`--record`, 16 cuadros, sin audio) | `/tmp/softtek-live-pilot.mp4` — **525 995 bytes**, `verified_playable: true` |
+| Validación física Nikon D3200 por USB | **Pendiente** hasta disponer del cable USB de datos (lógica probada contra servidor HTTP local simulado en `test_live.py`) |

@@ -14,7 +14,9 @@ from restaurant_backend.database.session import Database
 
 def main():
     parser = argparse.ArgumentParser(description="Backend y visión de Restaurant Platform")
-    parser.add_argument("command", choices=["serve", "migrate", "seed-demo", "vision-demo"])
+    parser.add_argument(
+        "command", choices=["serve", "migrate", "seed-demo", "seed-simulation", "vision-demo"]
+    )
     parser.add_argument("--port", type=int, default=3150)
     parser.add_argument("--reload", action="store_true")
     parser.add_argument("--api", default="http://127.0.0.1:3150")
@@ -43,6 +45,17 @@ def main():
             seed_demo(db)
         database.engine.dispose()
         print("Datos demo disponibles. Contraseña de prueba: demo1234")
+    elif args.command == "seed-simulation":
+        from restaurant_backend.modules.simulation.seed import seed_simulation, validate_target
+
+        validate_target(settings)
+        database = Database(settings.database_url)
+        try:
+            with database.sessions.begin() as db:
+                result = seed_simulation(db, settings)
+        finally:
+            database.engine.dispose()
+        print(json.dumps(result))
     else:
 
         def post(path, body, token=None):

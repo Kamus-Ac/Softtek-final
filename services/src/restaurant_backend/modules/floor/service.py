@@ -1,0 +1,208 @@
+import json
+
+from sqlalchemy import func, select
+
+from restaurant_backend.core.errors import require
+from restaurant_backend.core.security import aware, timestamp, utcnow
+from restaurant_backend.database.models import Order, TableVisit, User
+from restaurant_backend.modules.floor.models import FloorLayout, TableControl, VisitDetails
+from restaurant_backend.services import auth, catalog
+
+
+def layout(db, rid):
+    catalog.restaurant(db, rid)
+    row = db.get(FloorLayout, rid)
+    if not row:
+        return {"schemaVersion": 1, "units": "m", "revision": 0, "areas": [], "updatedAt": None}
+    return {
+        **json.loads(row.document_json),
+        "revision": row.revision,
+        "updatedAt": aware(row.updated_at).isoformat(),
+    }
+
+
+def save_layout(db, rid, data, user):
+    catalog.restaurant(db, rid, lock=True)
+    row = db.get(FloorLayout, rid)
+    revision = row.revision if row else 0
+    require(
+        revision == data.expected_revision,
+        "El plano cambió en otra sesión. Recarga antes de guardar; tu borrador no se sobrescribió.",
+        409,
+    )
+    available = {table.id for table in catalog.tables(db, rid)}
+    placed = {table.table_id for area in data.areas for table in area.tables}
+    require(placed <= available, "El plano contiene mesas inexistentes, inactivas o de otro restaurante", 422)
+    document = json.dumps(data.model_dump(by_alias=True, exclude={"expected_revision"}))
+    if not row:
+        row = FloorLayout(restaurant_id=rid, revision=1, document_json=document, updated_by=user.id)
+        db.add(row)
+    else:
+        row.revision += 1
+        row.document_json = document
+        row.updated_at = utcnow()
+        row.updated_by = user.id
+    db.flush()
+    return layout(db, rid)
+
+
+def state(db, rid):
+    tables = catalog.tables(db, rid)
+    order_counts = dict(
+        db.execute(
+            select(Order.table_id, func.count(Order.id))
+            .where(Order.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
+            .group_by(Order.table_id)
+        ).all()
+    )
+    controls = {
+        row.table_id: (row, name)
+        for row, name in db.execute(
+            select(TableControl, User.name)
+            .outerjoin(User, User.id == TableControl.assigned_waiter_id)
+            .where(TableControl.restaurant_id == rid)
+        )
+    }
+    visits = db.scalars(
+        select(TableVisit)
+        .where(TableVisit.restaurant_id == rid, TableVisit.closed_at.is_(None))
+        .order_by(TableVisit.opened_at.desc())
+    ).all()
+    details = (
+        {
+            row.visit_id: row
+            for row in db.scalars(
+                select(VisitDetails).where(
+                    VisitDetails.restaurant_id == rid,
+                    VisitDetails.visit_id.in_([visit.id for visit in visits]),
+                )
+            )
+        }
+        if visits
+        else {}
+    )
+    active = {}
+    for visit in visits:
+        active.setdefault(visit.table_id, visit)
+    result = []
+    for table in tables:
+        control, waiter_name = controls.get(table.id, (None, None))
+        visit = active.get(table.id)
+        info = details.get(visit.id) if visit else None
+        result.append(
+            {
+                "id": table.id,
+                "label": table.label,
+                "seats": table.seats,
+                "status": table.status,
+                "occupiedAt": timestamp(table.occupied_at),
+                "lastServiceAt": timestamp(table.last_service_at),
+                "availability": control.availability if control else "ready",
+                "reason": control.reason if control else "",
+                "assignedWaiterId": control.assigned_waiter_id if control else None,
+                "assignedWaiterName": waiter_name,
+                "controlRevision": control.revision if control else 0,
+                "activeOrders": order_counts.get(table.id, 0),
+                "activeVisit": {
+                    "id": visit.id,
+                    "openedAt": timestamp(visit.opened_at),
+                    "firstServiceAt": timestamp(visit.first_service_at),
+                    "guestCount": info.guest_count if info else None,
+                    "guestSource": info.source if info else None,
+                    "guestUpdatedAt": timestamp(info.updated_at) if info else None,
+                }
+                if visit
+                else None,
+            }
+        )
+    return {"schemaVersion": 1, "serverNow": timestamp(utcnow()), "tables": result}
+
+
+def update_guests(db, rid, visit_id, data, user):
+    catalog.restaurant(db, rid, lock=True)
+    visit = db.scalar(select(TableVisit).where(TableVisit.id == visit_id, TableVisit.restaurant_id == rid))
+    require(visit is not None, "Visita no encontrada", 404)
+    require(visit.closed_at is None, "La visita ya terminó", 409)
+    table = catalog.table(db, rid, visit.table_id)
+    require(
+        data.guest_count is None or data.guest_count <= table.seats,
+        "El conteo supera la capacidad de la mesa",
+        422,
+    )
+    row = db.get(VisitDetails, visit.id)
+    if not row:
+        row = VisitDetails(visit_id=visit.id, restaurant_id=rid, source="manual")
+        db.add(row)
+    row.guest_count, row.source, row.updated_at, row.updated_by = (
+        data.guest_count,
+        "manual",
+        utcnow(),
+        user.id,
+    )
+    db.flush()
+    return {"ok": True}
+
+
+def update_control(db, rid, tid, data, user):
+    catalog.restaurant(db, rid, lock=True)
+    table = catalog.table(db, rid, tid)
+    row = db.get(TableControl, tid)
+    revision = row.revision if row else 0
+    require(
+        data.expected_revision == revision,
+        "La mesa cambió en otra sesión. Recarga su ficha antes de guardar.",
+        409,
+    )
+    changes = data.model_dump(exclude_unset=True, exclude={"expected_revision"})
+    require(bool(changes), "Faltan cambios del control", 422)
+    availability = changes.get("availability", row.availability if row else "ready")
+    require(availability in {"ready", "cleaning", "blocked"}, "Disponibilidad inválida", 422)
+    reason = changes.get("reason", row.reason if row else "") or ""
+    if "availability" in changes and availability != "ready":
+        visit = db.scalar(
+            select(TableVisit.id).where(
+                TableVisit.restaurant_id == rid, TableVisit.table_id == tid, TableVisit.closed_at.is_(None)
+            )
+        )
+        pending = db.scalar(
+            select(Order.id).where(
+                Order.restaurant_id == rid, Order.table_id == tid, Order.status.not_in(["paid", "cancelled"])
+            )
+        )
+        require(
+            table.status == "free" and visit is None and pending is None,
+            "Solo se puede bloquear o limpiar una mesa libre, sin visita ni pedidos activos",
+            409,
+        )
+    require(availability == "ready" or bool(reason.strip()), "Escribe el motivo de limpieza o bloqueo", 422)
+    if "assigned_waiter_id" in changes:
+        auth.require_role(user, auth.MANAGE)
+        waiter_id = changes["assigned_waiter_id"]
+        if waiter_id:
+            waiter = db.scalar(
+                select(User).where(
+                    User.id == waiter_id,
+                    User.restaurant_id == rid,
+                    User.active.is_(True),
+                    User.role == "mesero",
+                )
+            )
+            require(waiter is not None, "Selecciona un mesero activo de este restaurante", 422)
+    if not row:
+        row = TableControl(
+            table_id=tid,
+            restaurant_id=rid,
+            revision=1,
+            availability=availability,
+            reason="",
+            updated_by=user.id,
+        )
+        db.add(row)
+    else:
+        row.revision += 1
+    row.availability, row.reason = availability, reason if availability != "ready" else ""
+    if "assigned_waiter_id" in changes:
+        row.assigned_waiter_id = changes["assigned_waiter_id"]
+    row.updated_at, row.updated_by = utcnow(), user.id
+    db.flush()
+    return {"ok": True, "revision": row.revision}

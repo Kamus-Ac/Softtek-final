@@ -7,6 +7,7 @@ import { Field, Status } from '@/components/ui/Controls';
 import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
 import { manager, service, labels } from '@/config/navigation';
 import { localDate, money, errorMessage } from '@/lib/format';
+import { TableVisitPanel } from '@/features/floor/components/TableVisitPanel';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
@@ -117,6 +118,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
           Total pendiente:{' '}
           {money(m.orders.reduce((n, o) => n + o.totalCents, 0))}
         </p>
+        <TableVisitPanel c={c} tableId={m.table.id} />
         {m.orders.map((o) => (
           <p key={o.id}>
             {o.item} · {labels[o.status]}
@@ -134,7 +136,12 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               ).map(([action, label]) => (
                 <button
                   key={action}
-                  disabled={c.busy}
+                  disabled={
+                    c.busy ||
+                    (action === 'occupy' &&
+                      !!m.table.availability &&
+                      m.table.availability !== 'ready')
+                  }
                   onClick={() =>
                     void c.run(async () => {
                       const result = await c.mutate<{
@@ -154,7 +161,13 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
                   {label}
                 </button>
               ))}
-              <button onClick={() => void c.run(() => c.newOrder(m.table.id))}>
+              <button
+                disabled={
+                  c.busy ||
+                  (!!m.table.availability && m.table.availability !== 'ready')
+                }
+                onClick={() => void c.run(() => c.newOrder(m.table.id))}
+              >
                 Tomar pedido
               </button>
             </>
