@@ -11,12 +11,14 @@ from restaurant_backend.database.models import (
     VisionEvent,
     VisionState,
 )
+from restaurant_backend.modules.floor.availability import require_ready
 from restaurant_backend.services import auth, catalog
 from restaurant_backend.services.serialization import serialize
 
 
 def ensure_visit(db, rid, tid):
     row = catalog.table(db, rid, tid)
+    require_ready(db, rid, tid)
     visit = db.scalar(
         select(TableVisit).where(
             TableVisit.restaurant_id == rid, TableVisit.table_id == tid, TableVisit.closed_at.is_(None)

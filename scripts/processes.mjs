@@ -3,12 +3,15 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const root = resolve(import.meta.dirname, '..');
-export const python = resolve(
-  root,
-  'services',
-  '.venv',
-  process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
-);
+// Allows an explicitly selected interpreter on machines that restrict venv launchers.
+export const python =
+  process.env.RESTAURANT_PYTHON ||
+  resolve(
+    root,
+    'services',
+    '.venv',
+    process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
+  );
 export function launch({
   name,
   command = process.execPath,

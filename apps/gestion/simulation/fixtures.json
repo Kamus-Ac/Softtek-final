@@ -1,0 +1,481 @@
+{
+  "schemaVersion": 1,
+  "password": "simula1234",
+  "restaurant": {
+    "id": "sim-brandon",
+    "slug": "la-terraza-simulacion",
+    "name": "La Terraza · Simulación",
+    "city": "Ciudad de México",
+    "cuisine": "Mexicana contemporánea",
+    "description": "Restaurante ficticio para practicar el flujo de Gestión y Pública. Sin cobros ni correos reales.",
+    "address": "Calle Ejemplo 123 · dirección ficticia",
+    "opening_time": "09:00",
+    "closing_time": "23:00",
+    "threshold_seconds": 180
+  },
+  "users": [
+    {
+      "id": "sim-admin",
+      "name": "Brandon · Gerencia",
+      "email": "admin@simulation.test",
+      "role": "gerente"
+    },
+    {
+      "id": "sim-waiter",
+      "name": "Alex · Mesero",
+      "email": "mesero@simulation.test",
+      "role": "mesero"
+    },
+    {
+      "id": "sim-waiter-2",
+      "name": "Dani · Mesera",
+      "email": "mesera@simulation.test",
+      "role": "mesero"
+    },
+    {
+      "id": "sim-kitchen",
+      "name": "Equipo de cocina",
+      "email": "cocina@simulation.test",
+      "role": "cocina"
+    },
+    {
+      "id": "sim-platform",
+      "name": "Administración de prueba",
+      "email": "plataforma@simulation.test",
+      "role": "platform_admin"
+    },
+    {
+      "id": "sim-customer",
+      "name": "Cliente de prueba",
+      "email": "cliente@simulation.test",
+      "role": "customer"
+    }
+  ],
+  "tables": [
+    {
+      "id": "sim-t1",
+      "label": "Mesa 1",
+      "seats": 4
+    },
+    {
+      "id": "sim-t2",
+      "label": "Mesa 2",
+      "seats": 4
+    },
+    {
+      "id": "sim-t3",
+      "label": "Mesa 3",
+      "seats": 4
+    },
+    {
+      "id": "sim-t4",
+      "label": "Mesa 4",
+      "seats": 6
+    },
+    {
+      "id": "sim-t5",
+      "label": "Mesa 5",
+      "seats": 2
+    },
+    {
+      "id": "sim-t6",
+      "label": "Mesa 6",
+      "seats": 4
+    },
+    {
+      "id": "sim-t7",
+      "label": "Mesa 7",
+      "seats": 4
+    },
+    {
+      "id": "sim-t8",
+      "label": "Mesa 8",
+      "seats": 6
+    },
+    {
+      "id": "sim-t9",
+      "label": "Terraza 1",
+      "seats": 4
+    },
+    {
+      "id": "sim-t10",
+      "label": "Terraza 2",
+      "seats": 6
+    }
+  ],
+  "products": [
+    {
+      "id": "sim-p1",
+      "name": "Tacos de setas",
+      "category": "Platillos",
+      "description": "Tres tacos con setas y salsa verde. Ejemplo de menú editable.",
+      "price_cents": 12500,
+      "active": true
+    },
+    {
+      "id": "sim-p2",
+      "name": "Enchiladas verdes",
+      "category": "Platillos",
+      "description": "Con pollo, crema y queso; ingredientes declarados de ejemplo.",
+      "price_cents": 16000,
+      "active": true
+    },
+    {
+      "id": "sim-p3",
+      "name": "Ensalada de temporada",
+      "category": "Platillos",
+      "description": "Hojas, manzana y semillas.",
+      "price_cents": 11000,
+      "active": true
+    },
+    {
+      "id": "sim-p4",
+      "name": "Agua de jamaica",
+      "category": "Bebidas",
+      "description": "Vaso de 400 ml.",
+      "price_cents": 3500,
+      "active": true
+    },
+    {
+      "id": "sim-p5",
+      "name": "Café de olla",
+      "category": "Bebidas",
+      "description": "Café con canela.",
+      "price_cents": 4500,
+      "active": true
+    },
+    {
+      "id": "sim-p6",
+      "name": "Flan de vainilla",
+      "category": "Postres",
+      "description": "Porción individual.",
+      "price_cents": 6500,
+      "active": true
+    },
+    {
+      "id": "sim-p7",
+      "name": "Pastel del día · inactivo",
+      "category": "Postres",
+      "description": "Ejemplo desactivado: no se ofrece al público ni al crear pedidos.",
+      "price_cents": 8000,
+      "active": false
+    }
+  ],
+  "orders": [
+    {
+      "tableId": "sim-t1",
+      "status": "paid",
+      "minutesAgo": 1450,
+      "guestCount": 2,
+      "items": [
+        {
+          "productId": "sim-p1",
+          "quantity": 2
+        },
+        {
+          "productId": "sim-p4",
+          "quantity": 2
+        }
+      ],
+      "notes": "Venta histórica de prueba de ayer."
+    },
+    {
+      "tableId": "sim-t10",
+      "status": "paid",
+      "minutesAgo": 80,
+      "guestCount": 3,
+      "items": [
+        {
+          "productId": "sim-p2",
+          "quantity": 3
+        },
+        {
+          "productId": "sim-p6",
+          "quantity": 1
+        }
+      ],
+      "notes": "Venta registrada hoy, sin transacción bancaria."
+    },
+    {
+      "tableId": "sim-t1",
+      "status": "cancelled",
+      "minutesAgo": 60,
+      "guestCount": 2,
+      "items": [
+        {
+          "productId": "sim-p5",
+          "quantity": 1
+        }
+      ],
+      "notes": "Cancelado antes de preparar."
+    },
+    {
+      "tableId": "sim-t3",
+      "status": "new",
+      "minutesAgo": 8,
+      "guestCount": 3,
+      "items": [
+        {
+          "productId": "sim-p1",
+          "quantity": 2
+        },
+        {
+          "productId": "sim-p4",
+          "quantity": 3
+        }
+      ],
+      "notes": "Salsa aparte; confirmar requisitos con el cliente."
+    },
+    {
+      "tableId": "sim-t4",
+      "status": "preparing",
+      "minutesAgo": 12,
+      "guestCount": 4,
+      "items": [
+        {
+          "productId": "sim-p2",
+          "quantity": 2
+        },
+        {
+          "productId": "sim-p3",
+          "quantity": 2
+        }
+      ],
+      "notes": "Pedido en preparación."
+    },
+    {
+      "tableId": "sim-t5",
+      "status": "ready",
+      "minutesAgo": 15,
+      "guestCount": 2,
+      "items": [
+        {
+          "productId": "sim-p6",
+          "quantity": 2
+        },
+        {
+          "productId": "sim-p5",
+          "quantity": 2
+        }
+      ],
+      "notes": "Listo para que el mesero entregue."
+    },
+    {
+      "tableId": "sim-t6",
+      "status": "served",
+      "minutesAgo": 30,
+      "guestCount": 3,
+      "items": [
+        {
+          "productId": "sim-p1",
+          "quantity": 3
+        },
+        {
+          "productId": "sim-p4",
+          "quantity": 3
+        }
+      ],
+      "notes": "Mesa esperando la cuenta."
+    }
+  ],
+  "waiting": {
+    "tableId": "sim-t2",
+    "minutesAgo": 14,
+    "guestCount": null
+  },
+  "controls": [
+    {
+      "tableId": "sim-t1",
+      "availability": "ready",
+      "reason": "",
+      "assignedWaiterId": "sim-waiter"
+    },
+    {
+      "tableId": "sim-t2",
+      "availability": "ready",
+      "reason": "",
+      "assignedWaiterId": "sim-waiter"
+    },
+    {
+      "tableId": "sim-t3",
+      "availability": "ready",
+      "reason": "",
+      "assignedWaiterId": "sim-waiter"
+    },
+    {
+      "tableId": "sim-t4",
+      "availability": "ready",
+      "reason": "",
+      "assignedWaiterId": "sim-waiter-2"
+    },
+    {
+      "tableId": "sim-t7",
+      "availability": "cleaning",
+      "reason": "Limpieza entre servicios · ejemplo.",
+      "assignedWaiterId": null
+    },
+    {
+      "tableId": "sim-t8",
+      "availability": "blocked",
+      "reason": "Mantenimiento de mobiliario · ejemplo.",
+      "assignedWaiterId": null
+    }
+  ],
+  "reservations": [
+    {
+      "tableId": "sim-t9",
+      "daysAhead": 1,
+      "time": "14:00",
+      "guests": 3,
+      "name": "Mariana Ejemplo",
+      "email": "cliente@simulation.test",
+      "status": "confirmed"
+    },
+    {
+      "tableId": "sim-t10",
+      "daysAhead": 1,
+      "time": "18:00",
+      "guests": 4,
+      "name": "Luis Ejemplo",
+      "email": "luis@simulation.test",
+      "status": "confirmed"
+    },
+    {
+      "tableId": "sim-t9",
+      "daysAhead": 2,
+      "time": "13:00",
+      "guests": 2,
+      "name": "Reserva cancelada de prueba",
+      "email": "cancelada@simulation.test",
+      "status": "cancelled"
+    }
+  ],
+  "layout": {
+    "schemaVersion": 1,
+    "expectedRevision": 0,
+    "units": "m",
+    "areas": [
+      {
+        "id": "salon",
+        "name": "Salón principal",
+        "width": 12,
+        "depth": 10,
+        "tables": [
+          {
+            "tableId": "sim-t1",
+            "x": 2,
+            "z": 2.5,
+            "width": 1.3,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "round"
+          },
+          {
+            "tableId": "sim-t2",
+            "x": 4.7,
+            "z": 2.5,
+            "width": 1.7,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "rectangle"
+          },
+          {
+            "tableId": "sim-t3",
+            "x": 7.4,
+            "z": 2.5,
+            "width": 1.3,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "round"
+          },
+          {
+            "tableId": "sim-t4",
+            "x": 10.100000000000001,
+            "z": 2.5,
+            "width": 1.7,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "rectangle"
+          },
+          {
+            "tableId": "sim-t5",
+            "x": 2,
+            "z": 7,
+            "width": 1.3,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "round"
+          },
+          {
+            "tableId": "sim-t6",
+            "x": 4.7,
+            "z": 7,
+            "width": 1.7,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "rectangle"
+          },
+          {
+            "tableId": "sim-t7",
+            "x": 7.4,
+            "z": 7,
+            "width": 1.3,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "round"
+          },
+          {
+            "tableId": "sim-t8",
+            "x": 10.100000000000001,
+            "z": 7,
+            "width": 1.7,
+            "depth": 1.3,
+            "rotation": 0,
+            "shape": "rectangle"
+          }
+        ]
+      },
+      {
+        "id": "terraza",
+        "name": "Terraza",
+        "width": 8,
+        "depth": 6,
+        "tables": [
+          {
+            "tableId": "sim-t9",
+            "x": 2,
+            "z": 3,
+            "width": 1.5,
+            "depth": 1.5,
+            "rotation": 0,
+            "shape": "round"
+          },
+          {
+            "tableId": "sim-t10",
+            "x": 5.5,
+            "z": 3,
+            "width": 2,
+            "depth": 1.3,
+            "rotation": 20,
+            "shape": "rectangle"
+          }
+        ]
+      }
+    ]
+  },
+  "zones": [
+    {
+      "tableId": "sim-t2",
+      "points": [
+        [0.1, 0.15],
+        [0.4, 0.15],
+        [0.4, 0.55],
+        [0.1, 0.55]
+      ]
+    }
+  ],
+  "page": {
+    "html": "<header class=\"hero\" style=\"padding:48px 24px;background:#18372a;color:white;text-align:center;font-family:system-ui,sans-serif\"><p>ESPACIO DE PRUEBA · SIN SERVICIOS REALES</p><h1 style=\"font-size:40px;margin:12px 0\">La Terraza</h1><p>Cocina mexicana para compartir.</p></header><section style=\"padding:24px;max-width:800px;margin:auto;font:16px/1.6 system-ui,sans-serif\"><h2>Una mesa para cada momento</h2><p>Prueba nuestro menú, reserva una mesa y sigue su operación en Gestión.</p><p>Esta página está publicada desde el editor de la plataforma. Todos sus datos son ficticios.</p></section><footer style=\"padding:24px;border-top:1px solid #c8d8cb;font:16px/1.6 system-ui,sans-serif\"><p>Dirección ficticia: Calle Ejemplo 123 · Ciudad de México</p></footer>",
+    "css": "body{margin:0;font-family:system-ui,sans-serif;color:#18372a;background:#f6f8f5}section,footer{padding:24px;max-width:800px;margin:auto}.hero{padding:48px 24px;background:#18372a;color:white;text-align:center}h1{font-size:clamp(32px,6vw,56px);margin:12px 0}h2{font-size:26px}p{font-size:16px;line-height:1.6}footer{border-top:1px solid #c8d8cb}"
+  }
+}

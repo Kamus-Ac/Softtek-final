@@ -32,7 +32,14 @@ export function ReservationsScreen({ c }: { c: Workspace }) {
       />
       <div id="reservation-list">
         {list.map((r) => (
-          <article className="list-row" key={r.id}>
+          <article
+            id={'entity-' + r.id}
+            tabIndex={-1}
+            className={
+              'list-row' + (c.targetId === r.id ? ' focused-entity' : '')
+            }
+            key={r.id}
+          >
             <div>
               <strong>
                 {r.name} · {r.tableLabel}

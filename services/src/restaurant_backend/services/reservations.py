@@ -6,6 +6,7 @@ from sqlalchemy import select
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, token, utcnow
 from restaurant_backend.database.models import MailOutbox, Reservation, Table
+from restaurant_backend.modules.floor.availability import unavailable_ids
 from restaurant_backend.services import catalog
 from restaurant_backend.services.orders import ensure_visit
 from restaurant_backend.services.serialization import serialize
@@ -29,8 +30,9 @@ def slot(db, rid, data):
 def available(db, rid, data):
     start, end = slot(db, rid, data)
     result = []
+    unavailable = unavailable_ids(db, rid)
     for table in catalog.tables(db, rid):
-        if table.seats < data.guests:
+        if table.seats < data.guests or table.id in unavailable:
             continue
         conflict = db.scalar(
             select(Reservation.id).where(

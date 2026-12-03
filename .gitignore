@@ -3,6 +3,8 @@ node_modules/
 dist/
 dist-ssr/
 .next/
+.next-e2e/
+.next-simulation/
 next-env.d.ts
 *.tsbuildinfo
 .sites-runtime/

@@ -10,7 +10,12 @@ export function OrdersScreen({ c }: { c: Workspace }) {
       await c.mutate('/orders/' + order.id, 'PATCH', { status });
     });
   const card = (o: Order) => (
-    <article className="order-card" key={o.id}>
+    <article
+      id={'entity-' + o.id}
+      tabIndex={-1}
+      className={'order-card' + (c.targetId === o.id ? ' focused-entity' : '')}
+      key={o.id}
+    >
       <div className="row">
         <strong>{o.tableLabel}</strong>
         <Status value={o.status} />
