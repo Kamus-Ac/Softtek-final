@@ -116,6 +116,8 @@ def proposal_schema(scope: Scope):
             "html": {"type": "string"},
             "css": {"type": "string"},
             "summary": {"type": "string"},
-            "widgets": {"type": "array", "items": {"anyOf": variants}, "maxItems": 24},
+            # The bound multiplies the widget variants in Gemini's decoding grammar.
+            # DesignProposal enforces the limit when it validates the response.
+            "widgets": {"type": "array", "items": {"anyOf": variants}},
         }
     )

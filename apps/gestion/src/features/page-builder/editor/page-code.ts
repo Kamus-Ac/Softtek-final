@@ -356,6 +356,35 @@ export function preparePageCode(
         );
       }
       try {
+        let movesPending = true;
+        const resetOptions: ResetFromStringOptions = {
+          ...importOptions,
+          updateOptions: {
+            onAttributes: (change) => {
+              if (movesPending) {
+                movesPending = false;
+                // GrapesJS has resolved the incoming IDs at this point. Detach
+                // moved models before it resets the old parents' collections.
+                for (const [id, element] of identified) {
+                  if (
+                    sourceTarget &&
+                    (element === sourceTarget ||
+                      !sourceTarget.contains(element))
+                  )
+                    continue;
+                  const model = editor.Components.getById(id);
+                  const parent = model?.parent();
+                  const nextParent = element.parentElement
+                    ? editor.Components.getById(element.parentElement.id)
+                    : wrapper;
+                  if (parent && parent !== nextParent)
+                    model.remove({ temporary: true });
+                }
+              }
+              importOptions.updateOptions?.onAttributes?.(change);
+            },
+          },
+        };
         if (
           target &&
           sourceTarget &&
@@ -377,7 +406,7 @@ export function preparePageCode(
             }
             target
               .components()
-              .resetFromString(sourceTarget.innerHTML, { ...importOptions });
+              .resetFromString(sourceTarget.innerHTML, resetOptions);
           }
           for (const widget of additions.values())
             installWidget(editor, widget);
@@ -387,7 +416,7 @@ export function preparePageCode(
           if (cssChanged) editor.setStyle(rules);
           // GrapesJS reconciles existing models by ID, including editor-only properties.
           if (htmlChanged)
-            wrapper.components().resetFromString(html, { ...importOptions });
+            wrapper.components().resetFromString(html, resetOptions);
           for (const widget of additions.values())
             installWidget(editor, widget);
         }

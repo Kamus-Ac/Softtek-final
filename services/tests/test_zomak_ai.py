@@ -4,11 +4,11 @@ import logging
 
 import httpx
 import pytest
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 from sqlalchemy import text
 
 from restaurant_backend.core.errors import DomainError
-from restaurant_backend.modules.zomak_ai.contracts import DesignRequest
+from restaurant_backend.modules.zomak_ai.contracts import DesignProposal, DesignRequest, proposal_schema
 from restaurant_backend.modules.zomak_ai.provider import Completion, GeminiProvider, ProviderError, Usage
 from restaurant_backend.modules.zomak_ai.service import RestaurantContext, ZomakAI
 
@@ -27,6 +27,22 @@ DEFAULT = {
     "summary": "Portada con jerarquía más clara.",
     "widgets": [],
 }
+
+
+def test_widget_count_limit_is_enforced_locally():
+    assert "maxItems" not in proposal_schema("page")["properties"]["widgets"]
+    widgets = [
+        {
+            "elementId": f"menu_{index}",
+            "type": "restaurant-menu",
+            "options": {"menuTitle": "Carta", "menuLayout": "grid", "showDescriptions": True},
+        }
+        for index in range(25)
+    ]
+    assert len(DesignProposal.model_validate({**DEFAULT, "widgets": widgets[:24]}).widgets) == 24
+    with pytest.raises(ValidationError) as error:
+        DesignProposal.model_validate({**DEFAULT, "widgets": widgets})
+    assert error.value.errors()[0]["type"] == "too_long"
 
 
 class FakeProvider:
@@ -197,6 +213,24 @@ def test_rejects_invalid_output(client, headers, patch):
     assert response.status_code == 502, response.text
     assert response.json()["code"] == "ai_invalid_proposal"
     assert len(fake.calls) == 1
+
+
+def test_retries_redesign_with_an_existing_id_used_on_a_different_tag(client, headers):
+    wrong_tag = {
+        **DEFAULT,
+        "html": DEFAULT["html"]
+        .replace('<section id="cover">', '<header id="cover">')
+        .replace("</section>", "</header>"),
+    }
+    fake = install(client, wrong_tag, DEFAULT)
+
+    response = client.post(
+        ENDPOINT, headers=headers(), json={**PAGE, "instruction": "Haz una página elegante"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["html"] == DEFAULT["html"]
+    assert len(fake.calls) == 2
 
 
 def test_retains_existing_widgets_and_rejects_unmatched_or_invented_availability(client, headers):

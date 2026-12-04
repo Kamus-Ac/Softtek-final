@@ -124,6 +124,47 @@ function pageProposal(html) {
   };
 }
 
+test('instala un widget dentro de una sección que cambia de contenedor', async ({
+  page,
+}) => {
+  const { button, frame, panel, generate } = await openEditor(page);
+  await page.route(routePath, async (route) => {
+    const body = route.request().postDataJSON();
+    const html = body.html.replace(
+      /<section id="intro"[^>]*>[\s\S]*?<\/section>/,
+      (section) =>
+        '<main id="portada-nueva">' +
+        section.replace('</section>', reserveSlot + '</section>') +
+        '</main>',
+    );
+    await route.fulfill({
+      json: { ...pageProposal(body.html), html, widgets: [reservation] },
+    });
+  });
+
+  await generate('Agrupa la portada y añade un widget de reservas');
+  await button('Aplicar').click();
+  await button('Confirmar aplicación').click();
+  await expect(
+    panel.getByText('Propuesta aplicada al borrador.'),
+  ).toBeVisible();
+  const widget = frame.locator('#portada-nueva #intro #reserva-ia');
+  await expect(widget).toHaveAttribute(
+    'data-gjs-type',
+    'restaurant-reservation',
+  );
+  await expect(frame.locator('#portada-nueva #intro')).toBeVisible();
+
+  await button('Deshacer').click();
+  await expect(frame.locator('#portada-nueva')).toHaveCount(0);
+  await expect(frame.locator('#intro')).toBeVisible();
+  await button('Rehacer').click();
+  await expect(widget).toHaveAttribute(
+    'data-gjs-type',
+    'restaurant-reservation',
+  );
+});
+
 test('propone una página con widgets, obtiene confirmación y permite deshacer', async ({
   page,
 }) => {

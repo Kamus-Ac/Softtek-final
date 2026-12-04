@@ -17,7 +17,7 @@ import workspaceStyles from './GrapesEditor.module.css';
 import styles from './AiPanel.module.css';
 
 const suggestions = [
-  'Dale a la página un estilo editorial cálido y moderno.',
+  'Crea una página elegante para mi restaurante.',
   'Mejora la jerarquía visual y la lectura en móvil.',
   'Crea una portada clara y destaca el menú y las reservas.',
 ];
@@ -319,7 +319,7 @@ export function AiPanel({
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             maxLength={3000}
-            placeholder="Describe el cambio que quieres hacer"
+            placeholder="Ej. Quiero una página elegante para mi restaurante"
             disabled={waiting}
             rows={3}
           />
