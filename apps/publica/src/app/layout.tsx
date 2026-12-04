@@ -6,8 +6,8 @@ import '@/styles/globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Descubre restaurantes · Restaurant Platform',
-    template: '%s · Restaurant Platform',
+    default: 'Descubre restaurantes · Zomak',
+    template: '%s · Zomak',
   },
   description: 'Consulta el menú y reserva tu mesa.',
 };

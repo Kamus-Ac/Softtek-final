@@ -40,6 +40,7 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
     .getByRole('button', { name: 'Publicar página', exact: true })
     .click();
   await expect(page.locator('#editor-status')).toContainText('Publicada:');
+  await page.getByRole('button', { name: 'Volver a Gestión' }).click();
 
   const visitor = await context.newPage();
   await visitor.goto(PUBLIC);

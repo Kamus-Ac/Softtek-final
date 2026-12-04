@@ -88,6 +88,7 @@ export function ManagementApp() {
         </form>
       </main>
     );
+  if (c.tab === 'page') return <PageBuilder c={c} key={c.rid} />;
   return (
     <>
       <WorkspaceShell c={c}>
@@ -108,7 +109,6 @@ export function ManagementApp() {
           {c.tab === 'alerts' && <AlertsScreen c={c} />}
           {c.tab === 'mail' && <MailScreen c={c} />}
           {c.tab === 'vision' && <VisionScreen c={c} key={c.rid} />}
-          {c.tab === 'page' && <PageBuilder c={c} key={c.rid} />}
         </div>
       </WorkspaceShell>
       {c.modal && <WorkspaceModal key={c.modal.kind} c={c} />}

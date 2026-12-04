@@ -1,10 +1,34 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Editor, ProjectData } from 'grapesjs';
 import 'grapesjs/dist/css/grapes.min.css';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Modal } from '@/components/ui/Modal';
 import { dateTime, errorMessage } from '@/lib/format';
+import { CodeWorkspace } from '../editor/components/CodeWorkspace';
+import { AiPanel } from '../editor/components/AiPanel';
+import { getAiSelection } from '../editor/ai-proposal';
+import {
+  EditorCanvas,
+  type CanvasControls,
+} from '../editor/components/EditorCanvas';
+import { EditorInspector } from '../editor/components/EditorInspector';
+import {
+  EditorSidebar,
+  type PublishedVersion,
+} from '../editor/components/EditorSidebar';
+import { EditorToolbar } from '../editor/components/EditorToolbar';
+import { Icon } from '../editor/components/icons';
+import { createGrapesEditorConfig } from '../editor/config/grapes-editor-config';
+import { readProjectCode } from '../editor/page-code';
+import { insertRestaurantTemplate } from '../blocks/restaurant-template';
+import type { RestaurantPageContext } from '../types/restaurant-widgets';
+import {
+  exportPageMarkup,
+  pagePreview,
+  type PageCode,
+} from '../editor/page-export';
+import styles from '../editor/components/GrapesEditor.module.css';
 
 interface Draft {
   projectData: ProjectData;
@@ -12,182 +36,280 @@ interface Draft {
   css: string;
   publishedAt: string | null;
 }
-interface Version {
-  id: string;
-  publishedAt: string;
-}
+
+const initialControls: CanvasControls = {
+  device: 'desktop',
+  zoom: 100,
+  canUndo: false,
+  canRedo: false,
+};
+
 export function PageBuilder({ c }: { c: Workspace }) {
-  const container = useRef<HTMLDivElement>(null);
-  const editor = useRef<Editor | null>(null);
+  const canvasMount = useRef<HTMLDivElement>(null);
+  const blocksMount = useRef<HTMLDivElement>(null);
+  const layersMount = useRef<HTMLDivElement>(null);
+  const stylesMount = useRef<HTMLDivElement>(null);
+  const traitsMount = useRef<HTMLDivElement>(null);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [controls, setControls] = useState(initialControls);
+  const [selection, setSelection] = useState('');
+  const [aiSelection, setAiSelection] =
+    useState<ReturnType<typeof getAiSelection>>(null);
   const [status, setStatus] = useState('Cargando editor…');
-  const [history, setHistory] = useState<Version[]>([]);
-  const [version, setVersion] = useState('');
-  const [preview, setPreview] = useState<{ html: string; css: string } | null>(
+  const [dirty, setDirty] = useState(false);
+  const [history, setHistory] = useState<PublishedVersion[]>([]);
+  const [preview, setPreview] = useState<PageCode | null>(null);
+  const [code, setCode] = useState<PageCode | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [restaurant, setRestaurant] = useState<RestaurantPageContext | null>(
     null,
   );
-  const [revision, setRevision] = useState(0);
-  const { api, base, setError } = c;
+  const { api, base, restaurant: profile, setError } = c;
+
   useEffect(() => {
     let active = true;
+    let instance: Editor | undefined;
+
     async function mount() {
-      const [draft, versions, { default: grapesjs }] = await Promise.all([
-        api.request<Draft>(base + '/page'),
-        api.request<Version[]>(base + '/page/history'),
-        import('grapesjs'),
-      ]);
-      if (!active || !container.current) return;
-      const instance = grapesjs.init({
-        container: container.current,
-        height: '65vh',
-        storageManager: false,
-        projectData: draft.projectData,
-        canvas: { scripts: [] },
-      });
-      editor.current = instance;
-      for (const [id, label, content] of [
-        [
-          'hero',
-          'Portada',
-          '<section style="padding:60px;text-align:center;background:#235638;color:white"><h1>Tu restaurante</h1><p>Una experiencia para compartir.</p></section>',
-        ],
-        [
-          'text',
-          'Historia',
-          '<section style="padding:32px"><h2>Nuestra historia</h2><p>Escribe aquí tu historia.</p></section>',
-        ],
-        [
-          'menu',
-          'Menú',
-          '<section style="padding:32px"><h2>Especialidades</h2><p>El menú y la reserva están disponibles debajo de tu página.</p></section>',
-        ],
-        [
-          'contact',
-          'Contacto',
-          '<footer style="padding:32px"><h2>Visítanos</h2><p>Dirección y horarios del restaurante.</p></footer>',
-        ],
-      ])
-        instance.Blocks.add(id, { label, category: 'Secciones', content });
-      setHistory(versions);
-      setStatus(
-        draft.publishedAt
-          ? 'Publicada: ' + dateTime(draft.publishedAt)
-          : 'Sin publicar · Los cambios se guardan como borrador.',
+      const [draft, versions, { default: grapesjs }, publicProfile] =
+        await Promise.all([
+          api.request<Draft>(base + '/page'),
+          api.request<PublishedVersion[]>(base + '/page/history'),
+          import('grapesjs'),
+          profile
+            ? api
+                .request<RestaurantPageContext & { id: string }>(
+                  '/public/restaurants/' + encodeURIComponent(profile.slug),
+                )
+                .catch(() => null)
+            : null,
+        ]);
+      const canvas = canvasMount.current;
+      const blocks = blocksMount.current;
+      const layers = layersMount.current;
+      const styles = stylesMount.current;
+      const traits = traitsMount.current;
+      if (!active || !canvas || !blocks || !layers || !styles || !traits)
+        return;
+      const currentRestaurant =
+        publicProfile?.id === profile?.id ? publicProfile : (profile ?? null);
+      const current = grapesjs.init(
+        createGrapesEditorConfig(
+          { canvas, blocks, layers, styles, traits },
+          draft.projectData,
+          currentRestaurant,
+        ),
       );
+      instance = current;
+
+      function syncControls() {
+        if (!active) return;
+        setAiSelection(getAiSelection(current));
+        setControls({
+          device: current.getDevice(),
+          zoom: current.Canvas.getZoom(),
+          canUndo: current.UndoManager.hasUndo(),
+          canRedo: current.UndoManager.hasRedo(),
+        });
+      }
+
+      current.once('load', () => {
+        if (!active) return;
+        current.clearDirtyCount();
+        syncControls();
+        setHistory(versions);
+        setRestaurant(currentRestaurant);
+        setStatus(
+          draft.publishedAt
+            ? 'Publicada: ' + dateTime(draft.publishedAt)
+            : 'Borrador sin publicar',
+        );
+        setEditor(current);
+        current.on('component:toggled', () => {
+          if (active) {
+            setSelection(current.getSelected()?.getName() ?? '');
+            setAiSelection(getAiSelection(current));
+          }
+        });
+        current.on('device:select canvas:zoom undo redo', syncControls);
+        current.on('update', () => {
+          if (!active) return;
+          setDirty(current.getDirtyCount() > 0);
+          syncControls();
+        });
+      });
     }
+
     void mount().catch((error) => {
       if (active) setError(errorMessage(error));
     });
     return () => {
       active = false;
-      editor.current?.destroy();
-      editor.current = null;
+      instance?.destroy();
     };
-  }, [api, base, revision, setError]);
-  const document = useCallback(() => {
-    const instance = editor.current;
-    if (!instance) throw new Error('El editor todavía está cargando');
-    return {
-      projectData: instance.getProjectData(),
-      html: instance.getHtml(),
-      css: instance.getCss() || '',
-    };
-  }, []);
+  }, [api, base, profile, revision, setError]);
+
+  useEffect(() => {
+    if (!code) editor?.refresh();
+  }, [code, editor]);
+
+  function reload() {
+    setEditor(null);
+    setControls(initialControls);
+    setSelection('');
+    setAiSelection(null);
+    setDirty(false);
+    setStatus('Cargando editor…');
+    setRevision((value) => value + 1);
+  }
+
   async function save() {
+    if (!editor) throw new Error('El editor todavía está cargando');
     await api.request(base + '/page', {
       method: 'PUT',
-      body: JSON.stringify(document()),
+      body: JSON.stringify({
+        projectData: editor.getProjectData(),
+        ...exportPageMarkup(editor),
+      }),
     });
+    editor.clearDirtyCount();
+    setDirty(false);
     setStatus('Borrador guardado: ' + new Date().toLocaleTimeString());
   }
+
   return (
-    <section className="editor-panel">
-      <div className="editor-toolbar">
-        <strong>Página de {c.restaurant?.name}</strong>
-        <div>
+    <main className={styles.workspace} aria-label="Zomak Editor">
+      <EditorToolbar
+        restaurant={c.restaurant?.name ?? ''}
+        status={c.busy ? 'Procesando…' : dirty ? 'Cambios sin guardar' : status}
+        dirty={dirty}
+        device={controls.device}
+        disabled={!editor || c.busy || Boolean(code)}
+        busy={c.busy || Boolean(code)}
+        onDevice={(device) => editor?.setDevice(device)}
+        onExit={() => c.navigate('dashboard')}
+        onPreview={() => {
+          if (!editor) return;
+          try {
+            setPreview(exportPageMarkup(editor));
+          } catch (error) {
+            setError(errorMessage(error));
+          }
+        }}
+        extensions={
           <button
-            disabled={c.busy}
-            onClick={() =>
-              void c.run(async () => {
-                await save();
-                c.setToast('Borrador guardado');
-              })
-            }
-          >
-            Guardar borrador
-          </button>
-          <button
+            type="button"
+            className={styles.quietButton}
+            aria-pressed={Boolean(code)}
+            disabled={!editor || c.busy || Boolean(code)}
             onClick={() => {
-              try {
-                setPreview(document());
-              } catch (error) {
-                setError(errorMessage(error));
-              }
+              if (editor) setCode(readProjectCode(editor));
             }}
           >
-            Vista previa
+            <Icon name="code" /> Código
           </button>
-          <button
-            disabled={c.busy}
-            onClick={() =>
-              void c.run(async () => {
-                await save();
-                await api.post(base + '/page/publish');
-                c.setToast(
-                  'Página publicada. Ya aparece en el directorio público.',
-                );
-                setRevision((value) => value + 1);
-              })
-            }
-          >
-            Publicar página
-          </button>
-        </div>
-      </div>
-      <div className="history">
-        <label>
-          Versión publicada
-          <select
-            value={version}
-            onChange={(event) => setVersion(event.target.value)}
-          >
-            <option value="">Seleccionar versión</option>
-            {history.map((h) => (
-              <option key={h.id} value={h.id}>
-                {dateTime(h.publishedAt)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          disabled={!version || c.busy}
-          onClick={() =>
+        }
+        onSave={() =>
+          void c.run(async () => {
+            await save();
+            c.setToast('Borrador guardado');
+          })
+        }
+        onPublish={() =>
+          void c.run(async () => {
+            await save();
+            await api.post(base + '/page/publish');
+            c.setToast(
+              'Página publicada. Ya aparece en el directorio público.',
+            );
+            reload();
+          })
+        }
+      />
+      <div className={styles.workArea} hidden={Boolean(code)}>
+        <EditorSidebar
+          editor={editor}
+          blocksMount={blocksMount}
+          layersMount={layersMount}
+          versions={history}
+          busy={c.busy}
+          aiPanel={
+            <AiPanel
+              editor={editor}
+              selection={aiSelection}
+              api={api}
+              base={base}
+              restaurant={restaurant}
+              onApplied={() => {
+                setDirty(true);
+                c.setToast('Propuesta IA aplicada al borrador');
+              }}
+            />
+          }
+          onTemplate={() => {
+            if (editor) insertRestaurantTemplate(editor, restaurant);
+          }}
+          onRestore={(id) =>
             void c.run(async () => {
-              await api.post(base + '/page/history/' + version + '/restore');
-              setRevision((value) => value + 1);
+              await api.post(base + '/page/history/' + id + '/restore');
+              reload();
               c.setToast('Versión restaurada como borrador');
             })
           }
-        >
-          Restaurar como borrador
-        </button>
+        />
+        <EditorCanvas
+          mount={canvasMount}
+          controls={controls}
+          ready={Boolean(editor)}
+          busy={c.busy}
+          error={c.error}
+          onUndo={() => editor?.UndoManager.undo()}
+          onRedo={() => editor?.UndoManager.redo()}
+          onZoom={(zoom) => editor?.Canvas.setZoom(zoom)}
+        />
+        <EditorInspector
+          selection={selection}
+          stylesMount={stylesMount}
+          traitsMount={traitsMount}
+          busy={c.busy}
+        />
       </div>
-      <div id="gjs" ref={container} />
-      <p id="editor-status" className="editor-status">
-        {status}
-      </p>
+      {code && editor && (
+        <CodeWorkspace
+          editor={editor}
+          initial={code}
+          restaurant={restaurant}
+          onCancel={() => setCode(null)}
+          onApplied={() => {
+            setDirty(editor.getDirtyCount() > 0);
+            setCode(null);
+            c.setToast('Código aplicado al borrador');
+          }}
+        />
+      )}
+      {c.toast && (
+        <div id="toast" className={styles.toast} role="status">
+          {c.toast}
+        </div>
+      )}
       {preview && (
         <Modal title="Vista previa del borrador" close={() => setPreview(null)}>
           <iframe
-            className="preview"
+            className={styles.preview}
             sandbox=""
+            referrerPolicy="no-referrer"
             title="Vista previa"
-            srcDoc={
-              '<!doctype html><style>' + preview.css + '</style>' + preview.html
-            }
+            srcDoc={pagePreview(preview, restaurant)}
           />
-          <button onClick={() => setPreview(null)}>Cerrar</button>
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() => setPreview(null)}
+          >
+            Cerrar
+          </button>
         </Modal>
       )}
-    </section>
+    </main>
   );
 }

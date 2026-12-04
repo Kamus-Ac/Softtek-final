@@ -19,6 +19,8 @@ from restaurant_backend.database.models import Base
 from restaurant_backend.database.seed import seed_demo
 from restaurant_backend.database.session import Database
 from restaurant_backend.modules.floor import router as floor
+from restaurant_backend.modules.zomak_ai import router as zomak_ai
+from restaurant_backend.modules.zomak_ai.service import ZomakAI
 from restaurant_backend.services.auth import authenticate, authorize
 from restaurant_backend.services.vision_live import LiveVision
 
@@ -57,6 +59,7 @@ def create_app(settings: Settings | None = None):
 
     app = FastAPI(title="Restaurant Platform API", version="0.3.0", lifespan=lifespan)
     app.state.live_vision = LiveVision()
+    app.state.zomak_ai = ZomakAI(settings)
     app.state.database, app.state.settings, app.state.hub, app.state.rate = (
         database,
         settings,
@@ -89,11 +92,15 @@ def create_app(settings: Settings | None = None):
 
     @app.exception_handler(DomainError)
     async def domain_error(request, error):
-        retry = "1" if request.url.path.endswith("/vision/live") else "600"
+        retry = (
+            error.retry_after
+            if error.retry_after is not None
+            else (1 if request.url.path.endswith("/vision/live") else 600)
+        )
         return JSONResponse(
             {"error": str(error), "code": error.code, "requestId": request.state.request_id},
             status_code=error.status,
-            headers={"Retry-After": retry} if error.status == 429 else {},
+            headers={"Retry-After": str(retry)} if error.status == 429 else {},
         )
 
     @app.exception_handler(IntegrityError)
@@ -136,6 +143,7 @@ def create_app(settings: Settings | None = None):
         catalog.router,
         operations.router,
         pages.router,
+        zomak_ai.router,
         vision.router,
         floor.router,
     ]:

@@ -17,6 +17,16 @@ UNSAFE_HTML = re.compile(
 UNSAFE_CSS = re.compile(
     r"@import\b|expression\s*\(|javascript\s*:|data\s*:\s*text/html|<\s*/?\s*(script|style|iframe)", re.I
 )
+PUBLISHED_TAGS = set(
+    "a p div span h1 h2 h3 h4 h5 h6 section article header footer nav main img "
+    "ul ol li strong em br hr table thead tbody tr th td small blockquote".split()
+)
+PUBLISHED_ATTRIBUTES = {
+    "*": ["class", "id", "style"],
+    "a": ["href", "title", "target", "rel"],
+    "img": ["src", "alt", "width", "height"],
+}
+PUBLISHED_PROTOCOLS = {"http", "https", "mailto", "tel"}
 
 
 def validate_page(data: PageInput):
@@ -59,54 +69,21 @@ def save_page(db, rid, data):
     return page_view(row)
 
 
+def sanitize_page_html(html: str):
+    return bleach.clean(
+        html,
+        tags=PUBLISHED_TAGS,
+        attributes=PUBLISHED_ATTRIBUTES,
+        protocols=PUBLISHED_PROTOCOLS,
+        css_sanitizer=CSSSanitizer(),
+    )
+
+
 def publish(db, rid, settings):
     catalog.restaurant(db, rid, lock=True)
     row = get_page(db, rid)
     validate_page(PageInput(project_data=json.loads(row.draft_json), html=row.draft_html, css=row.draft_css))
-    html = bleach.clean(
-        row.draft_html,
-        tags={
-            "a",
-            "p",
-            "div",
-            "span",
-            "h1",
-            "h2",
-            "h3",
-            "h4",
-            "h5",
-            "h6",
-            "section",
-            "article",
-            "header",
-            "footer",
-            "nav",
-            "main",
-            "img",
-            "ul",
-            "ol",
-            "li",
-            "strong",
-            "em",
-            "br",
-            "hr",
-            "table",
-            "thead",
-            "tbody",
-            "tr",
-            "th",
-            "td",
-            "small",
-            "blockquote",
-        },
-        attributes={
-            "*": ["class", "id", "style"],
-            "a": ["href", "title", "target", "rel"],
-            "img": ["src", "alt", "width", "height"],
-        },
-        protocols={"http", "https", "mailto", "tel"},
-        css_sanitizer=CSSSanitizer(),
-    )
+    html = sanitize_page_html(row.draft_html)
     row.published_html, row.published_css, row.published_at = html, row.draft_css, utcnow()
     db.add(PageVersion(restaurant_id=rid, project_json=row.draft_json, html=html, css=row.draft_css))
     db.flush()

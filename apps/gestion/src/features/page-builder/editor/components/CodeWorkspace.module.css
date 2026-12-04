@@ -1,0 +1,206 @@
+.codeWorkspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--text);
+}
+
+.codeToolbar,
+.previewHeader,
+.message,
+.languages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.codeToolbar,
+.previewHeader {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--toolbar);
+}
+
+.codeToolbar {
+  flex-wrap: wrap;
+}
+
+.languages button[aria-pressed='true'] {
+  background: var(--selected-fill);
+  color: var(--selection);
+}
+
+.codeStatus {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.codeStatus[data-dirty='true'] {
+  color: var(--selection);
+}
+
+.message {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.message p {
+  flex: 1;
+  margin: 0;
+}
+
+.codeBody {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.splitter {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--toolbar);
+}
+
+.splitter::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-left: 1px solid var(--line);
+}
+
+.splitter:is(:hover, :focus-visible)::after,
+.codeBody[data-resizing='true'] .splitter::after {
+  border-color: var(--selection);
+}
+
+.codeBody[data-resizing='true'] {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.codeBody[data-resizing='true'] iframe {
+  pointer-events: none;
+}
+
+.fields,
+.codeField,
+.codeField > div,
+.codeField :global(.CodeMirror) {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.codeField {
+  position: relative;
+}
+
+.codeField :global(.CodeMirror) {
+  background: var(--surface);
+  color: var(--text);
+  font:
+    13px/1.65 ui-monospace,
+    Consolas,
+    monospace;
+}
+
+.codeField :global(.CodeMirror-lines) {
+  padding: 10px 0;
+}
+
+.codeField :global(.CodeMirror-line) {
+  padding-left: 10px;
+}
+
+.codeField :global(.CodeMirror-gutters) {
+  border-right: 1px solid var(--line);
+  background: var(--toolbar);
+}
+
+.codeField :global(.CodeMirror-linenumber) {
+  color: var(--muted);
+}
+
+.codeField :global(.CodeMirror-cursor) {
+  border-left-color: var(--text);
+}
+
+.codeField :global(.CodeMirror-selected) {
+  background: var(--selected-fill);
+}
+
+.codeField :global(.cm-tag) {
+  color: #569cd6;
+}
+
+.codeField :global(.cm-attribute),
+.codeField :global(.cm-property) {
+  color: #9cdcfe;
+}
+
+.codeField :global(.cm-qualifier),
+.codeField :global(.cm-def),
+.codeField :global(.cm-builtin) {
+  color: #d7ba7d;
+}
+
+.codeField :global(.cm-keyword) {
+  color: #c586c0;
+}
+
+.codeField :global(.cm-string),
+.codeField :global(.cm-string-2),
+.codeField :global(.cm-atom) {
+  color: #ce9178;
+}
+
+.codeField :global(.cm-number) {
+  color: #b5cea8;
+}
+
+.codeField :global(.cm-comment) {
+  color: #6a9955;
+  font-style: italic;
+}
+
+.codeField :global(.CodeMirror-dialog),
+.codeField :global(.CodeMirror-hints) {
+  border-color: var(--line);
+  background: var(--toolbar);
+  color: var(--text);
+}
+
+.codeField :global(.CodeMirror-hint) {
+  color: var(--text);
+}
+
+.codeField :global(li.CodeMirror-hint-active) {
+  background: var(--selected-fill);
+  color: var(--text);
+}
+
+.previewPane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.previewHeader {
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.previewPane iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: white;
+}
