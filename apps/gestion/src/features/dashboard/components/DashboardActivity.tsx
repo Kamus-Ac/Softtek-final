@@ -1,3 +1,12 @@
+import {
+  Activity as ActivityIcon,
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  ChefHat,
+  Clock3,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime } from '@/lib/format';
 import type { Tab } from '@/types/domain';
@@ -20,6 +29,7 @@ export function DashboardActivity({
   const groups: {
     id: string;
     title: string;
+    icon: LucideIcon;
     tab: Tab;
     empty: string;
     items: Activity[];
@@ -27,6 +37,7 @@ export function DashboardActivity({
   }[] = [
     {
       id: 'waiting',
+      icon: Clock3,
       source: 'tables',
       title: 'Mesas sin atender',
       tab: 'floor',
@@ -41,6 +52,7 @@ export function DashboardActivity({
     },
     {
       id: 'ready',
+      icon: ChefHat,
       source: 'orders',
       title: 'Listos para entregar',
       tab: 'orders',
@@ -51,6 +63,7 @@ export function DashboardActivity({
     },
     {
       id: 'confirmed',
+      icon: CalendarDays,
       source: 'reservations',
       title: 'Reservas por recibir',
       tab: 'reservations',
@@ -66,6 +79,7 @@ export function DashboardActivity({
     },
     {
       id: 'attention',
+      icon: Bell,
       source: 'events',
       title: 'Alertas por revisar',
       tab: 'alerts',
@@ -82,7 +96,9 @@ export function DashboardActivity({
   return (
     <section aria-labelledby="activity-title">
       <div className="activity-heading">
-        <h2 id="activity-title">Pendientes operativos</h2>
+        <h2 id="activity-title">
+          <ActivityIcon aria-hidden /> Pendientes operativos
+        </h2>
         <p>
           Hasta cuatro por grupo. Las reservas incluyen fechas pasadas aún
           confirmadas; revisa su fecha. Las alertas se consultan entre los
@@ -96,7 +112,9 @@ export function DashboardActivity({
             key={group.id}
             aria-labelledby={'activity-' + group.id}
           >
-            <h3 id={'activity-' + group.id}>{group.title}</h3>
+            <h3 id={'activity-' + group.id}>
+              <group.icon aria-hidden /> {group.title}
+            </h3>
             {snapshot.errors[group.source] && (
               <p className="metric-warning">
                 No se pudo consultar este grupo: {snapshot.errors[group.source]}
@@ -150,7 +168,8 @@ export function DashboardActivity({
               className="summary-link"
               onClick={() => c.navigate(group.tab)}
             >
-              Ver sección completa: {group.title.toLowerCase()}
+              Ver sección completa: {group.title.toLowerCase()}{' '}
+              <ArrowRight aria-hidden />
             </button>
           </section>
         ))}
