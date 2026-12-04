@@ -159,7 +159,11 @@ function CodeSession({
 }: WorkspaceProps & { setup: Setup; baseline: PageCode }) {
   const [language, setLanguage] = useState<Language>('html');
   const [draft, setDraft] = useState(baseline);
-  const [preview, setPreview] = useState('');
+  const [preview, setPreview] = useState<{
+    markup: string;
+    draft: PageCode;
+  } | null>(null);
+  const [previewError, setPreviewError] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState<ReturnType<
     typeof preparePageCode
@@ -173,8 +177,33 @@ function CodeSession({
     setDraft((value) => ({ ...value, [field]: text }));
     setError('');
     setPending(null);
-    setPreview('');
   }, []);
+
+  const prepareDraft = useCallback(
+    () =>
+      preparePageCode(
+        editor,
+        {
+          html: draft.html === baseline.html ? initial.html : draft.html,
+          css: draft.css === baseline.css ? initial.css : draft.css,
+        },
+        restaurant,
+      ),
+    [editor, draft, baseline, initial, restaurant],
+  );
+
+  useEffect(() => {
+    if (!preview || preview.draft === draft) return;
+    const refresh = window.setTimeout(() => {
+      try {
+        setPreview({ markup: prepareDraft().preview, draft });
+        setPreviewError('');
+      } catch {
+        setPreviewError('Se muestra la última vista previa válida.');
+      }
+    }, 250);
+    return () => window.clearTimeout(refresh);
+  }, [draft, prepareDraft, preview]);
 
   async function formatActive() {
     const field = language;
@@ -197,16 +226,10 @@ function CodeSession({
   function validate(action: 'preview' | 'apply' | 'export') {
     setError('');
     try {
-      const prepared = preparePageCode(
-        editor,
-        {
-          html: draft.html === baseline.html ? initial.html : draft.html,
-          css: draft.css === baseline.css ? initial.css : draft.css,
-        },
-        restaurant,
-      );
+      const prepared = prepareDraft();
       if (action === 'preview') {
-        setPreview(prepared.preview);
+        setPreview({ markup: prepared.preview, draft });
+        setPreviewError('');
       } else if (action === 'export') {
         const blob = new Blob([draft[language]], {
           type: `text/${language};charset=utf-8`,
@@ -403,10 +426,14 @@ function CodeSession({
           <div className={styles.previewPane}>
             <div className={styles.previewHeader}>
               <strong>Vista previa</strong>
+              {previewError && <span role="status">{previewError}</span>}
               <button
                 type="button"
                 className={workspace.quietButton}
-                onClick={() => setPreview('')}
+                onClick={() => {
+                  setPreview(null);
+                  setPreviewError('');
+                }}
               >
                 Cerrar vista previa
               </button>
@@ -415,7 +442,7 @@ function CodeSession({
               title="Vista previa del código"
               sandbox=""
               referrerPolicy="no-referrer"
-              srcDoc={preview}
+              srcDoc={preview.markup}
             />
           </div>
         )}

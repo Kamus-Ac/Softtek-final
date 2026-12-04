@@ -72,6 +72,25 @@ test('Código conserva los bloques y publica y restaura fragmentos HTML', async 
   await expect(
     mirror.locator('.CodeMirror-code .cm-tag').first(),
   ).toBeVisible();
+  const compact =
+    '<section id="portada-de-prueba" class="portada"><div class="marco"><span>Primero</span><span>Segundo</span></div></section>';
+  await writeCode(compact);
+  await button('Formatear código').click();
+  await expect.poll(readCode).toContain('\n');
+  const formatted = await readCode();
+  expect(formatted).not.toMatch(/^[ \t]*>/m);
+  expect(
+    await page.evaluate(
+      ({ before, after }) => {
+        const fragment = document.createElement('template');
+        fragment.innerHTML = before;
+        const expected = fragment.innerHTML;
+        fragment.innerHTML = after;
+        return fragment.innerHTML === expected;
+      },
+      { before: compact, after: formatted },
+    ),
+  ).toBe(true);
   await writeCode('<h1>Edición cancelada</h1>');
   await expect(
     page.getByRole('status').getByText('Cambios pendientes'),
@@ -115,14 +134,25 @@ test('Código conserva los bloques y publica y restaura fragmentos HTML', async 
   await writeCode(css + '\n#prueba-codigo { color: red');
   await button('Aplicar cambios').click();
   await expect(codeAlert).toContainText('sin cerrar');
-  await writeCode(css + '\n#prueba-codigo { color: rgb(10, 90, 120); }');
+  await writeCode(css + '\n#prueba-codigo { color: rgb(15, 70, 105); }');
   await button('Vista previa del código').click();
   const preview = page.locator('iframe[title="Vista previa del código"]');
+  const previewContent = preview.contentFrame().locator('#prueba-codigo');
   await expect(preview).toHaveAttribute('sandbox', '');
-  await expect(preview.contentFrame().locator('#prueba-codigo')).toHaveCSS(
-    'color',
-    'rgb(10, 90, 120)',
-  );
+  await expect(previewContent).toHaveCSS('color', 'rgb(15, 70, 105)');
+  await writeCode(css + '\n#prueba-codigo { color: red');
+  await expect(
+    page.getByText('Se muestra la última vista previa válida.'),
+  ).toBeVisible();
+  await expect(previewContent).toHaveCSS('color', 'rgb(15, 70, 105)');
+  await writeCode(css + '\n#prueba-codigo { color: rgb(10, 90, 120); }');
+  await expect(previewContent).toHaveCSS('color', 'rgb(10, 90, 120)');
+  await selectLanguage('HTML');
+  await writeCode(html.replace('Contenido nuevo', 'Contenido actualizado'));
+  await expect(previewContent).toHaveText('Contenido actualizado');
+  await button('Cerrar vista previa').click();
+  await expect(preview).toHaveCount(0);
+  await selectLanguage('CSS');
   const download = page.waitForEvent('download');
   await button('Exportar CSS').click();
   expect((await download).suggestedFilename()).toBe('pagina.css');

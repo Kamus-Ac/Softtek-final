@@ -69,7 +69,22 @@ export async function formatCode(language: keyof PageCode, source: string) {
   // Prettier adds a final newline. Preserve the original trailing text and
   // compare the parsed fragments so CSS white-space and inline text stay intact.
   const candidate = output.trimEnd() + (source.match(/\s*$/)?.[0] ?? '');
-  if (fragmentMarkup(candidate) !== fragmentMarkup(source)) {
+  const originalMarkup = fragmentMarkup(source);
+  // Strict formatting can move the terminator of an opening or closing tag
+  // to the next line. Move only that terminator, keeping any text as-is.
+  const tags = /<!--[\s\S]*?-->|<\/?[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+  const hangingBracket = /[ \t]*(\r?\n[ \t]*)>$/;
+  const readable = candidate.replace(tags, (tag) => {
+    const lineBreak = tag.match(hangingBracket)?.[1];
+    if (!lineBreak) return tag;
+    const joined = tag.replace(hangingBracket, '>');
+    // Keep an opening tag multiline by moving the break before its attributes.
+    return joined.includes('\n')
+      ? joined
+      : joined.replace(/^(<[a-z][\w:.-]*)[ \t]+(?=[^\s/>])/i, `$1${lineBreak}`);
+  });
+  if (fragmentMarkup(readable) === originalMarkup) return readable;
+  if (fragmentMarkup(candidate) !== originalMarkup) {
     throw new Error(
       'El formato cambiaría el contenido o los espacios del HTML.',
     );
