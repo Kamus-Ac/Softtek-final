@@ -1,0 +1,352 @@
+:global(.management-shell):has(.vision) {
+  --vision-surface: #1e1e1e;
+  --vision-toolbar: #252525;
+  --vision-panel: #292929;
+  --vision-control: #333;
+  --vision-line: #404040;
+  --vision-text: #f5f5f5;
+  --vision-muted: #b0b0b0;
+  --vision-accent: #79b4fc;
+  --vision-selected: #293a50;
+  color-scheme: dark;
+  background: var(--vision-surface);
+  color: var(--vision-text);
+  font:
+    13px/1.4 Inter,
+    system-ui,
+    sans-serif;
+}
+
+:global(.management-shell):has(.vision) :global(.workspace-nav),
+:global(.management-shell):has(.vision) :global(.mobile-bar) {
+  background: var(--vision-toolbar);
+}
+
+:global(.management-shell):has(.vision) :global(.workspace-nav) {
+  border-inline-end: 1px solid var(--vision-line);
+}
+
+:global(.management-shell):has(.vision) :global(.workspace-nav) button,
+:global(.management-shell):has(.vision) :global(.aside-foot) p,
+:global(.management-shell):has(.vision) :global(.brand) small {
+  color: var(--vision-muted);
+  font-size: 13px;
+}
+
+:global(.management-shell):has(.vision) :global(.brand) > span {
+  border: 1px solid var(--vision-line);
+  border-radius: 6px;
+  background: var(--vision-control);
+  color: var(--vision-text);
+}
+
+:global(.management-shell):has(.vision) :global(.workspace-nav) button:hover {
+  background: var(--vision-control);
+  color: var(--vision-text);
+}
+
+:global(.management-shell):has(.vision)
+  :global(.workspace-nav)
+  [aria-current='page'] {
+  border-radius: 5px;
+  background: var(--vision-selected);
+  color: var(--vision-accent);
+}
+
+:global(.management-shell):has(.vision) :global(.workspace) > header {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--vision-line);
+}
+
+:global(.management-shell):has(.vision) :global(.workspace) h1 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+:global(.management-shell):has(.vision) :global(.workspace) :global(.eyebrow) {
+  color: var(--vision-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:global(.management-shell):has(.vision)
+  :global(.header-tools)
+  :is(a, button, span[role='status']),
+:global(.management-shell):has(.vision) :global(.mobile-bar) button {
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--vision-line);
+  border-radius: 5px;
+  background: var(--vision-toolbar);
+  color: var(--vision-text);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+:global(.management-shell):has(.vision) :global(.workspace-nav) select {
+  border-color: var(--vision-line);
+  background: var(--vision-control);
+  color: var(--vision-text);
+}
+
+:global(.management-shell):has(.vision) :focus-visible {
+  outline: 2px solid var(--vision-accent);
+  outline-offset: 2px;
+}
+
+.vision {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--vision-line);
+  border-radius: 7px;
+  background: var(--vision-panel);
+}
+
+.panelHeader {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--vision-line);
+  border-radius: 6px 6px 0 0;
+  background: var(--vision-toolbar);
+}
+
+.panelHeader h2,
+.zonesTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.panelHeader svg,
+.zonesTitle svg {
+  color: var(--vision-accent);
+}
+
+.panelBody {
+  display: flow-root;
+  padding: 14px;
+}
+
+.vision :is(h2, h3, button, p) > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.6;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.formGrid label {
+  min-width: 0;
+  gap: 5px;
+  color: var(--vision-muted);
+  font-size: 12px;
+}
+
+.formGrid :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--vision-line);
+  border-radius: 5px;
+  background: var(--vision-surface);
+  color: var(--vision-text);
+  font-size: 13px;
+}
+
+.formGrid input::placeholder {
+  color: var(--vision-muted);
+}
+
+.formGrid input[type='file']::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 2px 7px;
+  border: 1px solid var(--vision-line);
+  border-radius: 3px;
+  background: var(--vision-control);
+  color: var(--vision-text);
+  cursor: pointer;
+}
+
+.formGrid > button {
+  justify-self: start;
+}
+
+.vision button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--vision-line);
+  border-radius: 5px;
+  background: var(--vision-control);
+  color: var(--vision-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vision button:hover:not(:disabled) {
+  background: var(--vision-line);
+}
+
+.vision .primary {
+  border-color: #e7e7e7;
+  background: #e7e7e7;
+  color: #252525;
+  font-weight: 650;
+}
+
+.vision .primary:hover:not(:disabled) {
+  background: var(--vision-text);
+}
+
+.vision .danger {
+  color: #ff9d9d;
+}
+
+.actions,
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.segmented {
+  width: fit-content;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--vision-line);
+  border-radius: 6px;
+  background: var(--vision-surface);
+}
+
+.segmented button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.vision button:is([aria-pressed='true'], [data-active='true']) {
+  border-color: var(--vision-accent);
+  background: var(--vision-selected);
+  color: var(--vision-accent);
+}
+
+.muted {
+  margin: 12px 0 0;
+  color: var(--vision-muted);
+}
+
+.muted + .actions,
+.muted + .segmented {
+  margin-top: 8px;
+}
+
+.note,
+.observation:not(:empty) {
+  padding: 9px 11px;
+  border: 1px solid var(--vision-line);
+  border-radius: 5px;
+  background: var(--vision-surface);
+  color: var(--vision-muted);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.note svg {
+  color: var(--vision-accent);
+}
+
+.observation:not(:empty) {
+  margin-top: 12px;
+}
+
+.liveStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 4px 7px;
+  border: 1px solid var(--vision-line);
+  border-radius: 5px;
+  background: var(--vision-surface);
+  color: var(--vision-muted);
+}
+
+.liveStatus[data-status='live'] {
+  color: #8de2b3;
+}
+
+.liveStatus[data-status='denied'] {
+  color: #ff9d9d;
+}
+
+.liveStatus:is([data-status='connecting'], [data-status='retrying']) {
+  color: var(--vision-accent);
+}
+
+.vision .media {
+  margin: 14px auto 0;
+  overflow: hidden;
+  border-radius: 5px;
+  outline: 1px solid var(--vision-line);
+  background: #181818;
+}
+
+.media video {
+  display: block;
+}
+
+.scenario,
+.zonesTitle,
+.zoneRow {
+  border-top: 1px solid var(--vision-line);
+}
+
+.scenario,
+.zonesTitle {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.zoneRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-top: 8px;
+}
+
+@media (max-width: 620px) {
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vision button {
+    min-height: 40px;
+  }
+}

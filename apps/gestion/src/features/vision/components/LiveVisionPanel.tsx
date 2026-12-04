@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Panel } from '@/components/ui/Controls';
+import { Image as ImageIcon, Layers2, Radio, Video, VideoOff } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { ApiError } from '@/lib/api-client';
+import { VisionPanel } from './VisionPanel';
+import styles from './Vision.module.css';
 
 type LiveFrame = {
   restaurantId: string;
@@ -46,14 +48,15 @@ export function LiveVisionPanel({
 }: Pick<Workspace, 'api' | 'base' | 'rid'>) {
   const [open, setOpen] = useState(false);
   return (
-    <Panel title="En vivo">
-      <div className="actions">
+    <VisionPanel title="En vivo" icon={Radio}>
+      <div className={styles.actions}>
         <button onClick={() => setOpen((value) => !value)}>
+          {open ? <VideoOff aria-hidden /> : <Video aria-hidden />}
           {open ? 'Cerrar visor' : 'Abrir visor en vivo'}
         </button>
       </div>
       {open && <LiveFeed api={api} base={base} rid={rid} />}
-    </Panel>
+    </VisionPanel>
   );
 }
 
@@ -131,34 +134,38 @@ function LiveFeed({ api, base, rid }: Pick<Workspace, 'api' | 'base' | 'rid'>) {
     showMasks && frame?.analysisStatus === 'ready' && frame.annotatedJpeg;
   return (
     <>
-      <p role="status">{statusLabel[view.status]}</p>
+      <p role="status" className={styles.liveStatus} data-status={view.status}>
+        <Radio aria-hidden /> {statusLabel[view.status]}
+      </p>
       {frame && (
         <>
-          <p>
+          <p className={styles.muted}>
             {frame.source === 'sample' ? 'Fuente de prueba' : 'Cámara USB'}
             {frame.sourceLabel ? ' · ' + frame.sourceLabel : ''}
             {' · ' + analysisLabel[frame.analysisStatus]}
           </p>
-          <div className="actions">
+          <div className={styles.segmented}>
             <button
               type="button"
               aria-pressed={!showMasks}
               onClick={() => setShowMasks(false)}
             >
-              Original
+              <ImageIcon aria-hidden /> Original
             </button>
             <button
               type="button"
               aria-pressed={showMasks}
               onClick={() => setShowMasks(true)}
             >
-              Máscaras
+              <Layers2 aria-hidden /> Máscaras
             </button>
           </div>
           {showMasks && !annotated && (
-            <p>Mostrando la imagen original mientras llegan las máscaras.</p>
+            <p className={styles.muted}>
+              Mostrando la imagen original mientras llegan las máscaras.
+            </p>
           )}
-          <div className="vision-scene">
+          <div className={`vision-scene ${styles.media}`}>
             {/* Private, in-memory JPEG. Next's optimizer would make a separate request. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

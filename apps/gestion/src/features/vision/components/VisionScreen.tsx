@@ -1,10 +1,32 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  ConciergeBell,
+  Crosshair,
+  Eraser,
+  Hourglass,
+  Info,
+  Pentagon,
+  Save,
+  ScanLine,
+  Trash2,
+  UsersRound,
+  Utensils,
+} from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Frame, Table, Zone, VideoSource } from '@/types/domain';
-import { Panel } from '@/components/ui/Controls';
 import { errorMessage } from '@/lib/format';
 import { LiveVisionPanel } from './LiveVisionPanel';
+import { VisionPanel } from './VisionPanel';
+import styles from './Vision.module.css';
+
+const scenarios = [
+  ['arrive', '1. Llegan comensales', UsersRound],
+  ['wait', '2. Espera sin atención', Hourglass],
+  ['attend', '3. Mesero atiende', ConciergeBell],
+  ['dish', '4. Llega un platillo', Utensils],
+] as const;
 
 export function VisionScreen({ c }: { c: Workspace }) {
   const [tables, setTables] = useState<Table[]>([]);
@@ -82,7 +104,7 @@ export function VisionScreen({ c }: { c: Workspace }) {
   const formatPoints = (list: [number, number][]) =>
     list.map(([x, y]) => x * 1000 + ',' + y * 1000).join(' ');
   return (
-    <>
+    <div className={styles.vision}>
       {session && (
         <LiveVisionPanel
           key={base + ':' + session.accessToken}
@@ -91,9 +113,9 @@ export function VisionScreen({ c }: { c: Workspace }) {
           rid={c.rid}
         />
       )}
-      <Panel title="Fuente de video">
+      <VisionPanel title="Fuente de video" icon={Camera}>
         <form
-          className="form-grid"
+          className={styles.formGrid}
           onSubmit={(event) => {
             event.preventDefault();
             void c.run(async () => {
@@ -156,19 +178,22 @@ export function VisionScreen({ c }: { c: Workspace }) {
               }}
             />
           </label>
-          <button disabled={c.busy}>Guardar fuente</button>
+          <button className={styles.primary} disabled={c.busy}>
+            <Save aria-hidden /> Guardar fuente
+          </button>
         </form>
-        <p>
+        <p className={styles.muted}>
           El video local se reproduce en tu navegador y no se sube al servidor.
           RTSP requiere el adaptador de visión pendiente.
         </p>
-      </Panel>
-      <Panel title="Escena y calibración">
-        <p className="note">
+      </VisionPanel>
+      <VisionPanel title="Escena y calibración" icon={ScanLine}>
+        <p className={styles.note}>
+          <Info aria-hidden />
           Modo demo guiado. Los fotogramas son reales; las observaciones se
           introducen con los botones. DINO/SAM todavía no ejecutan inferencia.
         </p>
-        <div className="form-grid">
+        <div className={styles.formGrid}>
           <label>
             Mesa de la escena
             <select
@@ -196,7 +221,7 @@ export function VisionScreen({ c }: { c: Workspace }) {
             </select>
           </label>
         </div>
-        <div className="vision-scene">
+        <div className={`vision-scene ${styles.media}`}>
           {videoUrl && source.kind === 'file' ? (
             <video controls src={videoUrl} style={{ width: '100%' }} />
           ) : (
@@ -253,21 +278,23 @@ export function VisionScreen({ c }: { c: Workspace }) {
             </>
           )}
         </div>
-        <p id="zone-hint">
+        <p id="zone-hint" className={styles.muted}>
           {drawing
             ? points.length + ' puntos. Guarda al terminar.'
             : 'Selecciona una mesa y dibuja su zona sobre la imagen.'}
         </p>
-        <div className="actions">
+        <div className={styles.actions}>
           <button
+            data-active={drawing}
             onClick={() => {
               setDrawing(true);
               setPoints([]);
             }}
           >
-            Dibujar zona
+            <Crosshair aria-hidden /> Dibujar zona
           </button>
           <button
+            className={styles.primary}
             disabled={c.busy}
             onClick={() =>
               void c.run(async () => {
@@ -278,17 +305,14 @@ export function VisionScreen({ c }: { c: Workspace }) {
               })
             }
           >
-            Guardar zona
+            <Save aria-hidden /> Guardar zona
           </button>
-          <button onClick={() => setPoints([])}>Borrar puntos</button>
+          <button onClick={() => setPoints([])}>
+            <Eraser aria-hidden /> Borrar puntos
+          </button>
         </div>
-        <div className="actions scenario">
-          {[
-            ['arrive', '1. Llegan comensales'],
-            ['wait', '2. Espera sin atención'],
-            ['attend', '3. Mesero atiende'],
-            ['dish', '4. Llega un platillo'],
-          ].map(([action, label]) => (
+        <div className={`${styles.actions} ${styles.scenario}`}>
+          {scenarios.map(([action, label, Icon]) => (
             <button
               disabled={c.busy}
               key={action}
@@ -313,30 +337,35 @@ export function VisionScreen({ c }: { c: Workspace }) {
                 })
               }
             >
-              {label}
+              <Icon aria-hidden /> {label}
             </button>
           ))}
         </div>
-        <div id="observation" role="status">
+        <div id="observation" role="status" className={styles.observation}>
           {observation}
         </div>
-        <h3>Zonas guardadas</h3>
+        <h3 className={styles.zonesTitle}>
+          <Pentagon aria-hidden /> Zonas guardadas
+        </h3>
         {zones.map((z) => (
-          <p key={z.id}>
-            {tables.find((t) => t.id === z.tableId)?.label} · {z.points.length}{' '}
-            puntos{' '}
+          <p key={z.id} className={styles.zoneRow}>
+            <span>
+              {tables.find((t) => t.id === z.tableId)?.label} ·{' '}
+              {z.points.length} puntos
+            </span>
             <button
+              className={styles.danger}
               onClick={() =>
                 void c.run(async () => {
                   await c.mutate('/zones/' + z.id, 'DELETE');
                 })
               }
             >
-              Eliminar zona
+              <Trash2 aria-hidden /> Eliminar zona
             </button>
           </p>
         ))}
-      </Panel>
-    </>
+      </VisionPanel>
+    </div>
   );
 }
