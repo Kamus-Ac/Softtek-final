@@ -150,12 +150,13 @@ def save_line_details(db, rid, item_id, snapshot):
     )
 
 
-def line_details(db, rid, oid):
-    rows = db.scalars(
+def line_details(db, rid, oid=None):
+    query = (
         select(OrderLineDetails)
         .join(OrderItem, OrderItem.id == OrderLineDetails.order_item_id)
-        .where(
-            OrderLineDetails.restaurant_id == rid, OrderItem.restaurant_id == rid, OrderItem.order_id == oid
-        )
+        .where(OrderLineDetails.restaurant_id == rid, OrderItem.restaurant_id == rid)
     )
+    if oid is not None:
+        query = query.where(OrderItem.order_id == oid)
+    rows = db.scalars(query)
     return {row.order_item_id: json.loads(row.document_json) for row in rows}

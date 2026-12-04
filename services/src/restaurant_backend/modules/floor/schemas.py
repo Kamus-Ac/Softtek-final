@@ -100,6 +100,7 @@ class MealResponse(Input):
 
 class ServiceOrderResponse(Input):
     id: str
+    revision: int = Field(default=0, ge=0)
     item: str
     status: str
     created_at: datetime

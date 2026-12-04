@@ -12,7 +12,9 @@ from restaurant_backend.database.models import (
     VisionState,
 )
 from restaurant_backend.modules.floor.availability import require_ready
+from restaurant_backend.modules.ordering import history
 from restaurant_backend.modules.ordering import service as ordering
+from restaurant_backend.modules.ordering.models import OrderState
 from restaurant_backend.services import auth, catalog
 from restaurant_backend.services.serialization import serialize
 
@@ -58,20 +60,37 @@ def attended(db, rid, tid):
         state.elapsed_seconds = 0
 
 
-def order_view(db, order):
-    table = db.get(Table, order.table_id)
+def order_view(db, order, context=None):
+    table = context["tables"].get(order.table_id) if context is not None else db.get(Table, order.table_id)
     require(table is not None and table.restaurant_id == order.restaurant_id, "Mesa no encontrada", 404)
-    details = ordering.line_details(db, order.restaurant_id, order.id)
+    details = (
+        context["details"]
+        if context is not None
+        else ordering.line_details(db, order.restaurant_id, order.id)
+    )
+    state = context["states"].get(order.id) if context is not None else db.get(OrderState, order.id)
+    require(state is None or state.restaurant_id == order.restaurant_id, "Pedido no encontrado", 404)
+    lines = (
+        context["items"].get(order.id, [])
+        if context is not None
+        else db.scalars(
+            select(OrderItem).where(
+                OrderItem.order_id == order.id, OrderItem.restaurant_id == order.restaurant_id
+            )
+        )
+    )
     return {
-        **serialize(order, exclude=("restaurant_id", "updated_at")),
+        **serialize(order, exclude=("restaurant_id",)),
         "tableLabel": table.label,
+        "revision": state.revision if state else 0,
+        "visitId": state.visit_id if state else None,
         "items": [
             {
                 **serialize(line, exclude=("restaurant_id", "order_id")),
                 **details.get(line.id, {"notes": "", "choices": []}),
             }
             for line in sorted(
-                db.scalars(select(OrderItem).where(OrderItem.order_id == order.id)),
+                lines,
                 key=lambda item: (details.get(item.id, {}).get("position", 0), item.id),
             )
         ],
@@ -79,16 +98,29 @@ def order_view(db, order):
 
 
 def orders(db, rid):
-    return [
-        order_view(db, row)
-        for row in db.scalars(
-            select(Order).where(Order.restaurant_id == rid).order_by(Order.created_at.desc())
-        )
-    ]
+    rows = db.scalars(select(Order).where(Order.restaurant_id == rid).order_by(Order.created_at.desc())).all()
+    if not rows:
+        return []
+    items = {}
+    for item in db.scalars(select(OrderItem).where(OrderItem.restaurant_id == rid)):
+        items.setdefault(item.order_id, []).append(item)
+    context = {
+        "tables": {table.id: table for table in db.scalars(select(Table).where(Table.restaurant_id == rid))},
+        "states": {
+            state.order_id: state
+            for state in db.scalars(select(OrderState).where(OrderState.restaurant_id == rid))
+        },
+        "details": ordering.line_details(db, rid),
+        "items": items,
+    }
+    return [order_view(db, row, context) for row in rows]
 
 
-def create_order(db, rid, data):
+def create_order(db, rid, data, actor=None):
     catalog.restaurant(db, rid, lock=True)
+    existing = history.replay(db, rid, data, actor)
+    if existing is not None:
+        return {**order_view(db, existing), "replayed": True}
     lines = ordering.resolve_lines(db, rid, data.items)
     ensure_visit(db, rid, data.table_id)
     total = sum(line["unit"] * line["quantity"] for line in lines)
@@ -129,29 +161,41 @@ def create_order(db, rid, data):
         ordering.save_line_details(db, rid, item.id, line["snapshot"])
     attended(db, rid, data.table_id)
     catalog.table(db, rid, data.table_id).status = "ordered"
+    visit = db.scalar(
+        select(TableVisit).where(
+            TableVisit.restaurant_id == rid,
+            TableVisit.table_id == data.table_id,
+            TableVisit.closed_at.is_(None),
+        )
+    )
+    history.record(db, order, None, actor, visit_id=visit.id if visit else None)
+    history.save_receipt(db, rid, data, order.id, actor)
     db.flush()
     return order_view(db, order)
 
 
-def transition(db, rid, oid, status, user):
+def transition(db, rid, oid, status, user, expected_revision=None, reason=""):
     catalog.restaurant(db, rid, lock=True)
     row = db.scalar(select(Order).where(Order.id == oid, Order.restaurant_id == rid))
     require(row is not None, "Pedido no encontrado", 404)
+    auth.require_role(user, auth.SERVICE if status in {"served", "cancelled"} else auth.KITCHEN)
+    history.check_revision(db, row, expected_revision)
     transitions = {
         "new": {"preparing", "cancelled"},
         "preparing": {"ready", "cancelled"},
         "ready": {"served"},
     }
     require(status in transitions.get(row.status, set()), "Cambio de estado de pedido no permitido", 409)
-    auth.require_role(user, auth.SERVICE if status in {"served", "cancelled"} else auth.KITCHEN)
+    old_status = row.status
     row.status, row.updated_at = status, utcnow()
+    history.record(db, row, old_status, user, reason)
     if status == "served":
         attended(db, rid, row.table_id)
     db.flush()
     return order_view(db, row)
 
 
-def table_action(db, rid, tid, action):
+def table_action(db, rid, tid, action, actor=None):
     catalog.restaurant(db, rid, lock=True)
     row = catalog.table(db, rid, tid)
     if action == "occupy":
@@ -173,7 +217,9 @@ def table_action(db, rid, tid, action):
             409,
         )
         for order in unpaid:
+            old_status = order.status
             order.status, order.updated_at = "paid", utcnow()
+            history.record(db, order, old_status, actor)
         row.status, row.occupied_at, row.last_service_at = "free", None, None
         for visit in db.scalars(
             select(TableVisit).where(

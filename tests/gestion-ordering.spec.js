@@ -1,4 +1,192 @@
 import { test, expect } from '@playwright/test';
+
+test('un envío confirmado con respuesta perdida se recupera sin duplicarlo', async ({
+  page,
+  request,
+}) => {
+  const ctx = await prepare(request, false);
+  await login(page, ctx);
+  let sent = null;
+  await page.route(
+    '**/api/restaurants/' + ctx.r.id + '/orders',
+    async (route) => {
+      if (route.request().method() === 'POST' && !sent) {
+        sent = route.request().postDataJSON();
+        await route.fetch();
+        await route.abort('failed');
+      } else await route.continue();
+    },
+  );
+  await page
+    .getByRole('button', { name: 'Añadir Tacos QA', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText(
+    'Envío confirmado',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Guardar', exact: true }),
+  ).toBeDisabled();
+  expect(sent.clientRequestId).toMatch(/^[a-f0-9-]{36}$/);
+  const replay = await request.post(ctx.base + '/orders', {
+    headers: ctx.headers,
+    data: sent,
+  });
+  expect(replay.status()).toBe(201);
+  expect((await replay.json()).replayed).toBe(true);
+  const orders = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  expect(orders).toHaveLength(1);
+  await page
+    .getByRole('button', { name: 'Ver pedido registrado', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.order-card')).toHaveCount(1);
+  await page.getByText('Historial del pedido', { exact: true }).click();
+  await expect(page.locator('.order-history')).toContainText(
+    'Administrador plataforma',
+  );
+  const history = await (
+    await request.get(ctx.base + '/orders/' + orders[0].id + '/history', {
+      headers: ctx.headers,
+    })
+  ).json();
+  expect(history.events).toHaveLength(1);
+});
+
+test('una revisión obsoleta no cancela el cambio de otra sesión', async ({
+  page,
+  request,
+}) => {
+  const ctx = await prepare(request, false);
+  await login(page, ctx);
+  await page
+    .getByRole('button', { name: 'Añadir Tacos QA', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const before = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  let frozen = true;
+  await page.route(
+    '**/api/restaurants/' + ctx.r.id + '/orders',
+    async (route) => {
+      if (route.request().method() === 'GET' && frozen)
+        await route.fulfill({ json: before });
+      else await route.continue();
+    },
+  );
+  await nav(page, 'Cocina');
+  await expect(
+    page.getByRole('button', { name: 'Preparar', exact: true }),
+  ).toBeVisible();
+  const email = 'cocina-' + ctx.r.slug + '@qa.test';
+  const member = await request.post(ctx.base + '/users', {
+    headers: ctx.headers,
+    data: {
+      name: 'Cocina simultánea',
+      email,
+      password: 'testpass123',
+      role: 'cocina',
+    },
+  });
+  expect(member.status()).toBe(201);
+  const session = await (
+    await request.post(API + '/api/auth/login', {
+      data: { email, password: 'testpass123' },
+    })
+  ).json();
+  const changed = await request.patch(ctx.base + '/orders/' + before[0].id, {
+    headers: { authorization: 'Bearer ' + session.accessToken },
+    data: { status: 'preparing', expectedRevision: before[0].revision },
+  });
+  expect(changed.status()).toBe(200);
+  await page
+    .getByRole('button', { name: 'Cancelar pedido', exact: true })
+    .click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'El pedido cambió',
+  );
+  const current = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  expect(current[0].status).toBe('preparing');
+  expect(current[0].revision).toBe(2);
+  frozen = false;
+  await nav(page, 'Pedidos');
+  await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Listo para entregar', exact: true }),
+  ).toBeVisible();
+  await page.getByText('Historial del pedido', { exact: true }).click();
+  await expect(page.locator('.order-history')).toContainText(
+    'Cocina simultánea',
+  );
+  await expect(page.locator('.order-history')).toContainText(
+    'Nuevo a Preparando',
+  );
+});
+
+test('un catálogo tardío no abre un pedido en el restaurante que se seleccionó después', async ({
+  page,
+  request,
+}) => {
+  const old = await prepare(request, false),
+    next = await prepare(request, false);
+  await login(page, old);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  let release, started, finished;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const pending = new Promise((resolve) => {
+    started = resolve;
+  });
+  const done = new Promise((resolve) => {
+    finished = resolve;
+  });
+  await page.route(
+    '**/api/restaurants/' + old.r.id + '/ordering-menu',
+    async (route) => {
+      const response = await route.fetch();
+      started();
+      await gate;
+      await route.fulfill({ response }).catch(() => {});
+      finished();
+    },
+  );
+  await page.getByRole('button', { name: '+ Pedido', exact: true }).click();
+  await pending;
+  await openMenu(page);
+  await page
+    .getByRole('combobox', { name: 'Restaurante', exact: true })
+    .selectOption(next.r.id);
+  release();
+  await done;
+  await expect(
+    page.getByRole('main', { name: 'Resumen', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await nav(page, 'Pedidos');
+  await page.getByRole('button', { name: '+ Pedido', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Añadir Tacos QA', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(
+    await (
+      await request.get(old.base + '/orders', { headers: old.headers })
+    ).json(),
+  ).toEqual([]);
+  const saved = await (
+    await request.get(next.base + '/orders', { headers: next.headers })
+  ).json();
+  expect(saved).toHaveLength(1);
+  expect(saved[0].items[0].productId).toBe(next.product.id);
+});
 const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 const options = {

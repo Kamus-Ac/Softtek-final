@@ -3,11 +3,20 @@ import type { Order } from '@/types/domain';
 import { Panel, Status, Empty } from '@/components/ui/Controls';
 import { labels, kitchen, service } from '@/config/navigation';
 import { money, dateTime } from '@/lib/format';
+import { OrderHistory } from './OrderHistory';
 export function OrdersScreen({ c }: { c: Workspace }) {
   const role = c.session!.user.role;
   const transition = (order: Order, status: string) =>
     void c.run(async () => {
-      await c.mutate('/orders/' + order.id, 'PATCH', { status });
+      try {
+        await c.mutate('/orders/' + order.id, 'PATCH', {
+          status,
+          expectedRevision: order.revision ?? 0,
+        });
+      } catch (error) {
+        c.refresh();
+        throw error;
+      }
     });
   const card = (o: Order) => (
     <article
@@ -43,6 +52,11 @@ export function OrdersScreen({ c }: { c: Workspace }) {
         {o.notes} · {dateTime(o.createdAt)}
       </small>
       <p>{money(o.totalCents)}</p>
+      <small>
+        Revisión {o.revision ?? 0} · actualizado{' '}
+        {dateTime(o.updatedAt || o.createdAt)}
+      </small>
+      <OrderHistory c={c} orderId={o.id} revision={o.revision ?? 0} />
       <div className="actions">
         {kitchen(role) && o.status === 'new' && (
           <button disabled={c.busy} onClick={() => transition(o, 'preparing')}>

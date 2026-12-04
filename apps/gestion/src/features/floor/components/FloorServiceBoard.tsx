@@ -27,9 +27,15 @@ export function FloorServiceBoard({
       void c.run(() => c.newOrder(table.id));
     else if (signal.kind === 'ready')
       void c.run(async () => {
-        await c.mutate('/orders/' + signal.ready[0].id, 'PATCH', {
-          status: 'served',
-        });
+        try {
+          await c.mutate('/orders/' + signal.ready[0].id, 'PATCH', {
+            status: 'served',
+            expectedRevision: signal.ready[0].revision ?? 0,
+          });
+        } catch (error) {
+          c.refresh();
+          throw error;
+        }
         c.setToast('Entrega completa registrada · ' + table.label);
       });
     else if (signal.kind === 'clearing' && table.activeVisit?.visual)

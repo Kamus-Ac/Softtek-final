@@ -1,6 +1,7 @@
 from datetime import date, time
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -73,6 +74,7 @@ class OrderLine(Input):
 
 class OrderInput(Input):
     table_id: str
+    client_request_id: UUID | None = None
     notes: str = Field(default="", max_length=500)
     items: list[OrderLine] = Field(min_length=1, max_length=40)
 

@@ -78,6 +78,8 @@ export interface OrderItem {
 }
 export interface Order {
   id: string;
+  revision?: number;
+  visitId?: string | null;
   tableId: string;
   tableLabel: string;
   item: string;
@@ -85,6 +87,7 @@ export interface Order {
   notes: string;
   totalCents: number;
   createdAt: string;
+  updatedAt?: string;
   items?: OrderItem[];
 }
 export interface Reservation {

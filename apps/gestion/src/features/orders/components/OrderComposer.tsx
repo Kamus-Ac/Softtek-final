@@ -33,6 +33,11 @@ export function OrderComposer({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    orderId: string;
+    status: string;
+  } | null>(null);
   const sending = useRef(false);
   const alive = useRef(true);
   const controller = useRef<AbortController | null>(null);
@@ -90,7 +95,7 @@ export function OrderComposer({
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current || c.offline) return;
+    if (sending.current || c.offline || confirmedOrder) return;
     setError('');
     if (!readyTable) {
       setError('Selecciona una mesa lista.');
@@ -107,23 +112,48 @@ export function OrderComposer({
     controller.current = new AbortController();
     await c.run(async () => {
       try {
-        await c.api.request(c.base + '/orders', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-          signal: AbortSignal.any([
-            controller.current!.signal,
-            AbortSignal.timeout(10000),
-          ]),
-        });
+        const result = await c.api.request<{ id: string; replayed?: boolean }>(
+          c.base + '/orders',
+          {
+            method: 'POST',
+            body: JSON.stringify({ ...payload, clientRequestId: requestId }),
+            signal: AbortSignal.any([
+              controller.current!.signal,
+              AbortSignal.timeout(10000),
+            ]),
+          },
+        );
         if (!alive.current) return;
         c.refresh();
         c.setModal(null);
-        c.setToast('Pedido enviado a cocina');
+        c.setToast(
+          result.replayed
+            ? 'Envío ya registrado · pedido recuperado'
+            : 'Pedido enviado a cocina',
+        );
       } catch (err) {
         if (!alive.current) return;
+        let receipt: { orderId: string; status: string } | null = null;
+        try {
+          receipt = await c.api.request(
+            c.base + '/order-requests/' + requestId,
+            {
+              signal: AbortSignal.timeout(5000),
+            },
+          );
+        } catch {
+          /* Without confirmation keep the same request ID for a safe retry. */
+        }
+        if (!alive.current) return;
+        if (receipt) {
+          setConfirmedOrder(receipt);
+          c.refresh();
+        }
         setError(
           errorMessage(err) +
-            ' Se conservó el borrador. Si se interrumpió el envío, revisa Pedidos antes de volver a enviarlo.',
+            (receipt
+              ? ' El servidor confirmó este envío. Revisa el pedido registrado antes de crear otro.'
+              : ' Se conservó el borrador y su identificador. Volver a confirmar no crea otro pedido con el mismo envío.'),
         );
         throw err;
       } finally {
@@ -425,6 +455,21 @@ export function OrderComposer({
           </section>
         </div>
         <div className="order-compose-footer">
+          {confirmedOrder && (
+            <p role="status">
+              Envío confirmado · {confirmedOrder.orderId.slice(0, 8)}
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  c.setModal(null);
+                  c.navigate('orders', confirmedOrder.orderId);
+                }}
+              >
+                Ver pedido registrado
+              </button>
+            </p>
+          )}
           <div aria-live="polite">
             <strong>
               Total estimado: {money(draftTotal(lines, products))}
@@ -447,6 +492,7 @@ export function OrderComposer({
                 c.offline ||
                 !lines.length ||
                 !readyTable ||
+                !!confirmedOrder ||
                 !!draftError(lines, products)
               }
             >

@@ -3,6 +3,7 @@ from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.database.models import MailOutbox
+from restaurant_backend.modules.ordering.schemas import OrderTransition
 from restaurant_backend.schemas.inputs import Booking, OrderInput, Transition
 from restaurant_backend.services import auth, orders, reports, reservations
 from restaurant_backend.services.serialization import serialize
@@ -19,15 +20,17 @@ def list_orders(rid: str, db: DB, user: CurrentUser):
 @router.post("/orders", status_code=201)
 async def create_order(rid: str, data: OrderInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.SERVICE)
-    result = orders.create_order(db, rid, data)
+    result = orders.create_order(db, rid, data, user)
     await commit(request, db, rid, "orders")
     return result
 
 
 @router.patch("/orders/{oid}")
-async def change_order(rid: str, oid: str, data: Transition, request: Request, db: DB, user: CurrentUser):
+async def change_order(
+    rid: str, oid: str, data: OrderTransition, request: Request, db: DB, user: CurrentUser
+):
     auth.authorize(user, rid)
-    result = orders.transition(db, rid, oid, data.status, user)
+    result = orders.transition(db, rid, oid, data.status, user, data.expected_revision, data.reason)
     await commit(request, db, rid, "orders")
     return result
 
@@ -35,7 +38,7 @@ async def change_order(rid: str, oid: str, data: Transition, request: Request, d
 @router.post("/tables/{tid}/{action}")
 async def table_action(rid: str, tid: str, action: str, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.SERVICE)
-    result = orders.table_action(db, rid, tid, action)
+    result = orders.table_action(db, rid, tid, action, user)
     await commit(request, db, rid, "tables")
     return result
 

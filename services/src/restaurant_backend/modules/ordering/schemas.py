@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -45,3 +46,32 @@ class OptionsDocument(Input):
 
 class OptionsInput(OptionsDocument):
     expected_revision: int = Field(ge=0, strict=True)
+
+
+class OrderTransition(Input):
+    status: str
+    expected_revision: int | None = Field(default=None, ge=0, strict=True)
+    reason: str = Field(default="", max_length=500)
+
+
+class OrderEventResponse(Input):
+    revision: int = Field(ge=1)
+    from_status: str | None
+    to_status: str
+    actor_id: str | None
+    actor_name: str
+    source: str
+    reason: str
+    occurred_at: datetime
+
+
+class HistoryResponse(Input):
+    revision: int = Field(ge=0)
+    events: list[OrderEventResponse]
+    has_legacy_gap: bool
+
+
+class RequestReceiptResponse(Input):
+    order_id: str
+    status: str
+    revision: int = Field(ge=0)

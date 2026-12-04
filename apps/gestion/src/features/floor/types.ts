@@ -47,6 +47,7 @@ export interface PlaceObservation {
 }
 export interface ServiceOrder {
   id: string;
+  revision?: number;
   item: string;
   status: string;
   createdAt: string;

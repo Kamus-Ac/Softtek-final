@@ -100,9 +100,19 @@ Desde **Menú → Variantes y extras**, gerencia puede crear hasta ocho grupos p
 
 El servidor calcula los precios desde SQL, valida producto/opciones/mesa y compara precio/revisión con los consultados al abrir el carrito. No acepta un precio libre del navegador. Ante un precio cambiado, **Actualizar catálogo** conserva cantidades/notas y pide revisar el nuevo total. Las opciones retiradas requieren revisión explícita; no se sustituyen por otras. Los pedidos anteriores mantienen el nombre/precio/opciones capturados al crearlos.
 
-La selección por línea no equivale a entrega parcial, división de cuenta o inventario: esas tareas siguen pendientes. No hay escrituras offline ni reenvío automático. Si el envío se interrumpe sin confirmación, revisar Pedidos antes de repetirlo; la idempotencia de servidor se completa en G03-T02. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
+La selección por línea no equivale a entrega parcial, división de cuenta o inventario: esas tareas siguen pendientes. No hay escrituras offline ni reenvío automático. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
 
 Migración aditiva: `ordering_0008`, en `services/migrations/versions/0008_ordering_options.py`. Validar URL/respaldo y aplicar `migrate` antes de usar código nuevo con una base existente. Las pruebas migran únicamente sus bases temporales.
+
+### Historial y envíos: avance G03-T02 en revisión
+
+Pedidos y Cocina muestran la revisión y permiten desplegar **Historial del pedido**, con estados, autor capturado y fechas CDMX. Los pedidos anteriores a esta auditoría se identifican como tales: no se inventan usuarios ni eventos históricos. Los datos iniciales nuevos de simulación se etiquetan como ficticios.
+
+El carrito conserva un `clientRequestId` UUID mientras está abierto. Repetir el mismo contenido con esa clave y usuario recupera el pedido existente; cambiar el contenido o usuario produce 409. Si se pierde la respuesta, se consulta el recibo antes de mostrar **Envío confirmado** y se bloquea otro envío desde ese carrito. Si no hay confirmación, revisar Pedidos y reintentar el mismo borrador: no abrir otro suponiendo que el primero falló. No se guarda el borrador al recargar ni se deduplican carritos nuevos con otra clave.
+
+Las transiciones de Pedidos/Cocina y la entrega rápida de Mesas envían `expectedRevision`. Ante conflicto se pide actualizar; no se reaplica una intención antigua automáticamente. Ambos campos siguen siendo opcionales para clientes anteriores, que no obtienen esa protección si no los envían.
+
+Requiere la migración aditiva `ordering_0009` en `services/migrations/versions/0009_ordering_history.py`. GET `/api/restaurants/{rid}/orders/{oid}/history` consulta el historial autorizado; GET `/api/restaurants/{rid}/order-requests/{request_id}` solo devuelve el recibo al usuario que registró ese envío. La documentación contractual beta de estos campos/rutas sigue pendiente de cierre; G03-T02 permanece abierta en Tasks. No se certifica PostgreSQL real.
 
 ### Pruebas de esta entrega
 

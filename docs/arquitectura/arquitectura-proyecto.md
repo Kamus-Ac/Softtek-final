@@ -173,6 +173,8 @@ Relaciones principales, simplificadas:
 
 La extensión de Pedidos está en [modules/ordering/models.py](../../services/src/restaurant_backend/modules/ordering/models.py). `ordering_product_options` guarda grupos/opciones con revisión por producto; `ordering_line_details` referencia `order_items` y conserva posición, notas y selecciones capturadas. No duplica las tablas generales ni cambia importes de pedidos anteriores.
 
+El avance G03-T02 añade `ordering_order_state` (revisión y visita conocida), `ordering_order_events` (transiciones con autor capturado) y `ordering_requests` (recibos por restaurante/UUID/usuario). La lógica está en [ordering/history.py](../../services/src/restaurant_backend/modules/ordering/history.py), las rutas/DTO en el mismo módulo y la consulta visual en [OrderHistory.tsx](../../apps/gestion/src/features/orders/components/OrderHistory.tsx). Los pedidos antiguos conservan su falta de historial, sin reconstrucciones ficticias. La tarea y la actualización del contrato beta siguen en revisión.
+
 ```text
 restaurants
 |-- users / products / restaurant_pages / zones / vision_*
@@ -211,6 +213,7 @@ Reglas importantes:
                 '-- 0006_floor_meal_progress.py  floor_0006    Avance de comida
                     '-- 0007_floor_places.py     floor_0007    Observación por lugar
                         '-- 0008_ordering_options.py  ordering_0008    Opciones y notas por línea
+                            '-- 0009_ordering_history.py  ordering_0009    Revisiones, eventos y recibos
 ```
 
 [cli.py](../../services/src/restaurant_backend/cli.py) ejecuta `alembic upgrade head` con el comando:

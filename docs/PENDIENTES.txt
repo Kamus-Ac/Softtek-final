@@ -1,3 +1,34 @@
+ACTUALIZACION DE CONTINUIDAD - 4 DE DICIEMBRE DE 2026
+
+Este bloque prevalece sobre las notas historicas de noviembre que siguen abajo.
+- Carpeta activa: Softtek-final. No modificar restaurant-pos.
+- Rama de trabajo/fork: bdiazsofttek-oss/Softtek-final:feat/PWA-improvement.
+- Destino del PR: Kamus-Ac/Softtek-final:PWA-impruvement (nombre existente).
+  El PR #5 anterior ya fue fusionado; este avance necesita un PR nuevo.
+- Brandon solicito commit y push de todo el avance, aunque la fase 03 sigue
+  abierta. Esta publicacion es un corte solicitado, no el cierre de la fase.
+- G-UX03B publicado en aa0629ee: Mesas 3D, senales y observaciones por lugar.
+- G03-T01 terminado en 3fa8e2eb: carrito, variantes, extras y notas por linea.
+- G03-T02 sigue en revision: historial con autor, revisiones y recibos de envio
+  contra duplicados, incluso si se pierde la respuesta. Modulo Python aislado
+  en services/src/restaurant_backend/modules/ordering/history.py.
+- Migracion nueva: ordering_0009. Con respaldo y DATABASE_URL revisada, aplicar
+  uv run --project services python -m restaurant_backend.cli migrate antes
+  de usar este codigo con una base existente. No se migro una base manual.
+- Las claves de envio y revisiones son opcionales para clientes antiguos;
+  Gestion nueva las envia. La clave dura mientras esta abierto ese carrito:
+  no garantiza deduplicacion de otro carrito ni recuperacion tras recargar.
+- Antes de cerrar G03-T02, actualizar docs/contracts/beta-openapi.yaml con
+  clientRequestId, expectedRevision, historial y consulta de recibos; revisar
+  correspondencia con los DTO reales y repetir la validacion indicada en Tasks.
+- Corte validado: 39 E2E normales, 60 Python y 27 Node correctas; tipos y lint
+  de ambas apps, Ruff y formato de archivos modificados. Simulacion E2E no
+  repetida en este corte. G03-T02 sigue abierta; PR nuevo en borrador.
+- Continuar despues con G03-T03 a T06: cuentas, pagos demo, auditoria e impresion.
+  Las fases 04 a 21 no estan terminadas. Seguimiento: docs/Tasks gestion.md.
+- No fusionar el PR ni publicar en main automaticamente.
+
+REGISTRO HISTORICO (NO USAR COMO ESTADO ACTUAL)
 CONTINUIDAD DEL PROYECTO - BETA 0.3
 Fecha: 30 de noviembre de 2026
 

@@ -27,6 +27,7 @@ from restaurant_backend.database.models import Table as RestaurantTable
 from restaurant_backend.modules.floor import service as floor
 from restaurant_backend.modules.floor.schemas import ControlInput, GuestInput, LayoutInput
 from restaurant_backend.modules.ordering import service as ordering
+from restaurant_backend.modules.ordering.models import OrderEvent
 from restaurant_backend.modules.ordering.schemas import OptionsInput
 from restaurant_backend.schemas.inputs import Booking, EventInput, OrderInput, PageInput, ZoneInput
 from restaurant_backend.services import orders, pages, reservations, vision
@@ -114,6 +115,13 @@ def seed_simulation(db, settings, *, now=None, visual=False):
         created = now - timedelta(minutes=entry["minutesAgo"])
         row.created_at = created
         row.updated_at = created + timedelta(minutes=4) if row.status != "new" else created
+        events = list(
+            db.scalars(select(OrderEvent).where(OrderEvent.order_id == row.id).order_by(OrderEvent.revision))
+        )
+        for index, event in enumerate(events):
+            event.source, event.actor_id = "simulation", None
+            event.actor_name = "Datos iniciales ficticios"
+            event.occurred_at = created + (row.updated_at - created) * index / max(1, len(events) - 1)
         visit.opened_at = created - timedelta(minutes=2)
         visit.first_service_at = created
         if visit.closed_at:

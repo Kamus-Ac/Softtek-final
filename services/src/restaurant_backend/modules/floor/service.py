@@ -12,6 +12,7 @@ from restaurant_backend.modules.floor.models import (
     TableControl,
     VisitDetails,
 )
+from restaurant_backend.modules.ordering.models import OrderState
 from restaurant_backend.services import auth, catalog
 
 
@@ -55,6 +56,14 @@ def save_layout(db, rid, data, user):
 def state(db, rid):
     tables = catalog.tables(db, rid)
     service_orders = {}
+    revisions = {
+        row.order_id: row.revision
+        for row in db.scalars(
+            select(OrderState)
+            .join(Order, Order.id == OrderState.order_id)
+            .where(OrderState.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
+        )
+    }
     for order in db.scalars(
         select(Order)
         .where(Order.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
@@ -63,6 +72,7 @@ def state(db, rid):
         service_orders.setdefault(order.table_id, []).append(
             {
                 "id": order.id,
+                "revision": revisions.get(order.id, 0),
                 "item": order.item,
                 "status": order.status,
                 "createdAt": timestamp(order.created_at),

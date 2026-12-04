@@ -87,6 +87,9 @@ Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera 
   Comprobada (2026-12-04): módulo `modules/ordering`, migración aditiva `ordering_0008`, compositor/carrito y editor de opciones conectados. Precios/revisiones validados en servidor; notas y selecciones capturadas por línea. Evidencia detallada al final del registro. La fase 03 continúa abierta.
 
 - [ ] G03-T02 Mostrar líneas, historial y transiciones del pedido con protección ante envío duplicado o actualización simultánea. A08.
+
+  En curso (2026-12-04): recibos por identificador de envío, revisiones y eventos aditivos en modules/ordering. Gestión conserva el identificador del carrito, consulta confirmaciones inciertas y envía la revisión en Cocina/entrega de Mesas. Comprobados concurrencia, respuesta perdida, historial y descarte de catálogo tardío: 39/39 E2E, 60 Python y 27 Node correctas. Falta cerrar la documentación contractual beta y su correspondencia con los DTO antes de marcarla terminada. Corte publicado por petición expresa de Brandon; no es cierre de la fase.
+
 - [ ] G03-T03 Integrar traslado de pedidos y unión/división de cuentas conservando mesa, visita, cantidades e historial. A06.
 - [ ] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
 - [ ] G03-T05 Añadir la trazabilidad visible de cambios sensibles y sus motivos; comprobar roles y coherencia entre dos sesiones. A08.
@@ -385,3 +388,15 @@ Backend aislado en modules/ordering, con migración ordering_0008 y tablas aditi
 Evidencia: 36/36 E2E compartidas (seis nuevas de Pedidos), 6/6 de simulación, 53 Python y 27 Node correctas. Builds de ambas apps/perfiles comprobados; capturas del carrito revisadas en 360/768/1440, teclado, nombres accesibles y ausencia de desbordamiento. Contrato beta ampliado y prueba de correspondencia añadida. Opciones ficticias opcionales en ordering-options.json, solo al crear una simulación nueva, sin alterar totales iniciales ni ejercicios existentes. No se migró una base manual ni se detuvieron servidores ajenos.
 
 Un commit propio G03-T01; el push de la fase 03 espera G03-T02 a T06. Siguen pendientes la idempotencia de servidor, historial/revisiones de pedidos, cuentas, abonos/devoluciones, trazabilidad general e impresión. No se consideran terminadas por mejorar el carrito. Próxima tarea: G03-T02.
+
+## Corte solicitado: commit, push y nuevo PR · 2026-12-04
+
+Brandon solicita guardar y publicar todos los cambios antes de irse. Esto autoriza un push de avance sin esperar el cierre de la fase 03; no convierte las tareas incompletas en terminadas. G03-T01 está en 3fa8e2eb. El siguiente commit es un corte en revisión de G03-T02: revisión de pedidos, eventos con autor capturado, recibos UUID por restaurante/usuario, consulta tras respuesta perdida, protección de transiciones y aislamiento de cargas de catálogo al cambiar de restaurante/sesión. Las líneas conservan sus snapshots; consultar listados usa cargas agrupadas, no una consulta por tarjeta.
+
+Evidencia actual: **39/39 E2E normales, 60 pruebas Python y 27 Node correctas**; compilación E2E y tipos de ambas apps, lint de ambas apps, Ruff y formato de archivos modificados comprobados. La primera pasada de navegador detectó que una prueba buscaba Actualizar dentro de Cocina; se corrigió el recorrido hacia Pedidos y se repitió toda la suite con éxito. También se corrigió la construcción del cliente fuera del render para respetar el lint de referencias de React. Los avisos de httpx/Three y de cierre WebSocket en Windows no hicieron fallar las suites.
+
+Se añade `ordering_0009` sin migrar una base manual; antes de usar el código con una base existente, revisar URL/respaldo y ejecutar el comando migrate. No se certifica PostgreSQL real. La simulación E2E no se repitió en este corte (su última evidencia es la de G03-T01). Los clientes antiguos pueden omitir UUID/revisión; no se promete deduplicación de carritos nuevos ni persistencia del borrador tras recarga.
+
+Para retomar: leer [PENDIENTES.txt](PENDIENTES.txt), completar las rutas/esquemas de G03-T02 en `docs/contracts/beta-openapi.yaml`, comprobarlos contra los DTO y repetir las pruebas pertinentes; solo entonces cerrar G03-T02. Después continúan T03 a T06 y las fases restantes. Se conserva la ubicación canónica del mapa en `docs/arquitectura/arquitectura-proyecto.md`.
+
+El PR #5 anterior ya fue fusionado: abrir un PR nuevo desde el fork `feat/PWA-improvement` hacia `Kamus-Ac/Softtek-final:PWA-impruvement`. Dejarlo en borrador por el cierre pendiente de G03-T02; no fusionar ni cambiar main. La publicación se confirma comparando HEAD con la rama remota después del push.

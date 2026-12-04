@@ -1,4 +1,38 @@
 /* Scoped ordering UI; does not restyle the remaining management sections. */
+.order-history {
+  margin: 14px 0;
+  padding: 10px 14px;
+  background: #f5f8f4;
+  border: 1px solid #d5e1d6;
+  border-radius: 12px;
+}
+.order-history summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.order-history ol {
+  list-style: none;
+  padding: 0 0 0 16px;
+  border-left: 2px solid #b8cdbd;
+}
+.order-history li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.order-history li span,
+.order-history time {
+  font-size: 0.875rem;
+  color: #385642;
+}
+.order-history button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 9px;
+}
 .order-composer .dialog-actions .secondary,
 .product-options-editor .dialog-actions .secondary {
   background: #edf2ed;

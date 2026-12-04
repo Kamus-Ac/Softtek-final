@@ -36,22 +36,31 @@ export function useWorkspace() {
   const [modal, setModal] = useState<Modal | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
   const audio = useRef<AudioContext | null>(null);
+  const orderLoadScope = useRef(0);
   const base = '/api/restaurants/' + encodeURIComponent(rid);
   const restaurant = restaurants.find((r) => r.id === rid);
   const invalidate = useCallback(() => {
+    orderLoadScope.current++;
     localStorage.removeItem('rp-session');
     setSession(null);
     setModal(null);
     setData({});
   }, []);
-  const api = useMemo(
-    () =>
+  const api = useMemo(() => {
+    // Construct the client when a request runs, never call an event callback
+    // (which invalidates in-flight work) while React is rendering.
+    const client = () =>
       createApiClient({
         getSession: () => session,
         onUnauthorized: invalidate,
-      }),
-    [session, invalidate],
-  );
+      });
+    return {
+      request: <T>(path: string, options: RequestInit = {}) =>
+        client().request<T>(path, options),
+      post: <T>(path: string, body: unknown = {}) =>
+        client().post<T>(path, body),
+    };
+  }, [session, invalidate]);
   const refresh = useCallback(() => {
     setOffline(false);
     setRevision((value) => value + 1);
@@ -324,6 +333,7 @@ export function useWorkspace() {
     return result;
   }
   const selectRestaurant = (id: string) => {
+    orderLoadScope.current++;
     setRid(id);
     localStorage.setItem('rp-restaurant', id);
     const selected = restaurants.find((r) => r.id === id);
@@ -335,10 +345,22 @@ export function useWorkspace() {
     setTab('dashboard');
   };
   async function newOrder(tableId?: string) {
-    const [tables, products] = await Promise.all([
-      api.request<Table[]>(base + '/tables'),
-      api.request<Product[]>(base + '/ordering-menu'),
-    ]);
+    const scope = ++orderLoadScope.current;
+    let tables: Table[], products: Product[];
+    try {
+      [tables, products] = await Promise.all([
+        api.request<Table[]>(base + '/tables', {
+          signal: AbortSignal.timeout(10000),
+        }),
+        api.request<Product[]>(base + '/ordering-menu', {
+          signal: AbortSignal.timeout(10000),
+        }),
+      ]);
+    } catch (error) {
+      if (scope !== orderLoadScope.current) return;
+      throw error;
+    }
+    if (scope !== orderLoadScope.current) return;
     setModal({
       kind: 'order',
       tables,
