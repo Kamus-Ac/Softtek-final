@@ -293,6 +293,41 @@ class LivePublisherAndSessionTests(unittest.TestCase):
         finally:
             server.close()
 
+    def test_annotated_dir_publishes_ready_and_falls_back_to_pending(self):
+        posted = []
+
+        def handle(method, h):
+            length = int(h.headers.get("Content-Length", "0"))
+            posted.append(json.loads(h.rfile.read(length)))
+            h.send_response(200)
+            h.end_headers()
+            h.wfile.write(b'{"ok":true}')
+
+        server = _MockServer(handle)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                ann_dir = Path(tmp)
+                (ann_dir / "00000.jpg").write_bytes(MINI_JPEG_B)
+                # 00001.jpg ausente a propósito -> debe caer a pending sin annotatedJpeg
+                src = SampleFrameSource(DEFAULT_SAMPLE_DIR, fps=4.0, loop=False)
+                pub = LivePublisher(server.url, "d" * 64, "demo")
+                stats = run_live_session(
+                    src,
+                    pub,
+                    fps=4.0,
+                    max_frames=2,
+                    annotated_dir=ann_dir,
+                    sleep=lambda _: None,
+                )
+                self.assertEqual(stats["published"], 2)
+                self.assertEqual(stats["annotated_published"], 1)
+                self.assertEqual(posted[0]["analysisStatus"], "ready")
+                self.assertIn("annotatedJpeg", posted[0])
+                self.assertEqual(posted[1]["analysisStatus"], "pending")
+                self.assertNotIn("annotatedJpeg", posted[1])
+        finally:
+            server.close()
+
 
 class RecorderAndSeedsTests(unittest.TestCase):
     def test_load_seeds_supports_demo_json_and_hot_reload(self):

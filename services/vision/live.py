@@ -35,6 +35,7 @@ from capture import (
     CaptureError,
     DigiCamControlSource,
     SampleFrameSource,
+    validate_jpeg,
 )
 from recorder import (
     DEFAULT_CLIPS_DIR,
@@ -247,6 +248,8 @@ def run_live_session(
     max_frames: int | None = None,
     sam_engine=None,
     recorder: ClipRecorder | None = None,
+    annotated_dir: Path | None = None,
+    save_annotated_dir: Path | None = None,
     sleep=time.sleep,
     clock=time.monotonic,
 ) -> dict:
@@ -290,6 +293,10 @@ def run_live_session(
     def _emit(frame: CapturedFrame, status: str, annotated: bytes | None) -> None:
         if status == "ready" and annotated is not None:
             stats["sam_ready"] += 1
+            if save_annotated_dir is not None:
+                save_annotated_dir.mkdir(parents=True, exist_ok=True)
+                idx = frame.file_index if frame.file_index is not None else frame.seq
+                (save_annotated_dir / f"{idx:05d}.jpg").write_bytes(annotated)
         if not publisher:
             return
         res = publisher.publish(frame, analysis_status=status, annotated_jpeg=annotated)
@@ -345,6 +352,14 @@ def run_live_session(
                 window_buf.append(frame)
                 if len(window_buf) >= sam_engine.window_frames:
                     _flush_sam_window()
+            elif annotated_dir is not None and frame.file_index is not None:
+                candidate = annotated_dir / f"{frame.file_index:05d}.jpg"
+                if candidate.is_file():
+                    annotated_bytes = candidate.read_bytes()
+                    validate_jpeg(annotated_bytes, MAX_JPEG_BYTES)
+                    _emit(frame, "ready", annotated_bytes)
+                else:
+                    _emit(frame, "pending", None)
             else:
                 _emit(frame, "disabled", None)
 
@@ -400,6 +415,16 @@ def main() -> None:
     parser.add_argument("--sam-seeds", type=Path, help="JSON de semillas de mesas y personas (o demo.json)")
     parser.add_argument("--sam-window", type=int, default=8, help="Cuadros por ventana de SAM 2.1")
     parser.add_argument("--sam-device", default="cpu", help="Dispositivo SAM (cpu o cuda)")
+    parser.add_argument(
+        "--annotated-dir",
+        type=Path,
+        help="Carpeta con JPEG anotados precalculados por SAM 2.1 (solo source=sample)",
+    )
+    parser.add_argument(
+        "--save-annotated-dir",
+        type=Path,
+        help="Guardar los JPEG anotados generados por SAM 2.1 (fuera de Git)",
+    )
     parser.add_argument("--record", action="store_true", help="Activar grabación local explícita sin audio")
     parser.add_argument("--record-dir", type=Path, default=DEFAULT_CLIPS_DIR)
     parser.add_argument("--record-name", help="Nombre .mp4 explícito del clip")
@@ -408,8 +433,13 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
+        if args.annotated_dir and args.source != "sample":
+            raise ValueError("--annotated-dir solo se admite con --source sample")
+        if args.annotated_dir and not args.annotated_dir.is_dir():
+            raise ValueError(f"No existe la carpeta de máscaras: {args.annotated_dir}")
         if args.source == "sample":
-            source = SampleFrameSource(args.frames, fps=args.fps, loop=not args.no_loop)
+            label = "simulacion.1 (prueba + máscaras SAM)" if args.annotated_dir else "simulacion.1 (prueba)"
+            source = SampleFrameSource(args.frames, fps=args.fps, loop=not args.no_loop, label=label)
         else:
             source = DigiCamControlSource(
                 args.digicam_url,
@@ -451,6 +481,8 @@ def main() -> None:
             max_frames=args.max_frames,
             sam_engine=sam_engine,
             recorder=recorder,
+            annotated_dir=args.annotated_dir,
+            save_annotated_dir=args.save_annotated_dir,
         )
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     except (AuthFatalError, BridgeError, CaptureError, RecorderError, ValueError, OSError) as err:
