@@ -11,11 +11,11 @@
   border: 0;
 }
 :focus-visible {
-  outline: 3px solid #387341;
+  outline: 3px solid #0284c7;
   outline-offset: 4px;
 }
 .workspace-nav :focus-visible {
-  outline-color: #d9f99d;
+  outline-color: #38bdf8;
 }
 .skip-link {
   position: fixed;
@@ -24,7 +24,7 @@
   z-index: 10001;
   padding: 12px 16px;
   background: white;
-  color: #17261d;
+  color: #0a0a0a;
   border-radius: 8px;
 }
 .skip-link:focus {
@@ -55,7 +55,7 @@
   padding-top: 20px;
 }
 .aside-foot p {
-  color: #b8c8bd;
+  color: #94a3b8;
   font-size: 0.875rem;
   margin: 0 14px 6px;
   overflow-wrap: anywhere;
@@ -67,8 +67,8 @@
 }
 .workspace-nav nav button:hover,
 .workspace-nav .aside-foot button:hover {
-  background: #2b4031;
-  color: white;
+  background: #18181b;
+  color: #7dd3fc;
 }
 .management-shell .workspace > header {
   gap: 20px;
@@ -111,7 +111,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 20px;
-    background: #17261d;
+    background: #0a0a0a;
     color: white;
   }
   .mobile-bar strong {
@@ -164,10 +164,10 @@
 .simulation-guide {
   margin-bottom: 1.5rem;
   padding: 1rem;
-  border: 1px solid #9cae60;
+  border: 1px solid #7dd3fc;
   border-radius: 12px;
-  background: #f1f7dd;
-  color: #22351a;
+  background: #f0f9ff;
+  color: #0c4a6e;
   overflow-wrap: anywhere;
 }
 .simulation-guide p {

@@ -22,7 +22,7 @@
   line-height: 1.6;
 }
 .activity-updated {
-  color: #526159;
+  color: #475569;
   font-size: 0.875rem;
   line-height: 1.6;
   margin-bottom: 12px;
@@ -40,14 +40,14 @@
   letter-spacing: -0.02em;
 }
 .dashboard-intro p {
-  color: #526159;
+  color: #475569;
   margin: 0;
   line-height: 1.6;
   max-width: 60ch;
 }
 .dashboard-mode {
-  color: #405b29;
-  background: #e4edda;
+  color: #0369a1;
+  background: #e0f2fe;
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 0.875rem;
@@ -59,13 +59,13 @@
 }
 .summary-metric {
   min-width: 0;
-  border: 1px solid #dce5d9;
+  border: 1px solid #e2e8f0;
   background: white;
   padding: 24px;
   border-radius: 16px;
 }
 .summary-metric h3 {
-  color: #465c4d;
+  color: #334155;
   font-size: 1rem;
   font-weight: 600;
   margin: 0;
@@ -82,7 +82,7 @@
 .summary-definition {
   font-size: 0.875rem;
   line-height: 1.6;
-  color: #526159;
+  color: #475569;
   margin: 0;
 }
 .summary-metric {
@@ -96,7 +96,7 @@
   padding: 12px 0;
   min-height: 44px;
   background: transparent;
-  color: #235638;
+  color: #0284c7;
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -112,7 +112,7 @@
 }
 .activity-heading p {
   font-size: 0.875rem;
-  color: #526159;
+  color: #475569;
   max-width: 90ch;
   line-height: 1.6;
   margin: 0 0 20px;
@@ -123,7 +123,7 @@
   gap: 16px;
 }
 .activity-group {
-  border: 1px solid #dce5d9;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   background: white;
   padding: 20px;
@@ -145,26 +145,26 @@
   text-align: left;
   background: transparent;
   padding: 16px 0;
-  color: #17261d;
-  border-bottom: 1px solid #dce5d9;
+  color: #0a0a0a;
+  border-bottom: 1px solid #e2e8f0;
   overflow-wrap: anywhere;
 }
 .activity-item:hover {
-  background: #f4f7f2;
+  background: #f0f9ff;
 }
 .activity-item span,
 .activity-empty {
   font-size: 0.875rem;
   line-height: 1.6;
-  color: #526159;
+  color: #475569;
 }
 .activity-item .activity-action {
-  color: #235638;
+  color: #0284c7;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .focused-entity {
-  outline: 3px solid #387341;
+  outline: 3px solid #0284c7;
   outline-offset: 3px;
   scroll-margin: 24px;
 }

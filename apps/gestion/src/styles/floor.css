@@ -1,7 +1,7 @@
 .floor-plan-panel {
   margin: 0 0 24px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #dce5d9;
+  border-bottom: 1px solid #e2e8f0;
 }
 .table-timers {
   display: grid;
@@ -9,7 +9,7 @@
   margin-top: 8px;
   font-size: 0.875rem;
   line-height: 1.5;
-  color: #34453a;
+  color: #334155;
 }
 .table-availability {
   font-size: 0.875rem;
@@ -20,7 +20,7 @@
 }
 .table-control-panel {
   margin: 16px 0 24px;
-  border-bottom: 1px solid #dce5d9;
+  border-bottom: 1px solid #e2e8f0;
   padding-bottom: 20px;
 }
 .table-control-form {
@@ -32,7 +32,7 @@
 .table-control-form small {
   font-size: 0.875rem;
   line-height: 1.5;
-  color: #526159;
+  color: #475569;
 }
 .tables .table strong,
 .tables .table small {
@@ -41,7 +41,7 @@
 .table-visit-panel {
   margin: 20px 0;
   padding: 16px 0;
-  border-block: 1px solid #dce5d9;
+  border-block: 1px solid #e2e8f0;
 }
 .table-visit-panel h3 {
   margin-top: 0;
@@ -53,7 +53,7 @@
 }
 .visit-stats dt {
   font-size: 0.875rem;
-  color: #526159;
+  color: #475569;
   margin-bottom: 6px;
 }
 .visit-stats dd {
@@ -69,7 +69,7 @@
 .guest-form small {
   font-size: 0.875rem;
   line-height: 1.5;
-  color: #526159;
+  color: #475569;
 }
 @media (max-width: 480px) {
   .visit-stats {
@@ -86,7 +86,7 @@
 .floor-help {
   font-size: 0.875rem;
   line-height: 1.6;
-  color: #526159;
+  color: #475569;
 }
 .floor-editor {
   margin-top: 24px;
@@ -98,7 +98,7 @@
   font-size: 1.25rem;
 }
 .floor-editor fieldset {
-  border: 1px solid #cbd6ca;
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
   padding: 20px;
   display: grid;
@@ -117,10 +117,13 @@
   min-height: 44px;
 }
 .floor-editor .primary {
-  background: #235638;
+  background: #0a0a0a;
   color: white;
   padding: 12px 16px;
   border-radius: 10px;
+}
+.floor-editor .primary:hover {
+  background: #0284c7;
 }
 .floor-area-select {
   max-width: 320px;
@@ -133,7 +136,7 @@
   display: block;
   width: 100%;
   height: 420px;
-  border: 1px solid #cbd6ca;
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
   touch-action: pan-y;
 }
