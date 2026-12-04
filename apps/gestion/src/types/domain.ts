@@ -32,6 +32,24 @@ export interface Table {
   status: string;
   availability?: 'ready' | 'cleaning' | 'blocked';
 }
+export interface ProductChoice {
+  id: string;
+  name: string;
+  priceDeltaCents: number;
+  active: boolean;
+}
+export interface ProductOptionGroup {
+  id: string;
+  name: string;
+  kind: 'variant' | 'extra';
+  minSelections: number;
+  maxSelections: number;
+  choices: ProductChoice[];
+}
+export interface ProductOptions {
+  revision: number;
+  groups: ProductOptionGroup[];
+}
 export interface Product {
   id: string;
   name: string;
@@ -39,6 +57,24 @@ export interface Product {
   description: string;
   priceCents: number;
   active: boolean | number;
+  options?: ProductOptions;
+  orderable?: boolean;
+}
+export interface OrderItem {
+  id: string;
+  position?: number;
+  productId: string;
+  name: string;
+  quantity: number;
+  priceCents: number;
+  notes: string;
+  choices: {
+    id: string;
+    groupId: string;
+    groupName: string;
+    name: string;
+    priceDeltaCents: number;
+  }[];
 }
 export interface Order {
   id: string;
@@ -49,6 +85,7 @@ export interface Order {
   notes: string;
   totalCents: number;
   createdAt: string;
+  items?: OrderItem[];
 }
 export interface Reservation {
   id: string;

@@ -26,6 +26,8 @@ from restaurant_backend.database.models import (
 from restaurant_backend.database.models import Table as RestaurantTable
 from restaurant_backend.modules.floor import service as floor
 from restaurant_backend.modules.floor.schemas import ControlInput, GuestInput, LayoutInput
+from restaurant_backend.modules.ordering import service as ordering
+from restaurant_backend.modules.ordering.schemas import OptionsInput
 from restaurant_backend.schemas.inputs import Booking, EventInput, OrderInput, PageInput, ZoneInput
 from restaurant_backend.services import orders, pages, reservations, vision
 
@@ -78,6 +80,17 @@ def seed_simulation(db, settings, *, now=None, visual=False):
         db.add(Product(**entry, restaurant_id=rid))
     db.flush()
     manager = db.get(User, "sim-admin")
+    options = json.loads((FIXTURE.parent / "ordering-options.json").read_text(encoding="utf-8"))
+    if options["schemaVersion"] != 1:
+        raise ValueError("Versión de opciones de simulación no soportada")
+    for entry in options["products"]:
+        ordering.save_options(
+            db,
+            rid,
+            entry["productId"],
+            OptionsInput.model_validate({"expectedRevision": 0, "groups": entry["groups"]}),
+            manager,
+        )
     floor.save_layout(db, rid, LayoutInput.model_validate(data["layout"]), manager)
     for entry in data["orders"]:
         result = orders.create_order(db, rid, OrderInput.model_validate(entry))

@@ -49,6 +49,8 @@ Revisado contra el código local el **2026-12-04**. Describe la beta existente, 
 
 Consejo en VS Code: `Ctrl+P` para abrir un nombre de archivo; `Ctrl+Shift+F` para buscar un símbolo como `class Table`, `floor-layout` o `price_cents`. En la vista previa Markdown, el índice permite saltar directamente al área.
 
+Para **crear un pedido/carrito**, abre [OrderComposer.tsx](../../apps/gestion/src/features/orders/components/OrderComposer.tsx). Para **configurar variantes y extras**, abre [ProductOptionsEditor.tsx](../../apps/gestion/src/features/products/components/ProductOptionsEditor.tsx). La validación/cotización real está en [modules/ordering/service.py](../../services/src/restaurant_backend/modules/ordering/service.py).
+
 <a id="2-arbol-general-y-comunicacion"></a>
 
 ## 2. Árbol general y comunicación
@@ -169,6 +171,8 @@ Extensión de Mesas: [modules/floor/models.py](../../services/src/restaurant_bac
 
 Relaciones principales, simplificadas:
 
+La extensión de Pedidos está en [modules/ordering/models.py](../../services/src/restaurant_backend/modules/ordering/models.py). `ordering_product_options` guarda grupos/opciones con revisión por producto; `ordering_line_details` referencia `order_items` y conserva posición, notas y selecciones capturadas. No duplica las tablas generales ni cambia importes de pedidos anteriores.
+
 ```text
 restaurants
 |-- users / products / restaurant_pages / zones / vision_*
@@ -206,6 +210,7 @@ Reglas importantes:
             '-- 0005_floor_controls.py  floor_0005    Control de mesa
                 '-- 0006_floor_meal_progress.py  floor_0006    Avance de comida
                     '-- 0007_floor_places.py     floor_0007    Observación por lugar
+                        '-- 0008_ordering_options.py  ordering_0008    Opciones y notas por línea
 ```
 
 [cli.py](../../services/src/restaurant_backend/cli.py) ejecuta `alembic upgrade head` con el comando:
@@ -343,6 +348,27 @@ Backend correspondiente: [modules/floor/](../../services/src/restaurant_backend/
 
 La representación por lugar vive en `visual-service.ts` y `service-props.ts`: solo dibuja comida/vajilla declarada en una observación manual, no la deduce del número de productos. `service-glyph.ts` dibuja iconos y nombres; `service-badges.ts` distribuye sus globos sin colisiones, priorizando acciones y reservando el detalle seleccionado. `components/ServiceVisualLegend.tsx` explica sus significados. Las animaciones se limitan a 24 actualizaciones por segundo y se pausan por control del usuario, reducción de movimiento, falta de visibilidad o datos vencidos.
 
+### 4.5 Pedidos y opciones
+
+```text
+apps/gestion/src/features/
+|-- orders/
+|   |-- components/OrdersScreen.tsx          Tarjetas de Pedidos y Cocina
+|   |-- components/OrderComposer.tsx         Catálogo, carrito y envío
+|   '-- draft.ts                             Validación/estimación del borrador
+'-- products/components/ProductOptionsEditor.tsx   Configuración desde Menú
+
+services/src/restaurant_backend/modules/ordering/
+|-- router.py                  /ordering-menu y /products/{pid}/options
+|-- schemas.py                 Grupos, opciones, mínimos/máximos y revisión
+|-- models.py                  Tablas adicionales
+'-- service.py                 Cotización real y snapshots por línea
+```
+
+El compositor se abre desde `WorkspaceModal`; utiliza `styles/orders.css` con alcance limitado. Consulta un catálogo para servicio, conserva preparaciones distintas y envía notas/opciones por línea. `services/orders.py` reutiliza la validación del módulo, crea las líneas y captura sus metadatos. El servidor valida revisiones/precios y no toma un importe libre del cliente.
+
+Los grupos se gestionan con revisión en Menú y se filtran por restaurante. Una opción retirada o un precio cambiado rechaza el pedido sin crear líneas. El borrador permite actualizar catálogo conservando cantidades/notas; los datos comerciales solo se confirman al guardar. La deduplicación de servidor/historial de transiciones corresponde a G03-T02; no se presupone por existir un carrito.
+
 <a id="5-web-publica"></a>
 
 ## 5. Web pública
@@ -409,6 +435,11 @@ services/src/restaurant_backend/
 |   |   |-- models.py           Tablas adicionales
 |   |   |-- service.py          Casos de uso
 |   |   '-- availability.py     Disponibilidad operativa compartida
+|   |-- ordering/               Opciones de producto y metadatos de líneas
+|   |   |-- router.py           Catálogo operativo y edición de opciones
+|   |   |-- schemas.py          Validaciones y revisión
+|   |   |-- models.py           Tablas adicionales
+|   |   '-- service.py          Cotización y snapshots
 |   '-- simulation/             Cargador explícito de datos de pruebas manuales
 '-- vision/
     |-- adapters.py             Adaptadores de observación de la demo

@@ -37,7 +37,9 @@ test('recorre datos precargados, pedido-cocina-cobro y reserva pública', async 
     .getByRole('dialog')
     .getByRole('button', { name: 'Tomar pedido', exact: true })
     .click();
-  await page.getByLabel(/Tacos de setas/).fill('1');
+  await page
+    .getByRole('button', { name: 'Añadir Tacos de setas', exact: true })
+    .click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Guardar', exact: true })

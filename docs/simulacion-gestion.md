@@ -81,6 +81,8 @@ Son operaciones locales de prueba. Cobro demo no mueve dinero; la bandeja no env
 
 Edita fixtures.json para cambiar el escenario inicial y recorrido.json para las instrucciones. Usa --fresh para probar modificaciones sin sobrescribir ejercicios anteriores. Los IDs de fixture son propios del entorno sim-brandon. El cargador rechaza una base no vacía que no sea la simulación.
 
+`ordering-options.json` precarga porción y acompañamientos opcionales para Tacos de setas en una **simulación nueva**. No cambia cantidades, precios base ni reportes iniciales; las opciones solo añaden importe cuando se seleccionan. Los ejercicios existentes no se actualizan al reiniciar: usa `--fresh` para probar el escenario nuevo y conservar la base anterior. También puedes configurar opciones en Menú sobre tu restaurante de práctica.
+
     npm run test:simulation
 
 Prueba el arranque completo con una nueva base aislada, flujo pedido–cocina–cobro, reserva pública, editor, roles y anchos 360/768/1440. Incluye capturas de Resumen y del tablero de Mesas. El escenario de QA añade observaciones de comida y pedidos entregados/pendientes para comprobar señales, entrega rápida, filtros y persistencia al recargar, sin modificar los datos de tu simulación manual. Las pruebas normales siguen con npm run test:e2e y no se sustituyen por este recorrido.

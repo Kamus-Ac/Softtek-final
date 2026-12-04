@@ -12,6 +12,7 @@ from restaurant_backend.database.models import (
     VisionState,
 )
 from restaurant_backend.modules.floor.availability import require_ready
+from restaurant_backend.modules.ordering import service as ordering
 from restaurant_backend.services import auth, catalog
 from restaurant_backend.services.serialization import serialize
 
@@ -60,12 +61,19 @@ def attended(db, rid, tid):
 def order_view(db, order):
     table = db.get(Table, order.table_id)
     require(table is not None and table.restaurant_id == order.restaurant_id, "Mesa no encontrada", 404)
+    details = ordering.line_details(db, order.restaurant_id, order.id)
     return {
         **serialize(order, exclude=("restaurant_id", "updated_at")),
         "tableLabel": table.label,
         "items": [
-            serialize(line, exclude=("id", "restaurant_id", "order_id"))
-            for line in db.scalars(select(OrderItem).where(OrderItem.order_id == order.id))
+            {
+                **serialize(line, exclude=("restaurant_id", "order_id")),
+                **details.get(line.id, {"notes": "", "choices": []}),
+            }
+            for line in sorted(
+                db.scalars(select(OrderItem).where(OrderItem.order_id == order.id)),
+                key=lambda item: (details.get(item.id, {}).get("position", 0), item.id),
+            )
         ],
     }
 
@@ -81,32 +89,44 @@ def orders(db, rid):
 
 def create_order(db, rid, data):
     catalog.restaurant(db, rid, lock=True)
+    lines = ordering.resolve_lines(db, rid, data.items)
     ensure_visit(db, rid, data.table_id)
-    available = {p.id: p for p in catalog.products(db, rid, True)}
-    require(all(line.product_id in available for line in data.items), "Producto no disponible")
-    total = sum(available[line.product_id].price_cents * line.quantity for line in data.items)
+    total = sum(line["unit"] * line["quantity"] for line in lines)
     order = Order(
         restaurant_id=rid,
         table_id=data.table_id,
-        item=", ".join(available[line.product_id].name + " × " + str(line.quantity) for line in data.items),
+        item=", ".join(
+            line["product"].name
+            + (
+                " (" + " · ".join(choice["name"] for choice in line["snapshot"]["choices"]) + ")"
+                if line["snapshot"]["choices"]
+                else ""
+            )
+            + " × "
+            + str(line["quantity"])
+            for line in lines
+        ),
         quantity=sum(line.quantity for line in data.items),
         total_cents=total,
         notes=data.notes,
     )
     db.add(order)
     db.flush()
-    for line in data.items:
-        product = available[line.product_id]
-        db.add(
-            OrderItem(
-                restaurant_id=rid,
-                order_id=order.id,
-                product_id=product.id,
-                name=product.name,
-                quantity=line.quantity,
-                price_cents=product.price_cents,
-            )
+    items = [
+        OrderItem(
+            restaurant_id=rid,
+            order_id=order.id,
+            product_id=line["product"].id,
+            name=line["product"].name,
+            quantity=line["quantity"],
+            price_cents=line["unit"],
         )
+        for line in lines
+    ]
+    db.add_all(items)
+    db.flush()
+    for item, line in zip(items, lines, strict=True):
+        ordering.save_line_details(db, rid, item.id, line["snapshot"])
     attended(db, rid, data.table_id)
     catalog.table(db, rid, data.table_id).status = "ordered"
     db.flush()

@@ -75,7 +75,9 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
     .getByRole('dialog')
     .getByRole('button', { name: 'Tomar pedido', exact: true })
     .click();
-  await page.getByLabel(/Tacos de temporada/).fill('1');
+  await page
+    .getByRole('button', { name: 'Añadir Tacos de temporada', exact: true })
+    .click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Guardar', exact: true })

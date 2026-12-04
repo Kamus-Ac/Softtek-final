@@ -58,13 +58,17 @@ class ProductInput(Input):
     name: Name
     category: Name = "General"
     description: str = Field(default="", max_length=1000)
-    price_cents: int = Field(ge=0)
+    price_cents: int = Field(ge=0, le=2_147_483_647, strict=True)
     active: bool = True
 
 
 class OrderLine(Input):
     product_id: str
-    quantity: int = Field(ge=1, le=99)
+    quantity: int = Field(ge=1, le=99, strict=True)
+    notes: str = Field(default="", max_length=500)
+    choices: list[str] = Field(default_factory=list, max_length=160)
+    options_revision: int | None = Field(default=None, ge=0, strict=True)
+    expected_unit_cents: int | None = Field(default=None, ge=0, strict=True)
 
 
 class OrderInput(Input):

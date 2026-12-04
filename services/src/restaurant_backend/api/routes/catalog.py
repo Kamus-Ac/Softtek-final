@@ -98,7 +98,7 @@ def products(rid: str, db: DB, user: CurrentUser):
 @router.post("/{rid}/products", status_code=201)
 async def create_product(rid: str, data: ProductInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
-    catalog.restaurant(db, rid)
+    catalog.restaurant(db, rid, lock=True)
     row = Product(restaurant_id=rid, **data.model_dump())
     db.add(row)
     db.flush()
@@ -109,6 +109,7 @@ async def create_product(rid: str, data: ProductInput, request: Request, db: DB,
 @router.patch("/{rid}/products/{pid}")
 async def update_product(rid: str, pid: str, data: ProductInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
     row = next((p for p in catalog.products(db, rid) if p.id == pid), None)
     require(row is not None, "Producto no encontrado", 404)
     for key, value in data.model_dump().items():
@@ -120,6 +121,7 @@ async def update_product(rid: str, pid: str, data: ProductInput, request: Reques
 @router.delete("/{rid}/products/{pid}")
 async def delete_product(rid: str, pid: str, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
     row = db.scalar(select(Product).where(Product.id == pid, Product.restaurant_id == rid))
     require(row is not None, "Producto no encontrado", 404)
     row.active = False

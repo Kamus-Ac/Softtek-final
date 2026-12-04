@@ -31,6 +31,10 @@ def test_simulation_is_coherent_and_uses_real_routes(simulation):
     assert login.status_code == 200
     auth = {"Authorization": "Bearer " + login.json()["accessToken"]}
     base = "/api/restaurants/sim-brandon"
+    menu = client.get(base + "/ordering-menu", headers=auth).json()
+    dish = next(row for row in menu if row["id"] == "sim-p1")
+    assert len(dish["options"]["groups"]) == 2
+    assert dish["options"]["revision"] == 1
     report = client.get(base + "/reports", headers=auth).json()
     assert report == {
         "tables": 10,

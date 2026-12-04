@@ -5,6 +5,7 @@ import '@/styles/workspace.css';
 import '@/styles/dashboard.css';
 import '@/styles/floor.css';
 import '@/styles/floor-operations.css';
+import '@/styles/orders.css';
 export const metadata: Metadata = {
   title: 'Gestión · Restaurant Platform',
   manifest: '/manifest.webmanifest',

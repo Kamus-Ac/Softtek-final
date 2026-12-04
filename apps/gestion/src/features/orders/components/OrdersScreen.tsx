@@ -20,7 +20,25 @@ export function OrdersScreen({ c }: { c: Workspace }) {
         <strong>{o.tableLabel}</strong>
         <Status value={o.status} />
       </div>
-      <p>{o.item}</p>
+      {o.items?.length ? (
+        <ul className="order-line-brief">
+          {o.items.map((line) => (
+            <li key={line.id}>
+              <strong>
+                {line.name} × {line.quantity}
+              </strong>
+              {!!line.choices.length && (
+                <span>
+                  {line.choices.map((choice) => choice.name).join(' · ')}
+                </span>
+              )}
+              {!!line.notes && <span>Nota: {line.notes}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{o.item}</p>
+      )}
       <small>
         {o.notes} · {dateTime(o.createdAt)}
       </small>

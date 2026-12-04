@@ -8,6 +8,7 @@ import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
 import { manager, service, labels } from '@/config/navigation';
 import { localDate, money, errorMessage } from '@/lib/format';
 import { TableVisitPanel } from '@/features/floor/components/TableVisitPanel';
+import { OrderComposer } from '@/features/orders/components/OrderComposer';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
@@ -47,17 +48,6 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               active: true,
             },
           );
-        if (m.kind === 'order')
-          await c.mutate('/orders', 'POST', {
-            tableId: input.tableId,
-            notes: input.notes,
-            items: m.products
-              .map((p) => ({
-                productId: p.id,
-                quantity: Number(input['qty_' + p.id]),
-              }))
-              .filter((p) => p.quantity > 0),
-          });
         if (m.kind === 'reservation') {
           if (!input.tableId)
             throw new Error('Consulta y selecciona una mesa disponible');
@@ -108,6 +98,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
       setError(errorMessage(error));
     }
   }
+  if (m.kind === 'order') return <OrderComposer c={c} draft={m} />;
   if (m.kind === 'table-detail')
     return (
       <Modal title={m.table.label} close={close}>
@@ -259,32 +250,6 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               step="0.01"
               required
             />
-          </>
-        )}
-        {m.kind === 'order' && (
-          <>
-            <label>
-              Mesa
-              <select name="tableId" defaultValue={m.tableId}>
-                {m.tables.map((t) => (
-                  <option value={t.id} key={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {m.products.map((p) => (
-              <Field
-                label={p.name + ' · ' + money(p.priceCents)}
-                name={'qty_' + p.id}
-                type="number"
-                defaultValue="0"
-                min="0"
-                max="99"
-                key={p.id}
-              />
-            ))}
-            <Field label="Notas para cocina" name="notes" />
           </>
         )}
         {m.kind === 'reservation' && (

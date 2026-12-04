@@ -33,7 +33,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | 00   | Plan y seguimiento                 | Completada localmente        |
 | 01   | Resumen y base responsiva          | Completada localmente        |
 | 02   | Mesas y plano 2D y 3D              | Completada localmente        |
-| 03   | Pedidos y cuentas                  | Pendiente                    |
+| 03   | Pedidos y cuentas                  | En curso                     |
 | 04   | Cocina                             | Pendiente                    |
 | 05   | Reservas                           | Pendiente                    |
 | 06   | Alertas                            | Pendiente                    |
@@ -82,7 +82,10 @@ Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera 
 
 ## Fase 03 Pedidos y cuentas
 
-- [ ] G03-T01 Mejorar selección de platillos, cantidades, notas, variantes y extras; validar importes y disponibilidad con backend.
+- [x] G03-T01 Mejorar selección de platillos, cantidades, notas, variantes y extras; validar importes y disponibilidad con backend.
+
+  Comprobada (2026-12-04): módulo `modules/ordering`, migración aditiva `ordering_0008`, compositor/carrito y editor de opciones conectados. Precios/revisiones validados en servidor; notas y selecciones capturadas por línea. Evidencia detallada al final del registro. La fase 03 continúa abierta.
+
 - [ ] G03-T02 Mostrar líneas, historial y transiciones del pedido con protección ante envío duplicado o actualización simultánea. A08.
 - [ ] G03-T03 Integrar traslado de pedidos y unión/división de cuentas conservando mesa, visita, cantidades e historial. A06.
 - [ ] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
@@ -372,3 +375,13 @@ Evidencia: 30/30 E2E normales, 6/6 de simulación, 46 Python y 24 Node correctas
 Prueba manual: `npm run simulation -- --visual` abre un escenario nuevo, documentado en [simulacion-gestion.md](simulacion-gestion.md). El comando normal conserva el fixture habitual y los ejercicios existentes. Se conserva también la observación de lugares desconocidos y las cantidades completas en la ficha. No se afirma reconocimiento de emociones, platillos o distribución por cámara.
 
 Un commit propio G-UX03B y push al cerrar esta fase, solo a origin/feat/PWA-improvement, sin merge ni publicación directa en main. La aceptación estética y la medición con usuarios quedan abiertas. Las fases 03 a 21 no se marcan terminadas. Siguiente acción: G03-T01, selección de platillos/cantidades/notas/variantes/extras con precios y disponibilidad validados en Backend.
+
+## Fase 03 · G03-T01 · 2026-12-04
+
+Fase visual publicada y hash remoto verificado: aa0629ee259a145e61b03cb7cc43997d9ce0279d. G03-T01 incorpora catálogo con búsqueda/categoría, carrito responsive, preparaciones separadas del mismo producto, cantidades, notas generales/por línea, variantes y extras. Gerencia configura grupos/opciones desde Menú; no es un editor JSON.
+
+Backend aislado en modules/ordering, con migración ordering_0008 y tablas aditivas de configuración/snapshot. Valida disponibilidad, mínimos/máximos, opciones repetidas/retiradas, revisiones e importes en centavos. El precio enviado solo se usa para detectar cambios: el servidor calcula el real. Se mantienen opciones/nombres/precios de pedidos anteriores y las notas llegan a Cocina. Se puede revisar un catálogo cambiado sin perder cantidades/notas; no se reenvía automáticamente una operación incierta.
+
+Evidencia: 36/36 E2E compartidas (seis nuevas de Pedidos), 6/6 de simulación, 53 Python y 27 Node correctas. Builds de ambas apps/perfiles comprobados; capturas del carrito revisadas en 360/768/1440, teclado, nombres accesibles y ausencia de desbordamiento. Contrato beta ampliado y prueba de correspondencia añadida. Opciones ficticias opcionales en ordering-options.json, solo al crear una simulación nueva, sin alterar totales iniciales ni ejercicios existentes. No se migró una base manual ni se detuvieron servidores ajenos.
+
+Un commit propio G03-T01; el push de la fase 03 espera G03-T02 a T06. Siguen pendientes la idempotencia de servidor, historial/revisiones de pedidos, cuentas, abonos/devoluciones, trazabilidad general e impresión. No se consideran terminadas por mejorar el carrito. Próxima tarea: G03-T02.

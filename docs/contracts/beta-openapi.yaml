@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Restaurant Platform Beta",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "API SQL local de la beta funcional. Sesiones Bearer con roles y ámbito por restaurante. Correos y visión funcionan en modo demo explícito."
   },
   "servers": [
@@ -16,6 +16,135 @@
     }
   ],
   "paths": {
+    "/api/restaurants/{restaurantId}/ordering-menu": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "ordering_menu",
+        "description": "Catálogo para personal de servicio, con opciones y disponibilidad de selecciones requeridas.",
+        "responses": {
+          "200": {
+            "description": "Productos activos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderingMenuProduct"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Personal de servicio requerido"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/products/{productId}/options": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "productId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "ordering_get_options",
+        "description": "Configuración de gerencia. Revisión 0 y grupos vacíos si no hay configuración.",
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "Producto/restaurante no encontrado"
+          },
+          "409": {
+            "description": "Revisión, precio o disponibilidad cambiaron"
+          },
+          "422": {
+            "description": "Datos inválidos"
+          }
+        }
+      },
+      "put": {
+        "operationId": "ordering_save_options",
+        "description": "Solo gerencia. Guarda con expectedRevision. Los pedidos previos conservan sus precios y selecciones.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingOptionsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "Producto/restaurante no encontrado"
+          },
+          "409": {
+            "description": "Revisión, precio o disponibilidad cambiaron"
+          },
+          "422": {
+            "description": "Datos inválidos"
+          }
+        }
+      }
+    },
     "/api/restaurants/{restaurantId}/vision/source": {
       "parameters": [
         {
@@ -1332,7 +1461,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "Resultado de la operación"
           },
           "400": {
@@ -3054,6 +3183,167 @@
           }
         }
       },
+      "OrderingChoice": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "priceDeltaCents": {
+            "default": 0,
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "Pricedeltacents",
+            "type": "integer"
+          },
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "OrderingOptionGroup": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "variant",
+              "extra"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minSelections": {
+            "default": 0,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Minselections",
+            "type": "integer"
+          },
+          "maxSelections": {
+            "default": 1,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Maxselections",
+            "type": "integer"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingChoice"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Choices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "choices"
+        ],
+        "title": "OptionGroup",
+        "type": "object"
+      },
+      "OrderingOptionsInput": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingOptionGroup"
+            },
+            "maxItems": 8,
+            "title": "Groups",
+            "type": "array"
+          },
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ],
+        "title": "OptionsInput",
+        "type": "object"
+      },
+      "OrderingOptions": {
+        "type": "object",
+        "required": [
+          "revision",
+          "groups"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderingOptionGroup"
+            }
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderingMenuProduct": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Product"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "options",
+              "orderable"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "options": {
+                "$ref": "#/components/schemas/OrderingOptions"
+              },
+              "orderable": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
       "Order": {
         "type": "object",
         "required": [
@@ -3065,11 +3355,13 @@
             "type": "string"
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 500
           },
           "items": {
             "type": "array",
             "minItems": 1,
+            "maxItems": 40,
             "items": {
               "type": "object",
               "required": [
@@ -3084,6 +3376,33 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 99
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "choices": {
+                  "type": "array",
+                  "maxItems": 160,
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "IDs de opciones activas del producto; no se aceptan duplicados."
+                },
+                "optionsRevision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "expectedUnitCents": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Comprobación de precio consultado. El servidor calcula el importe real y rechaza diferencias con 409."
                 }
               }
             }

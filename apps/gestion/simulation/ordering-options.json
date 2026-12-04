@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    {
+      "productId": "sim-p1",
+      "groups": [
+        {
+          "id": "porcion",
+          "name": "Porción",
+          "kind": "variant",
+          "minSelections": 0,
+          "maxSelections": 1,
+          "choices": [
+            {
+              "id": "normal",
+              "name": "Normal",
+              "priceDeltaCents": 0,
+              "active": true
+            },
+            {
+              "id": "grande",
+              "name": "Grande",
+              "priceDeltaCents": 3000,
+              "active": true
+            }
+          ]
+        },
+        {
+          "id": "acompanamientos",
+          "name": "Acompañamientos",
+          "kind": "extra",
+          "minSelections": 0,
+          "maxSelections": 2,
+          "choices": [
+            {
+              "id": "guacamole",
+              "name": "Guacamole",
+              "priceDeltaCents": 2000,
+              "active": true
+            },
+            {
+              "id": "salsa",
+              "name": "Salsa extra",
+              "priceDeltaCents": 500,
+              "active": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

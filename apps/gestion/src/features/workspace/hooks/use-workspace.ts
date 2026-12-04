@@ -337,7 +337,7 @@ export function useWorkspace() {
   async function newOrder(tableId?: string) {
     const [tables, products] = await Promise.all([
       api.request<Table[]>(base + '/tables'),
-      api.request<Product[]>(base + '/products'),
+      api.request<Product[]>(base + '/ordering-menu'),
     ]);
     setModal({
       kind: 'order',

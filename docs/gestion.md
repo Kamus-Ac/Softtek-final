@@ -92,7 +92,23 @@ Pulsa un globo para abrir la ficha, **Ubicar siguiente en 3D** o el selector par
 
 **Confirmar platos recogidos** modifica solo la observación: no entrega pedidos, no cobra, no libera la mesa ni cambia su disponibilidad. Un pedido listo se señala como pendiente de llevar, no se dibuja como comida ya servida. Las observaciones por lugar no sustituyen la entrega parcial comercial por línea, todavía pendiente en Pedidos/Cocina.
 
-## Pruebas sin interferir con desarrollo
+## Pedidos: catálogo, carrito y preparaciones
+
+**+ Pedido** y **Tomar pedido** abren un catálogo con búsqueda/categoría y carrito. Añadir el mismo platillo otra vez crea otra preparación: cada línea conserva su cantidad, variante, extras y nota. Los adicionales son por unidad; el total se expresa en MXN. Cocina y Pedidos muestran las notas/opciones de cada línea.
+
+Desde **Menú → Variantes y extras**, gerencia puede crear hasta ocho grupos por producto, con hasta veinte opciones por grupo. Una variante permite una selección; extras permite varias hasta su máximo. Un grupo obligatorio exige al menos una opción. Las opciones retiradas no se ofrecen, y un grupo obligatorio sin alternativas disponibles impide pedir el producto. Los cambios se guardan con revisión: un 409 conserva el borrador del editor.
+
+El servidor calcula los precios desde SQL, valida producto/opciones/mesa y compara precio/revisión con los consultados al abrir el carrito. No acepta un precio libre del navegador. Ante un precio cambiado, **Actualizar catálogo** conserva cantidades/notas y pide revisar el nuevo total. Las opciones retiradas requieren revisión explícita; no se sustituyen por otras. Los pedidos anteriores mantienen el nombre/precio/opciones capturados al crearlos.
+
+La selección por línea no equivale a entrega parcial, división de cuenta o inventario: esas tareas siguen pendientes. No hay escrituras offline ni reenvío automático. Si el envío se interrumpe sin confirmación, revisar Pedidos antes de repetirlo; la idempotencia de servidor se completa en G03-T02. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
+
+Migración aditiva: `ordering_0008`, en `services/migrations/versions/0008_ordering_options.py`. Validar URL/respaldo y aplicar `migrate` antes de usar código nuevo con una base existente. Las pruebas migran únicamente sus bases temporales.
+
+### Pruebas de esta entrega
+
+`npm run test:e2e -- tests/gestion-ordering.spec.js` compila el perfil E2E y selecciona los recorridos de Pedidos; sin argumentos sigue ejecutando toda la suite. Las pruebas puras están en `tests/order-draft.test.js` y las del módulo Python en `services/tests/test_ordering.py`.
+
+## Pruebas generales sin interferir con desarrollo
 
 Desde la raíz, npm run test:e2e compila ambas apps en .next-e2e, usa puertos 13150/15174/15175 y una base temporal. El arranque normal sigue usando .next y 3150/5174/5175. No es necesario recompilar la app normal después de cada E2E; no ejecutar dos pruebas E2E a la vez usando los mismos puertos/directorios. Instalar dependencias todavía requiere detener los servidores que usan esos archivos en Windows.
 
