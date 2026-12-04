@@ -14,8 +14,11 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "codemirror": "5.63.0",
     "grapesjs": "0.23.9",
+    "lucide-react": "1.87.0",
     "next": "16.4.6",
+    "prettier": "3.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"

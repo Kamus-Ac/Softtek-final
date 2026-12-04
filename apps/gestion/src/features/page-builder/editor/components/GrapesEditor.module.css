@@ -1,0 +1,663 @@
+.workspace {
+  --surface: #1e1e1e;
+  --toolbar: #252525;
+  --panel: #292929;
+  --control: #333333;
+  --line: #404040;
+  --text: #f5f5f5;
+  --muted: #a0a0a0;
+  --selection: #529af7;
+  --selected-fill: #293a50;
+  --gjs-main-font: Inter, system-ui, sans-serif;
+  --gjs-primary-color: var(--panel);
+  --gjs-secondary-color: var(--text);
+  --gjs-tertiary-color: var(--control);
+  --gjs-quaternary-color: var(--selection);
+  --gjs-font-color: var(--text);
+  --gjs-font-color-active: var(--text);
+  --gjs-main-dark-color: var(--control);
+  --gjs-secondary-dark-color: var(--toolbar);
+  --gjs-main-light-color: var(--line);
+  --gjs-soft-light-color: var(--control);
+  --gjs-light-border: var(--line);
+  --gjs-color-blue: var(--selection);
+  --gjs-color-green: var(--selection);
+  --gjs-color-highlight: var(--selection);
+  --gjs-placeholder-background-color: var(--selection);
+  --gjs-left-width: 0px;
+  --gjs-canvas-top: 0px;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 54px minmax(0, 1fr);
+  overflow: hidden;
+  color-scheme: dark;
+  background: var(--surface);
+  color: var(--text);
+  font: 13px/1.4 var(--gjs-main-font);
+}
+
+.workspace button,
+.workspace input,
+.workspace select {
+  font: inherit;
+}
+
+.workspace :focus-visible {
+  outline: 1px solid var(--selection);
+  outline-offset: 2px;
+}
+
+.workspace button:disabled {
+  opacity: 0.42;
+}
+
+.workspace :global(.gjs-one-bg) {
+  background-color: var(--panel);
+}
+
+.workspace :global(.gjs-two-color),
+.workspace :global(.gjs-four-color-h:hover) {
+  color: var(--text);
+}
+
+.workspace :global(.gjs-three-bg) {
+  background-color: var(--control);
+  color: var(--text);
+}
+
+.topbar {
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 0 13px;
+  border-bottom: 1px solid var(--line);
+  background: var(--toolbar);
+}
+
+.identity,
+.actions,
+.devices,
+.wordmark,
+.canvasTop > span,
+.canvasTools {
+  display: flex;
+  align-items: center;
+}
+
+.identity {
+  gap: 12px;
+  min-width: 0;
+}
+
+.wordmark {
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.mark {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--control);
+}
+
+.divider {
+  width: 1px;
+  height: 17px;
+  flex: none;
+  background: var(--line);
+}
+
+.restaurant,
+.status,
+.selection span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.restaurant {
+  color: var(--muted);
+}
+
+.actions {
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+}
+
+.status {
+  min-width: 0;
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.status[data-dirty='true'] {
+  color: var(--selection);
+}
+
+.workspace .iconButton,
+.workspace .quietButton,
+.workspace .button,
+.workspace .primaryButton,
+.workspace .zoomValue,
+.inspectorTabs button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace .iconButton {
+  width: 30px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.workspace .button {
+  border-color: var(--line);
+  background: var(--control);
+}
+
+.workspace .primaryButton {
+  background: #e7e7e7;
+  color: #252525;
+  font-weight: 650;
+}
+
+.workspace .iconButton:hover:not(:disabled),
+.workspace .quietButton:hover:not(:disabled),
+.workspace .zoomValue:hover:not(:disabled),
+.inspectorTabs button:hover {
+  background: var(--control);
+  color: var(--text);
+}
+
+.workspace .button:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.workspace .primaryButton:hover:not(:disabled) {
+  background: var(--text);
+}
+
+.workspace .iconButton[aria-pressed='true'],
+.inspectorTabs button[aria-pressed='true'] {
+  background: var(--selected-fill);
+  color: var(--selection);
+}
+
+.devices {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.devices .iconButton {
+  min-height: 25px;
+}
+
+.workArea {
+  display: grid;
+  grid-template-columns: 48px clamp(208px, 17vw, 260px) minmax(0, 1fr) clamp(
+      260px,
+      20vw,
+      306px
+    );
+  min-height: 0;
+}
+
+.workArea[hidden] {
+  display: none;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 0;
+  border-right: 1px solid var(--line);
+  background: var(--toolbar);
+}
+
+.rail .iconButton {
+  width: 34px;
+  min-height: 34px;
+}
+
+.rail svg {
+  width: 18px;
+  height: 18px;
+}
+
+.library,
+.inspector {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.pane,
+.inspector {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.pane {
+  display: grid;
+  min-height: 0;
+}
+
+.inspector {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+
+.pane[hidden],
+.panelScroll[hidden] {
+  display: none;
+}
+
+.paneHeader {
+  display: grid;
+  gap: 12px;
+  padding: 13px 13px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.paneHeader h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--muted);
+}
+
+.search:focus-within {
+  border-color: var(--selection);
+}
+
+.search svg {
+  flex: none;
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 29px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.panelScroll,
+.history {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #555 transparent;
+}
+
+.panelMessage,
+.history {
+  color: var(--muted);
+  padding: 12px;
+}
+
+.history label {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.history select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
+}
+
+.canvasRegion {
+  position: relative;
+  display: grid;
+  grid-template-rows: 38px minmax(0, 1fr) 44px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.canvasTop,
+.canvasFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.canvasTop > span {
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.canvasTop p {
+  z-index: 2;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 14px;
+  overflow: hidden;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+}
+
+.canvas :global(.gjs-frame) {
+  background: white;
+}
+
+.canvas :global(.gjs-cv-canvas-bg) {
+  background: var(--surface);
+}
+
+.canvas :global(.gjs-cv-canvas__frames) {
+  top: 22px;
+  height: calc(100% - 22px);
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+}
+
+.canvasTools {
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--toolbar);
+}
+
+.canvasTools .iconButton,
+.canvasTools .zoomValue {
+  min-height: 26px;
+}
+
+.workspace .zoomValue {
+  min-width: 48px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.inspectorTabs {
+  display: flex;
+  gap: 4px;
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--line);
+  background: var(--toolbar);
+}
+
+.inspectorTabs button {
+  color: var(--muted);
+}
+
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+  color: var(--selection);
+  font-size: 12px;
+}
+
+.selection svg {
+  flex: none;
+}
+
+.emptyInspector {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  margin: 0;
+  padding: 52px 12px 15px;
+  text-align: center;
+}
+
+.emptyInspector > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+}
+
+.emptyInspector p {
+  margin: 3px 0 0;
+  font-weight: 550;
+}
+
+.emptyInspector small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.library :global(.gjs-block-category) {
+  border-color: var(--line);
+}
+
+.library :global(.gjs-block-category .gjs-title),
+.inspector :global(.gjs-sm-sector-title) {
+  min-height: 34px;
+  padding: 8px 11px;
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 550;
+}
+
+.library :global(.gjs-blocks-c) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 3px 10px 10px;
+}
+
+.library :global(.gjs-block) {
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-width: 0;
+  min-height: 51px;
+  margin: 0;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 450;
+  box-shadow: none;
+  cursor: grab;
+}
+
+.library :global(.gjs-block:hover) {
+  border-color: #646464;
+  box-shadow: none;
+}
+
+.library :global(.gjs-block:active) {
+  border-color: var(--selection);
+  cursor: grabbing;
+}
+
+.library :global(.gjs-block__media) {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+}
+
+.library :global(.gjs-block__media svg) {
+  fill: none;
+}
+
+.library :global(.gjs-layer.gjs-selected > .gjs-layer-item) {
+  background: var(--selected-fill);
+  color: var(--selection);
+}
+
+.inspector :global(.gjs-sm-sector) {
+  border-color: var(--line);
+}
+
+.inspector :global(.gjs-sm-properties),
+.inspector :global(.gjs-trt-traits) {
+  padding: 7px;
+}
+
+.workspace :global(.gjs-field),
+.workspace :global(.gjs-field select) {
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
+}
+
+.workspace :global(.gjs-field input),
+.workspace :global(.gjs-field select) {
+  border: 0;
+}
+
+.workspace :global(.gjs-btn-prim) {
+  background: var(--control);
+  color: var(--text);
+}
+
+.workspace :global(.gjs-mdl-dialog),
+.workspace > dialog {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.workspace > dialog {
+  width: min(900px, 92vw);
+}
+
+.workspace > dialog::backdrop {
+  background: #141414bc;
+}
+
+.workspace > dialog h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  height: min(65vh, 640px);
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  background: white;
+}
+
+.toast {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 5;
+  max-width: min(420px, 90vw);
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--toolbar);
+  color: var(--text);
+}
+
+@media (max-width: 1100px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+
+  .workArea {
+    grid-template-columns: 42px minmax(160px, 20vw) minmax(0, 1fr) minmax(
+        185px,
+        24vw
+      );
+  }
+
+  .status {
+    max-width: 125px;
+  }
+}

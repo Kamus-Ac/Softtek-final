@@ -1,0 +1,111 @@
+.panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.conversation {
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.suggestions,
+.form,
+.proposal {
+  display: grid;
+  gap: 7px;
+}
+
+.suggestion,
+.message {
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--toolbar);
+  color: var(--text);
+  text-align: left;
+  font-size: 12px;
+}
+
+.suggestion:hover,
+.suggestion:focus-visible {
+  background: var(--control);
+}
+
+.message {
+  margin-bottom: 7px;
+  overflow-wrap: anywhere;
+}
+
+.message p,
+.proposal p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.message strong,
+.proposal strong {
+  font-size: 12px;
+}
+
+.proposal,
+.form {
+  padding: 9px 10px;
+  border-top: 1px solid var(--line);
+}
+
+.form {
+  max-height: min(55vh, 25rem);
+  overflow: auto;
+  align-content: start;
+}
+
+.form label {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.form :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+}
+
+.form textarea {
+  resize: vertical;
+  max-height: 9rem;
+}
+
+.form :is(input, textarea)::placeholder {
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.meta,
+.error {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error {
+  border: 1px solid var(--line);
+  padding: 5px;
+  color: var(--text);
+}

@@ -1,0 +1,397 @@
+import { expect, test } from '@playwright/test';
+
+const gestion = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
+const api = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
+const routePath = '**/api/restaurants/*/page/ai/proposals';
+const endpoint = api + '/api/restaurants/demo/page';
+const menu = {
+  tagName: 'section',
+  type: 'restaurant-menu',
+  attributes: { id: 'carta-original' },
+  menuTitle: 'Carta original',
+};
+const reservation = {
+  elementId: 'reserva-ia',
+  type: 'restaurant-reservation',
+  options: {
+    heading: 'Reserva con Zomak',
+    description: 'Elige una fecha.',
+    buttonText: 'Reservar',
+    alignment: 'center',
+  },
+};
+const reserveSlot =
+  '<section class="builder-restaurant-widget" id="reserva-ia"></section>';
+
+async function openEditor(page) {
+  page.setDefaultTimeout(8000);
+  const credentials = { email: 'admin@demo.local', password: 'demo1234' };
+  const login = await page.request.post(api + '/api/auth/login', {
+    data: credentials,
+  });
+  expect(login.ok()).toBe(true);
+  const headers = {
+    Authorization: 'Bearer ' + (await login.json()).accessToken,
+  };
+  const seed = await page.request.put(endpoint, {
+    headers,
+    data: {
+      projectData: {
+        pages: [
+          {
+            component: {
+              type: 'wrapper',
+              components: [
+                {
+                  tagName: 'section',
+                  attributes: { id: 'intro' },
+                  'custom-name': 'Portada editorial',
+                  components:
+                    '<h1 id="titulo">Portada original</h1><p>Descripción editorial</p>',
+                },
+                {
+                  tagName: 'aside',
+                  attributes: { id: 'fuera' },
+                  'custom-name': 'Ficha del restaurante',
+                  components: '<p id="ficha">Ficha independiente</p>',
+                },
+                menu,
+              ],
+            },
+          },
+        ],
+        styles: [
+          {
+            selectors: [{ name: 'intro', type: 2 }],
+            style: {
+              padding: '28px',
+              'background-color': 'rgb(240, 240, 240)',
+            },
+          },
+          {
+            selectorsAdd: '#fuera',
+            style: { 'font-size': '26px' },
+            group: 'ficha-original',
+          },
+        ],
+      },
+      html: '<h1>Portada original</h1>',
+      css: '',
+    },
+  });
+  expect(seed.ok()).toBe(true);
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const frame = page.frameLocator('#gjs iframe.gjs-frame');
+  await page.goto(gestion);
+  await page.getByLabel('Correo', { exact: true }).fill(credentials.email);
+  await button('Entrar').click();
+  await button('Página digital').click();
+  await expect(
+    frame.getByRole('heading', { name: 'Portada original' }),
+  ).toBeVisible();
+  await button('Zomak AI').click();
+  const panel = page.locator('#builder-ai');
+
+  async function generate(instruction) {
+    await panel
+      .getByRole('textbox', { name: 'Instrucciones' })
+      .fill(instruction);
+    await button('Generar propuesta').click();
+  }
+  async function editTitle(value) {
+    const heading = frame.locator('#titulo');
+    await heading.dblclick();
+    await expect(heading).toHaveAttribute('contenteditable', 'true');
+    await heading.fill(value);
+    await panel.getByRole('heading', { name: 'Zomak AI' }).click();
+  }
+  return { headers, button, frame, panel, generate, editTitle };
+}
+
+function pageProposal(html) {
+  return {
+    scope: 'page',
+    html: html
+      .replaceAll('<aside', '<section')
+      .replaceAll('</aside>', '</section>')
+      // Changing the tag on an existing ID is guarded by the code importer.
+      .replace('id="fuera"', 'id="ficha-nueva"')
+      .replace('id="ficha"', 'id="ficha-nueva-texto"')
+      .replace('Portada original', 'Portada propuesta'),
+    css: '#intro { padding: 32px; }',
+    summary: 'Portada más legible.',
+    widgets: [],
+  };
+}
+
+test('propone una página con widgets, obtiene confirmación y permite deshacer', async ({
+  page,
+}) => {
+  const { headers, button, frame, panel, generate, editTitle } =
+    await openEditor(page);
+  const calls = [];
+  await page.route(routePath, async (route) => {
+    const body = route.request().postDataJSON();
+    calls.push(body);
+    const proposal = pageProposal(body.html);
+    await route.fulfill({
+      json: {
+        ...proposal,
+        html:
+          proposal.html.replace('Título sin guardar', 'Portada propuesta') +
+          reserveSlot,
+        css:
+          proposal.css +
+          '#reserva-ia { background-color: rgb(224, 218, 210); }',
+        widgets: [reservation],
+      },
+    });
+  });
+  await expect(panel.locator('option[value="component"]')).toBeDisabled();
+  await editTitle('Título sin guardar');
+  await generate('Mejora la presentación editorial');
+  await expect(
+    panel.getByText('Portada más legible.', { exact: true }),
+  ).toBeVisible();
+  expect(calls).toHaveLength(1);
+  expect(calls[0]).toMatchObject({
+    scope: 'page',
+    instruction: 'Mejora la presentación editorial',
+    preferences: { device: 'desktop', style: '' },
+    widgets: [
+      {
+        elementId: 'carta-original',
+        type: 'restaurant-menu',
+        options: { menuTitle: 'Carta original' },
+      },
+    ],
+  });
+  expect(calls[0].html).toContain('Título sin guardar');
+  expect(calls[0]).not.toHaveProperty('component');
+
+  await button('Previsualizar').click();
+  const preview = page.locator('iframe[title="Vista previa de Zomak AI"]');
+  await expect(preview).toHaveAttribute('sandbox', '');
+  await expect(
+    preview.contentFrame().getByRole('heading', { name: 'Portada propuesta' }),
+  ).toBeVisible();
+  await expect(
+    preview.contentFrame().getByRole('heading', { name: 'Reserva con Zomak' }),
+  ).toBeVisible();
+  await expect(
+    preview.contentFrame().getByRole('heading', { name: 'Carta original' }),
+  ).toBeVisible();
+  await button('Cerrar vista previa').click();
+  await expect(
+    frame.getByRole('heading', { name: 'Título sin guardar' }),
+  ).toBeVisible();
+
+  await button('Aplicar').click();
+  await expect(
+    page.getByRole('dialog').getByText(/reemplaza o elimina/),
+  ).toBeVisible();
+  await expect(
+    frame.getByRole('heading', { name: 'Título sin guardar' }),
+  ).toBeVisible();
+  await button('Confirmar aplicación').click();
+  await expect(
+    frame.getByRole('heading', { name: 'Portada propuesta' }),
+  ).toBeVisible();
+  await expect(frame.locator('#reserva-ia')).toHaveAttribute(
+    'data-gjs-type',
+    'restaurant-reservation',
+  );
+  await expect(frame.locator('#reserva-ia')).toHaveCSS(
+    'background-color',
+    'rgb(224, 218, 210)',
+  );
+  await expect(
+    frame.getByRole('heading', { name: 'Carta original' }),
+  ).toBeVisible();
+  expect(
+    (await (await page.request.get(endpoint, { headers })).json()).html,
+  ).toBe('<h1>Portada original</h1>');
+
+  await button('Deshacer').click();
+  await expect(
+    frame.getByRole('heading', { name: 'Título sin guardar' }),
+  ).toBeVisible();
+  await expect(frame.locator('#reserva-ia')).toHaveCount(0);
+  await expect(frame.locator('#intro')).toHaveCSS('padding', '28px');
+  await button('Rehacer').click();
+  await expect(frame.locator('#reserva-ia')).toHaveAttribute(
+    'data-gjs-type',
+    'restaurant-reservation',
+  );
+  await expect(
+    frame.getByRole('heading', { name: 'Portada propuesta' }),
+  ).toBeVisible();
+
+  await generate('Revisa la propuesta aplicada');
+  await expect.poll(() => calls.length).toBe(2);
+  expect(calls[1].html).toContain('Portada propuesta');
+  expect(calls[1].widgets.map(({ elementId }) => elementId)).toEqual([
+    'carta-original',
+    'reserva-ia',
+  ]);
+  expect(Object.keys(calls[1]).sort()).toEqual([
+    'css',
+    'html',
+    'instruction',
+    'preferences',
+    'scope',
+    'widgets',
+  ]);
+  await expect(panel.getByRole('log')).toContainText(
+    'Mejora la presentación editorial',
+  );
+});
+
+test('combina solo la selección capturada y conserva los estilos y metadatos ajenos', async ({
+  page,
+}) => {
+  const { headers, button, frame, panel, generate } = await openEditor(page);
+  await frame.locator('#intro').click({ position: { x: 10, y: 10 } });
+  await panel
+    .getByRole('combobox', { name: 'Alcance', exact: true })
+    .selectOption('component');
+  await button('Móvil').click();
+  await expect(frame.locator('#intro')).toHaveCSS('padding', '28px');
+  await panel.getByLabel('Estilo (opcional)').fill('Editorial cálido');
+  let request;
+  await page.route(routePath, async (route) => {
+    request = route.request().postDataJSON();
+    await route.fulfill({
+      json: {
+        scope: 'component',
+        html:
+          '<section id="intro"><h1 id="titulo">Portada de selección</h1>' +
+          reserveSlot +
+          '</section>',
+        css: '#intro { background-color: rgb(220, 190, 180); } @media (max-width: 375px) { #intro h1 { font-size: 19px; } }',
+        summary: 'Ajuste exclusivo de la portada.',
+        widgets: [reservation],
+      },
+    });
+  });
+  await generate('Mejora la portada seleccionada');
+  await expect(
+    panel.getByText('Ajuste exclusivo de la portada.', { exact: true }),
+  ).toBeVisible();
+  expect(request.scope).toBe('component');
+  expect(request.component.id).toBe('intro');
+  expect(request.preferences).toEqual({
+    device: 'mobile',
+    style: 'Editorial cálido',
+  });
+  await button('Aplicar').click();
+  await button('Confirmar aplicación').click();
+  await expect(
+    frame.getByRole('heading', { name: 'Portada de selección' }),
+  ).toHaveCSS('font-size', '19px');
+  await expect(frame.locator('#intro')).toHaveCSS('padding', '28px');
+  await expect(frame.locator('#fuera')).toHaveCSS('font-size', '26px');
+  await expect(frame.locator('#fuera')).toContainText('Ficha independiente');
+  await expect(
+    frame.getByRole('heading', { name: 'Carta original' }),
+  ).toBeVisible();
+  await button('Guardar borrador').click();
+  await expect(page.locator('#toast')).toHaveText('Borrador guardado');
+  const saved = await (await page.request.get(endpoint, { headers })).json();
+  const project = JSON.stringify(saved.projectData);
+  expect(project).toContain('Portada editorial');
+  expect(project).toContain('Ficha del restaurante');
+  expect(project).toContain('ficha-original');
+});
+
+test('ignora respuestas tardías, detecta ediciones concurrentes y descarta sin aplicar', async ({
+  page,
+}) => {
+  const { button, frame, panel, generate, editTitle } = await openEditor(page);
+  const gates = [];
+  await page.route(routePath, async (route) => {
+    const body = route.request().postDataJSON();
+    await new Promise((resolve) => gates.push(resolve));
+    await route.fulfill({ json: pageProposal(body.html) }).catch(() => {});
+  });
+  await generate('Primera petición');
+  await expect.poll(() => gates.length).toBe(1);
+  await expect(button('Generar propuesta')).toHaveCount(0);
+  await button('Cancelar espera').click();
+  await expect(panel.getByText(/Espera cancelada/)).toBeVisible();
+  gates.shift()();
+  await expect(button('Previsualizar')).toHaveCount(0);
+
+  await generate('Mientras edito');
+  await expect.poll(() => gates.length).toBe(1);
+  await editTitle('Edición concurrente');
+  gates.shift()();
+  await expect(panel.getByRole('alert')).toContainText('El borrador cambió');
+  await expect(button('Aplicar')).toHaveCount(0);
+  await expect(
+    frame.getByRole('heading', { name: 'Edición concurrente' }),
+  ).toBeVisible();
+
+  await generate('Propón otro diseño');
+  await expect.poll(() => gates.length).toBe(1);
+  gates.shift()();
+  await expect(button('Aplicar')).toBeEnabled();
+  await editTitle('Edición posterior');
+  await expect(button('Aplicar')).toBeDisabled();
+  await button('Descartar').click();
+  await expect(button('Aplicar')).toHaveCount(0);
+  await expect(
+    frame.getByRole('heading', { name: 'Edición posterior' }),
+  ).toBeVisible();
+});
+
+test('muestra errores del backend y rechaza una propuesta fuera de alcance', async ({
+  page,
+}) => {
+  const { panel, frame, button, generate } = await openEditor(page);
+  let calls = 0;
+  await page.route(routePath, async (route) => {
+    calls += 1;
+    const body = route.request().postDataJSON();
+    if (body.instruction === 'conexión') return route.abort('failed');
+    if (body.instruction === 'CSS ajeno')
+      return route.fulfill({
+        json: {
+          scope: 'component',
+          html: '<section id="intro">Prueba</section>',
+          css: '#intro { color:red } body { color:red }',
+          summary: 'CSS global',
+          widgets: [],
+        },
+      });
+    return route.fulfill({
+      status: Number(body.instruction),
+      json: { error: 'Backend de prueba' },
+    });
+  });
+  for (const [code, text] of [
+    ['422', 'Revisa la instrucción'],
+    ['429', 'límite de solicitudes'],
+    ['502', 'incompleta o no válida'],
+    ['503', 'no está disponible'],
+    ['504', 'tardó demasiado'],
+    ['conexión', 'No se pudo conectar'],
+  ]) {
+    await generate(code);
+    await expect(panel.getByRole('alert')).toContainText(text);
+  }
+  expect(calls).toBe(6);
+
+  await frame.locator('#intro').click({ position: { x: 10, y: 10 } });
+  await panel
+    .getByRole('combobox', { name: 'Alcance', exact: true })
+    .selectOption('component');
+  await generate('CSS ajeno');
+  await expect(panel.getByRole('alert')).toContainText(
+    'CSS debe quedar dentro',
+  );
+  await expect(button('Aplicar')).toHaveCount(0);
+  await expect(
+    frame.getByRole('heading', { name: 'Portada original' }),
+  ).toBeVisible();
+});

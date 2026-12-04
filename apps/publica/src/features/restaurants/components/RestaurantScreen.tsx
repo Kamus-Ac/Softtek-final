@@ -7,6 +7,8 @@ import {
 } from '../services/public-api';
 import { ReservationForm } from '@/features/reservations/components/ReservationForm';
 import { money } from '@/lib/format';
+import { resolvePublishedWidgets } from '../services/published-widgets';
+import { restaurantWidgetCss } from '../../../../../gestion/src/features/page-builder/utils/restaurant-widget-preview';
 
 export async function RestaurantScreen({ slug }: { slug: string }) {
   let restaurant;
@@ -17,6 +19,9 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
     throw error;
   }
   const page = await getPublishedPage(slug);
+  const widgets = page
+    ? await resolvePublishedWidgets(page.html, restaurant)
+    : null;
   const schema = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'Restaurant',
@@ -47,21 +52,33 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
           Reservar una mesa
         </a>
       </section>
-      {page ? (
-        <iframe
-          sandbox=""
-          referrerPolicy="no-referrer"
-          id="digital-page"
-          className="digital-page"
-          title="Página digital del restaurante"
-          srcDoc={
-            '<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
-            page.css +
-            '</style></head><body>' +
-            page.html +
-            '</body></html>'
-          }
-        />
+      {page && widgets ? (
+        <>
+          <iframe
+            sandbox=""
+            referrerPolicy="no-referrer"
+            id="digital-page"
+            className="digital-page"
+            title="Página digital del restaurante"
+            srcDoc={
+              '<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
+              (widgets.hasWidgets ? restaurantWidgetCss : '') +
+              page.css +
+              '</style></head><body>' +
+              widgets.html +
+              '</body></html>'
+            }
+          />
+          {widgets.reserve.length > 0 && (
+            <p>
+              {widgets.reserve.map((text) => (
+                <a className="primary" href="#reservar" key={text}>
+                  {text}
+                </a>
+              ))}
+            </p>
+          )}
+        </>
       ) : (
         <p className="notice">
           El restaurante aún está preparando su página digital.
