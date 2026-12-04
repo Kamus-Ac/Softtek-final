@@ -354,3 +354,9 @@ Solicitud: reconocer acciones como en un juego de gestión, con platos, lugares 
 Un commit por tarea comprobada. Push al cerrar esta fase visual. No representar una emoción como hecho ni deducir entregas por persona a partir del total de productos. Los lugares son posiciones esquemáticas declaradas, no personas identificadas por cámara. La entrega parcial comercial por línea sigue perteneciendo a Pedidos; una observación visual no modifica esa contabilidad.
 
 G-UX03A comprobada: 6/6 E2E de simulación, 45 Python y 19 Node; tipos/lint de Gestión correctos. Incluye recogida, recarga, revisión 409, permisos, visita cerrada y protección al reducir el conteo. Nueva migración floor_0007 probada en las regresiones de upgrade/downgrade SQLite. No se modificó una base manual. El 3D animado sigue en G-UX03B.
+
+## Mapa de arquitectura solicitado por Brandon · 2026-12-04
+
+- [x] G-DOC01 Documentar la arquitectura real en [arquitectura-proyecto.md](arquitectura-proyecto.md): índice rápido, árboles de carpetas, SQL/modelos/migraciones/seed, pantallas, API, Three.js, visión, simulación y pruebas. Enlazarlo desde ambos README y distinguir entregas actuales de planificación y cambios locales en revisión.
+
+Evidencia: 158 enlaces internos del mapa comprobados sin destinos rotos, incluidos los saltos de sección; 3/3 pruebas de arquitectura correctas. Cambio exclusivamente documental, sin migrar ni cargar datos ni reiniciar servidores. Un commit propio para G-DOC01. G-UX03B queda pausada por esta prioridad y conserva su estado pendiente; no se publica como terminada.

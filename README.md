@@ -31,3 +31,5 @@ Flujos cubiertos: configurar un restaurante y su equipo; publicar su página dig
 ## Documentación
 
 Las instrucciones para instalar, ejecutar, probar y trabajar por separado están en [docs/README.md](docs/README.md). Los planes y acuerdos técnicos también se conservan en docs. Los contratos compartidos del equipo permanecen en contracts.
+
+Para encontrar rápidamente cada parte del código, consulta el [mapa de arquitectura](docs/arquitectura-proyecto.md).

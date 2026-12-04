@@ -1,5 +1,7 @@
 # Documentación técnica y de colaboración
 
+Para localizar código, base de datos, pantallas, API, Three.js y pruebas, empieza por el **[mapa de arquitectura del proyecto](arquitectura-proyecto.md)**. Incluye un índice de búsqueda rápida, árboles de carpetas y el recorrido entre frontend, backend y SQL.
+
 El repositorio contiene tres proyectos independientes:
 
 | Proyecto                            | Carpeta      | Guía                      |
