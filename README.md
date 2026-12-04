@@ -15,6 +15,7 @@ Las aplicaciones están en apps/gestion y apps/publica. El backend está en serv
 ## Qué permite probar la beta (demo ejecutable)
 
 La **demo ejecutable** corre desde la raíz del monorepo (`npm run setup` y después `npm start` o `npm run dev`) y levanta:
+
 - **Gestión (`apps/gestion`, puerto 5174):** React/Next.js + GrapesJS para gerentes, meseros, cocina y plataforma.
 - **Web pública (`apps/publica`, puerto 5175):** React/Next.js SSR conectada directamente a la API FastAPI (directorio, fichas publicadas, disponibilidad, reservas y cuenta de clientes).
 - **Backend (`services`, puerto 3150):** FastAPI + SQLAlchemy + Alembic + WebSocket + puente de dispositivos de visión (`/api/restaurants/{rid}/vision/devices`, `/vision/config`, `/vision/ingest`).
@@ -32,4 +33,4 @@ Flujos cubiertos: configurar un restaurante y su equipo; publicar su página dig
 
 Las instrucciones para instalar, ejecutar, probar y trabajar por separado están en [docs/README.md](docs/README.md). Los planes y acuerdos técnicos también se conservan en docs. Los contratos compartidos del equipo permanecen en contracts.
 
-Para encontrar rápidamente cada parte del código, consulta el [mapa de arquitectura](docs/arquitectura-proyecto.md).
+Para encontrar rápidamente cada parte del código, consulta el [mapa de arquitectura](docs/arquitectura/arquitectura-proyecto.md).

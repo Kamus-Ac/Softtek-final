@@ -47,7 +47,7 @@ def validate_target(settings):
     return path
 
 
-def seed_simulation(db, settings, *, now=None):
+def seed_simulation(db, settings, *, now=None, visual=False):
     if settings.environment not in {"development", "test"}:
         raise ValueError("La simulación está deshabilitada fuera de desarrollo/pruebas")
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -172,4 +172,8 @@ def seed_simulation(db, settings, *, now=None):
     pages.save_page(db, rid, PageInput(project_data={"pages": [{"component": html}]}, html=html, css=css))
     pages.publish(db, rid, settings)
     db.flush()
-    return {"created": True, "restaurantId": rid}
+    if visual:
+        from restaurant_backend.modules.simulation.visual_demo import seed_visual_scene
+
+        seed_visual_scene(db, rid, manager)
+    return {"created": True, "restaurantId": rid, "visualScene": visual}

@@ -445,7 +445,7 @@ async function prepare3D(request) {
   };
 }
 
-test('vistas 2D y 3D comparten plano y conteo, sin movimiento automático', async ({
+test('vistas 2D y 3D comparten plano y conteo, respetando reducción de movimiento', async ({
   page,
   request,
 }, testInfo) => {
@@ -462,6 +462,8 @@ test('vistas 2D y 3D comparten plano y conteo, sin movimiento automático', asyn
   });
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(canvas).toHaveAttribute('data-guest-figures', '2');
+  await expect(canvas).toHaveAttribute('data-motion', 'reduced');
+  await expect(canvas).toHaveAttribute('data-animation-frames', '0');
   await expect(canvas).toHaveAttribute(
     'data-scene-style',
     'restaurant-diorama',

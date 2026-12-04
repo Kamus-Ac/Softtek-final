@@ -81,6 +81,38 @@ def test_simulation_does_not_reset_changes_or_duplicate_records(simulation):
         assert db.scalar(select(func.count(Restaurant.id))) == 1
 
 
+def test_visual_scene_is_opt_in_and_does_not_reapply_on_existing_data(tmp_path):
+    settings = Settings(
+        database_url="sqlite:///" + (tmp_path / "visual.sqlite").as_posix(),
+        environment="test",
+        initialize_test_database=False,
+    )
+    app = create_app(settings)
+    database = app.state.database
+    Base.metadata.create_all(database.engine)
+    with database.sessions.begin() as db:
+        assert seed_simulation(db, settings, visual=True)["visualScene"] is True
+        count = db.scalar(select(func.count(Order.id)))
+        assert count == 9
+    with TestClient(app) as client:
+        token = client.post(
+            "/api/auth/login", json={"email": "admin@simulation.test", "password": "simula1234"}
+        ).json()["accessToken"]
+        tables = client.get(
+            "/api/restaurants/sim-brandon/floor-state", headers={"Authorization": "Bearer " + token}
+        ).json()["tables"]
+        mixed = next(row for row in tables if row["id"] == "sim-t3")
+        assert [row["state"] for row in mixed["activeVisit"]["visual"]["places"]] == [
+            "eating",
+            "dirty",
+            "waiting",
+        ]
+    with database.sessions.begin() as db:
+        assert seed_simulation(db, settings, visual=True)["created"] is False
+        assert db.scalar(select(func.count(Order.id))) == count
+    database.engine.dispose()
+
+
 def test_simulation_refuses_nonempty_normal_database(client):
     database = client.app.state.database
     with database.sessions.begin() as db:

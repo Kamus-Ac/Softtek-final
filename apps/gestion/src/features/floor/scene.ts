@@ -5,6 +5,8 @@ import type { Table } from '@/types/domain';
 import { elapsed } from './elapsed';
 import { buildDiorama, tableColors } from './diorama';
 import { serviceSignal, type ServiceSignal } from './service-signals';
+import { createServiceProps } from './service-props';
+import { overlaps, type BadgeRect } from './service-badges';
 
 export interface FloorScene {
   zoom: (factor: number) => void;
@@ -12,6 +14,7 @@ export interface FloorScene {
   labels: (visible: boolean) => void;
   time: (now: number) => void;
   detail: (tableId: string) => void;
+  motion: (enabled: boolean) => void;
   dispose: () => void;
 }
 
@@ -140,7 +143,7 @@ export function createFloorScene({
     ground.receiveShadow = true;
     scene.add(ground);
   }
-  const meshes: THREE.Mesh[] = [];
+  const meshes: (THREE.Mesh | THREE.Sprite)[] = [];
   const labelRows: {
     sprite: THREE.Sprite;
     texture: THREE.CanvasTexture;
@@ -155,6 +158,14 @@ export function createFloorScene({
   let labelsEnabled = true;
   const diorama = is3D ? buildDiorama(scene, area, tables, operations) : null;
   if (diorama) meshes.push(...diorama.hits);
+  const props = is3D
+    ? createServiceProps(scene, area, tables, operations, thresholdSeconds)
+    : null;
+  if (props) meshes.push(...props.glyphs);
+  canvas.dataset.plateFigures = String(props?.stats.plates || 0);
+  canvas.dataset.foodFigures = String(props?.stats.food || 0);
+  canvas.dataset.dirtyFigures = String(props?.stats.dirty || 0);
+  canvas.dataset.waitingPlaces = String(props?.stats.waiting || 0);
   const placements = area.tables.filter((placement) =>
     tables.some((table) => table.id === placement.tableId),
   );
@@ -241,12 +252,31 @@ export function createFloorScene({
     }
   }
   const draw = () => {
-    const occupiedLabels: {
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-    }[] = [];
+    const selected = labelRows.find((row) => row.table.id === detailedId);
+    const reserved: BadgeRect[] = [];
+    if (is3D && selected && labelsEnabled) {
+      const width = Math.min(256, canvas.clientWidth - 24);
+      const point = selected.sprite.position.clone().project(camera);
+      reserved.push({
+        x: ((point.x + 1) * canvas.clientWidth) / 2 - width / 2,
+        y: ((1 - point.y) * canvas.clientHeight) / 2 - width / 4,
+        width,
+        height: width / 2,
+      });
+    }
+    const badges =
+      props?.fit(
+        camera,
+        canvas.clientWidth,
+        canvas.clientHeight,
+        labelsEnabled,
+        detailedId,
+        reserved,
+      ) || [];
+    const occupiedLabels: BadgeRect[] = [...badges];
+    canvas.dataset.signalBadges = JSON.stringify(badges);
+    canvas.dataset.visibleSignals = String(badges.length);
+    canvas.dataset.totalSignals = String(props?.glyphs.length || 0);
     // Selected bubble wins; then preserve the most actionable labels.
     const rows = [...labelRows].sort(
       (a, b) =>
@@ -255,12 +285,20 @@ export function createFloorScene({
     );
     for (const { sprite, table } of rows) {
       const detail = is3D && table.id === detailedId;
+      // Non-free tables have their name inside the pictogram, never behind it.
+      if (
+        !detail &&
+        props?.glyphs.some((glyph) => glyph.userData.tableId === table.id)
+      ) {
+        sprite.visible = false;
+        continue;
+      }
       const width = detail
         ? Math.min(256, canvas.clientWidth - 24)
         : is3D
-          ? 168
+          ? 108
           : 144;
-      const height = detail ? width / 2 : is3D ? 63 : 36;
+      const height = detail ? width / 2 : is3D ? 27 : 36;
       const worldPerPixel =
         camera instanceof THREE.OrthographicCamera
           ? (camera.top - camera.bottom) /
@@ -278,15 +316,7 @@ export function createFloorScene({
         height,
       };
       const collision =
-        is3D &&
-        !detail &&
-        occupiedLabels.some(
-          (row) =>
-            rect.x < row.x + row.width &&
-            rect.x + rect.width > row.x &&
-            rect.y < row.y + row.height &&
-            rect.y + rect.height > row.y,
-        );
+        is3D && !detail && occupiedLabels.some((row) => overlaps(rect, row));
       sprite.visible =
         labelsEnabled && !collision && point.z >= -1 && point.z <= 1;
       if (sprite.visible) occupiedLabels.push(rect);
@@ -302,13 +332,14 @@ export function createFloorScene({
       row.signal = serviceSignal(operation || table, now, thresholdSeconds);
       const detail = is3D && table.id === detailedId;
       const width = detail || is3D ? 512 : 480;
-      const height = detail ? 256 : is3D ? 192 : 120;
+      const height = detail ? 256 : is3D ? 128 : 120;
       if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
         row.texture.dispose();
         ctx.canvas.width = width;
         ctx.canvas.height = height;
       }
-      row.sprite.position.y = is3D ? (detail ? 2.5 : 1.8) : 0.3;
+      row.sprite.position.y = is3D ? (detail ? 2.5 : 1.45) : 0.3;
+      row.sprite.renderOrder = detail ? 12 : 9;
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -346,55 +377,16 @@ export function createFloorScene({
           480,
         );
       } else if (is3D) {
-        ctx.fillStyle = '#fffffffa';
+        ctx.fillStyle = '#ffffffed';
         ctx.beginPath();
-        ctx.roundRect(8, 8, 496, 176, 25);
+        ctx.roundRect(8, 8, 496, 112, 32);
         ctx.fill();
-        ctx.strokeStyle = row.signal.color;
-        ctx.lineWidth = 5;
-        ctx.stroke();
         ctx.fillStyle = '#213c31';
-        ctx.font = '700 46px system-ui';
-        ctx.fillText(table.label.slice(0, 24), 256, 45, 468);
-        ctx.font = '600 34px system-ui';
-        const prefix =
-          row.signal.kind === 'urgent'
-            ? '! '
-            : row.signal.kind === 'ready'
-              ? '✓ '
-              : '';
-        ctx.fillText(prefix + row.signal.label, 256, 102, 472);
-        ctx.font = '30px system-ui';
-        ctx.fillStyle = '#52665b';
-        const time = row.signal.anchor ? elapsed(row.signal.anchor, now) : '';
-        ctx.fillText(
-          row.signal.kind === 'dining' || row.signal.kind === 'finishing'
-            ? 'Personal · ' + time
-            : row.signal.kind === 'free'
-              ? 'Lista para recibir'
-              : row.signal.kind === 'ready'
-                ? time + ' · listo'
-                : row.signal.kind === 'pending'
-                  ? time + ' · desde pedido'
-                  : time || 'Ver ficha',
-          256,
-          151,
-          472,
-        );
+        ctx.font = '700 68px system-ui';
+        ctx.fillText(table.label.slice(0, 24), 256, 64, 476);
       } else {
         ctx.fillStyle = '#17261d';
         ctx.font = '600 52px system-ui';
-        if (is3D) {
-          const pillWidth = Math.min(
-            456,
-            ctx.measureText(table.label.slice(0, 24)).width + 64,
-          );
-          ctx.fillStyle = '#fffffff0';
-          ctx.beginPath();
-          ctx.roundRect(240 - pillWidth / 2, 14, pillWidth, 92, 28);
-          ctx.fill();
-          ctx.fillStyle = '#234438';
-        }
         ctx.fillText(table.label.slice(0, 24), 240, 60, 416);
       }
       row.texture.needsUpdate = true;
@@ -411,9 +403,63 @@ export function createFloorScene({
       });
       if (markers.instanceColor) markers.instanceColor.needsUpdate = true;
     }
+    props?.time(now);
     draw();
     canvas.dataset.detailTable = detailedId;
   };
+  let motionRequested = false,
+    onScreen = true,
+    disposed = false,
+    contextLost = false;
+  let animationFrame = 0,
+    lastFrame = 0,
+    frames = 0;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const animateFrame = (time: number) => {
+    animationFrame = 0;
+    if (disposed || contextLost) return;
+    if (time - lastFrame >= 1000 / 24) {
+      lastFrame = time;
+      props?.animate(time / 1000, true);
+      draw();
+      canvas.dataset.animationFrames = String(++frames);
+    }
+    animationFrame = window.requestAnimationFrame(animateFrame);
+  };
+  const syncMotion = () => {
+    if (animationFrame) window.cancelAnimationFrame(animationFrame);
+    animationFrame = 0;
+    const enabled =
+      motionRequested &&
+      !reduceMotion.matches &&
+      onScreen &&
+      document.visibilityState === 'visible' &&
+      !contextLost &&
+      !disposed &&
+      !!props?.hasMotion;
+    canvas.dataset.motion = reduceMotion.matches
+      ? 'reduced'
+      : !motionRequested
+        ? 'paused'
+        : !onScreen || document.visibilityState !== 'visible'
+          ? 'hidden'
+          : enabled
+            ? 'running'
+            : 'paused';
+    if (enabled) animationFrame = window.requestAnimationFrame(animateFrame);
+    else if (!disposed && !contextLost) {
+      props?.animate(0, false);
+      draw();
+    }
+  };
+  const intersection = new IntersectionObserver((entries) => {
+    onScreen = entries[0]?.isIntersecting ?? false;
+    syncMotion();
+  });
+  intersection.observe(canvas);
+  document.addEventListener('visibilitychange', syncMotion);
+  reduceMotion.addEventListener('change', syncMotion);
+  canvas.dataset.animationFrames = '0';
   const resize = () => {
     const width = Math.max(1, canvas.clientWidth),
       height = Math.max(1, canvas.clientHeight),
@@ -457,7 +503,12 @@ export function createFloorScene({
       ),
       camera,
     );
-    const hit = raycaster.intersectObjects(meshes)[0];
+    // A billboard drawn above the scene must also win hit testing.
+    const hit =
+      raycaster.intersectObjects(
+        (props?.glyphs || []).filter((mesh) => mesh.visible),
+      )[0] ||
+      raycaster.intersectObjects(meshes.filter((mesh) => mesh.visible))[0];
     if (hit) {
       const id =
         hit.instanceId === undefined
@@ -468,6 +519,8 @@ export function createFloorScene({
   };
   const lost = (event: Event) => {
     event.preventDefault();
+    contextLost = true;
+    syncMotion();
     onLost();
   };
   canvas.addEventListener('pointerdown', pointerDown);
@@ -476,6 +529,10 @@ export function createFloorScene({
   resize();
   updateTime(NaN);
   return {
+    motion: (enabled) => {
+      motionRequested = enabled;
+      syncMotion();
+    },
     zoom: (factor) => {
       if (camera instanceof THREE.OrthographicCamera)
         camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, 0.5, 4);
@@ -512,12 +569,20 @@ export function createFloorScene({
       if (controls && placement) {
         const target = new THREE.Vector3(placement.x, 0, placement.z);
         camera.position.add(target.clone().sub(controls.target));
+        const direction = camera.position.clone().sub(target);
+        direction.setLength(Math.min(direction.length(), 9));
+        camera.position.copy(target).add(direction);
         controls.target.copy(target);
         controls.update();
       }
       updateTime(lastNow);
     },
     dispose: () => {
+      disposed = true;
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      intersection.disconnect();
+      document.removeEventListener('visibilitychange', syncMotion);
+      reduceMotion.removeEventListener('change', syncMotion);
       observer.disconnect();
       controls?.removeEventListener('change', draw);
       controls?.dispose();
@@ -529,8 +594,13 @@ export function createFloorScene({
       const textures = new Set<THREE.Texture>();
       scene.traverse((object) => {
         if (object instanceof THREE.DirectionalLight) object.shadow.dispose();
-        if (object instanceof THREE.Mesh || object instanceof THREE.Sprite) {
-          if (object instanceof THREE.Mesh) geometries.add(object.geometry);
+        if (
+          object instanceof THREE.Mesh ||
+          object instanceof THREE.Sprite ||
+          object instanceof THREE.Line
+        ) {
+          if (object instanceof THREE.Mesh || object instanceof THREE.Line)
+            geometries.add(object.geometry);
           if (object instanceof THREE.InstancedMesh) object.dispose();
           for (const material of Array.isArray(object.material)
             ? object.material

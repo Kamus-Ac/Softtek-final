@@ -46,7 +46,7 @@ Pruebas de esta sección: tests/gestion-summary.spec.js. Desde la raíz, npm run
 
 El piloto visual se limita a Resumen: navegación verde bosque, acentos lima, tarjetas de indicadores, accesos a pedido/cocina, ocupación y pendientes. La clase `dashboard-shell` se retira al cambiar de sección; no se extendió el diseño al resto de Gestión ni a Pública. Mantiene los periodos, estados sin datos y avisos de consulta anteriores. La vista rápida de mesas es una cuadrícula sin escala, no el plano físico; las barras de cocina comparan cantidades actuales, no una serie histórica. No hay porcentajes de crecimiento ni ventas inventadas.
 
-El salón 3D tiene una mejora independiente: mobiliario con volumen, sillas, figuras sentadas según comensales declarados, piso procedural, sombras estáticas y etiquetas que evitan superponerse. Reutiliza coordenadas/rotación del plano existente, sin modificar SQL ni inferir paredes desde cámara. El borde solo delimita el área configurada. Las sillas y figuras son esquemáticas (máximo ocho por mesa); los valores completos o desconocidos se consultan en el detalle accesible. La geometría repetida se agrupa con instancias y el visor solo dibuja al cambiar, sin animación automática. No se incorporaron modelos ni texturas externos.
+El salón 3D tiene una mejora independiente: mobiliario con volumen, sillas, figuras sentadas según comensales declarados, piso procedural, sombras estáticas y etiquetas que evitan superponerse. Reutiliza coordenadas/rotación del plano existente, sin inferir paredes desde cámara. El borde solo delimita el área configurada. Las sillas y figuras son esquemáticas (máximo ocho por mesa); los valores completos o desconocidos se consultan en el detalle accesible. La geometría repetida se agrupa con instancias. La ampliación de servicio descrita abajo añade movimiento limitado y pausable; la vista 2D sigue sin animación continua. No se incorporaron modelos ni texturas externos.
 
 Para ver estos cambios en una simulación ya abierta, detener solo ese arranque y volver a ejecutar `npm run simulation` desde la raíz, en la terminal con el intérprete Python permitido si aplica. No usar `--fresh` si se quieren conservar los ejercicios. Se recompilan ambas apps y se mantiene la base habitual de simulación.
 
@@ -78,7 +78,19 @@ Una entrega no confirma que el cliente esté comiendo, y los minutos transcurrid
 
 El estado se consulta por cambios de la app, cada 30 segundos con la pestaña visible y al volver a ella, con límite de diez segundos por petición. Datos vencidos (más de 45 segundos desde la consulta válida), error o desconexión pausan las acciones rápidas y muestran aviso en el visor/tablero. Se conserva la lista accesible sin WebGL. No se ha medido todavía el ahorro de tiempo con usuarios reales: esta entrega reduce navegación, no certifica tiempos de operación.
 
-**Actualización local:** hay una migración nueva, `floor_0006`. Con el servidor detenido, ejecutar desde la raíz `uv run --project services python -m restaurant_backend.cli migrate` antes del arranque normal. Si Windows bloquea el launcher del venv, usar el intérprete y PYTHONPATH permitidos descritos en [README](README.md), ejecutando `& $env:RESTAURANT_PYTHON -m restaurant_backend.cli migrate`. `npm run simulation` ya aplica las migraciones y conserva la base de práctica; no requiere `--fresh`.
+**Actualización local:** la secuencia incluye `floor_0006` (avance general) y `floor_0007` (lugares). Con respaldo y URL revisada, detener el servidor y ejecutar desde la raíz `uv run --project services python -m restaurant_backend.cli migrate` antes del arranque normal. Si Windows bloquea el launcher del venv, usar el intérprete y PYTHONPATH permitidos descritos en [README](README.md), ejecutando `& $env:RESTAURANT_PYTHON -m restaurant_backend.cli migrate`. `npm run simulation` ya aplica las migraciones y conserva la base de práctica; no requiere `--fresh`.
+
+## Señales y platos por lugar · diciembre 2026
+
+En la ficha, abrir **Lugares y platos · observación manual**. Tras declarar comensales se puede marcar cada lugar como esperando, comiendo, terminó, plato por recoger o retirado; dejarlo sin observación no inventa un estado. Comida/vajilla usada requieren una entrega previamente registrada. El guardado es por visita, con permisos y revisión concurrente.
+
+En 3D, el aro vacío representa espera observada, el plato con comida representa comiendo, el vacío representa terminó y la vajilla con restos representa recogida pendiente. Retirado no muestra plato. Los gestos son señales de interfaz, no emociones ni movimientos detectados. Se representan hasta ocho lugares; la ficha conserva todos los declarados.
+
+Los globos usan libreta (tomar pedido), reloj de arena (espera), campana con marca (llevar pedido), platos apilados (recoger), plato/cubiertos (comida) y recibo (cuenta). El distintivo **1** identifica la siguiente prioridad de la cola cuando está en el área visible. Icono y nombre no se solapan; las líneas conectan el globo desplazado con su mesa. Si no caben todos, se priorizan acciones: la lista y el selector conservan acceso completo.
+
+Pulsa un globo para abrir la ficha, **Ubicar siguiente en 3D** o el selector para acercar el foco, y **Centrar plano** para volver al salón. **Ampliar sala** usa pantalla completa si el navegador lo permite. **Ocultar etiquetas** despeja los globos sin quitar mobiliario/platos. La animación se limita a 24 actualizaciones/s y se puede pausar; respeta reducción de movimiento y se detiene fuera de pantalla, en pestaña oculta o con datos vencidos.
+
+**Confirmar platos recogidos** modifica solo la observación: no entrega pedidos, no cobra, no libera la mesa ni cambia su disponibilidad. Un pedido listo se señala como pendiente de llevar, no se dibuja como comida ya servida. Las observaciones por lugar no sustituyen la entrega parcial comercial por línea, todavía pendiente en Pedidos/Cocina.
 
 ## Pruebas sin interferir con desarrollo
 

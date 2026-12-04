@@ -1,4 +1,45 @@
 /* Service cockpit: intentionally scoped to Mesas. */
+.service-visual-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid #dce6de;
+}
+.service-visual-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #294936;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  min-width: 0;
+}
+.service-visual-legend canvas {
+  width: 36px;
+  height: 39px;
+  flex-shrink: 0;
+}
+.floor-viewport:fullscreen {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: #f5f8f5;
+  padding: 20px;
+}
+.floor-viewport:fullscreen .floor-canvas {
+  flex: 1;
+  min-height: 60vh;
+  height: 68vh;
+}
+@media (max-width: 600px) {
+  .service-visual-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .floor-viewport:fullscreen {
+    padding: 12px;
+  }
+}
 .floor-shell {
   font-family: 'Segoe UI', system-ui, sans-serif;
   background: #f4f7f5;

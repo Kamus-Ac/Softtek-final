@@ -29,6 +29,14 @@ La cámara inicial ajusta las esquinas proyectadas del área según el aspecto d
 
 ## Geometría y operación
 
+### Ampliación visual G-UX03B
+
+El renderer representa estados por lugar únicamente desde `activeVisit.visual`, compartiendo posición/rotación de asiento con el diorama. No distribuye productos entre personas ni deduce sentimientos. `service-props.ts` agrupa platos/comida/brazos mediante instancias; los pictogramas se dibujan en canvas. Un pedido ready no crea un plato servido.
+
+`service-badges.ts` distribuye globos en coordenadas de pantalla, reserva el detalle seleccionado, oculta los que no caben y conecta los desplazados con su mesa. El mismo orden de `serviceQueue` marca la primera sugerencia. Los iconos visibles ganan selección frente al mobiliario; los ocultos no interceptan clics. La ficha/lista mantiene acceso a todas las mesas.
+
+El ciclo de animación está limitado a 24 actualizaciones/s y se cancela al desmontar/perder contexto, por pausa manual, reducción de movimiento, intersección no visible, pestaña oculta o datos vencidos. No hay órbita automática. Las sombras permanecen estáticas. Las líneas, sprites y recursos GPU se liberan junto con la escena. El presupuesto de regresión previo no se aumenta.
+
 Unidades en metros: x/z indican centro, rotación en grados [0,360), ancho/fondo y forma rectangle/round. El eje vertical de Three.js es y. La forma redonda exige ancho=fondo. Validar límites después de rotar, IDs únicos y pertenencia al restaurante. Máximo ocho áreas y 200 mesas. La capacidad sigue siendo propiedad del catálogo, no se duplica en el JSON geométrico; se edita con la API de mesas existente.
 
 Guardar/cambiar de vista no ocupa, cobra ni libera mesas. Una mesa puede existir sin colocación; debe seguir accesible en la lista. No se generará una distribución que se presente como medida por cámara. La calibración cámara–plano es un trabajo posterior de Visión.

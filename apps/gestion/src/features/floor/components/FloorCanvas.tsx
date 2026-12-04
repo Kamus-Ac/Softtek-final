@@ -6,6 +6,7 @@ import { createFloorScene, type FloorScene } from '../scene';
 import { elapsed } from '../elapsed';
 import { labels } from '@/config/navigation';
 import { serviceSignal } from '../service-signals';
+import { ServiceVisualLegend } from './ServiceVisualLegend';
 
 const NO_OPERATIONS: FloorTable[] = [];
 export default function FloorCanvas({
@@ -30,12 +31,17 @@ export default function FloorCanvas({
   focusTableId?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   const selected = useRef(onSelect);
   const clock = useRef(now);
   const commands = useRef<FloorScene | null>(null);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
+  const [motion, setMotion] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const [viewNotice, setViewNotice] = useState('');
+  const motionAllowed = useRef(!stale);
   const labelsVisible = useRef(true);
   const [detailId, setDetailId] = useState(focusTableId);
   const detail = useRef(focusTableId);
@@ -51,6 +57,16 @@ export default function FloorCanvas({
     clock.current = now;
     commands.current?.time(now);
   }, [now]);
+  useEffect(() => {
+    motionAllowed.current = motion && !stale;
+    commands.current?.motion(motionAllowed.current);
+  }, [motion, stale]);
+  useEffect(() => {
+    const changed = () =>
+      setExpanded(document.fullscreenElement === viewport.current);
+    document.addEventListener('fullscreenchange', changed);
+    return () => document.removeEventListener('fullscreenchange', changed);
+  }, []);
   useEffect(() => {
     let engine: FloorScene | null = null;
     const timer = window.setTimeout(() => {
@@ -73,6 +89,7 @@ export default function FloorCanvas({
         engine.time(clock.current);
         engine.labels(labelsVisible.current);
         engine.detail(detail.current);
+        engine.motion(motionAllowed.current);
         setError('');
         setReady(true);
       } catch (error) {
@@ -90,7 +107,10 @@ export default function FloorCanvas({
     };
   }, [area, tables, operations, mode, thresholdSeconds]);
   return (
-    <div className={'floor-viewport' + (mode === '3d' ? ' is-diorama' : '')}>
+    <div
+      ref={viewport}
+      className={'floor-viewport' + (mode === '3d' ? ' is-diorama' : '')}
+    >
       {error ? (
         <p className="note" role="status">
           {error}
@@ -117,6 +137,35 @@ export default function FloorCanvas({
             className="actions floor-scene-controls"
             aria-label="Controles del plano"
           >
+            {mode === '3d' && (
+              <>
+                <button
+                  className="secondary"
+                  aria-pressed={motion}
+                  onClick={() => setMotion(!motion)}
+                >
+                  {motion ? 'Pausar animaciones' : 'Activar animaciones'}
+                </button>
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    void (async () => {
+                      try {
+                        if (document.fullscreenElement === viewport.current)
+                          await document.exitFullscreen();
+                        else await viewport.current?.requestFullscreen();
+                      } catch {
+                        setViewNotice(
+                          'No se pudo ampliar. Puedes seguir usando zoom y la vista normal.',
+                        );
+                      }
+                    })()
+                  }
+                >
+                  {expanded ? 'Salir de pantalla completa' : 'Ampliar sala'}
+                </button>
+              </>
+            )}
             <button
               className="secondary"
               onClick={() => commands.current?.zoom(1.2)}
@@ -168,6 +217,21 @@ export default function FloorCanvas({
           Pulsa una mesa para abrir su ficha.
         </p>
       )}
+      {!!viewNotice && (
+        <p role="status" className="floor-help">
+          {viewNotice}
+        </p>
+      )}
+      {mode === '3d' && !error && (
+        <>
+          <ServiceVisualLegend />
+          <p className="floor-help">
+            Los gestos son señales de interfaz, no movimientos ni emociones
+            detectados. Las preferencias de reducción de movimiento pausan la
+            animación; también se pausa fuera de pantalla.
+          </p>
+        </>
+      )}
       {mode === '3d' && !error && (
         <label className="floor-area-select">
           Globo informativo de mesa
@@ -182,7 +246,7 @@ export default function FloorCanvas({
               commands.current?.detail(id);
             }}
           >
-            <option value="">Solo nombres, sin globos</option>
+            <option value="">Vista de señales, sin detalle</option>
             {area.tables.map((placement) => (
               <option key={placement.tableId} value={placement.tableId}>
                 {tables.find((row) => row.id === placement.tableId)?.label ||
@@ -228,14 +292,16 @@ export default function FloorCanvas({
         <details className="floor-scene-notes">
           <summary>Sobre la vista y sus datos</summary>
           <p className="floor-help">
-            Usa también la lista de mesas con teclado. La escena no tiene
-            movimiento automático. Las sillas y el marco son esquemáticos, no
-            mobiliario ni paredes medidos por una cámara. Se muestran hasta ocho
-            sillas y ocho comensales declarados por mesa; la ficha conserva las
-            cantidades completas. ? significa desconocido. Las figuras no son
-            personas rastreadas ni indican platillos detectados. Algunas
-            etiquetas se ocultan al solaparse: usa el selector para destacar una
-            mesa.
+            Usa también la lista de mesas con teclado. El distintivo 1 marca la
+            siguiente prioridad de la cola; los iconos abren la ficha, no
+            ejecutan una entrega o cobro. Se priorizan las señales sin
+            solaparlas: amplía la sala o usa la lista si no caben todas. Las
+            sillas y el marco son esquemáticos, no mobiliario ni paredes medidos
+            por una cámara. Se muestran hasta ocho sillas y ocho comensales
+            declarados por mesa; la ficha conserva las cantidades completas. ?
+            significa desconocido. Las figuras no son personas rastreadas ni
+            indican platillos detectados. Algunas etiquetas se ocultan al
+            solaparse: usa el selector para destacar una mesa.
           </p>
         </details>
       )}

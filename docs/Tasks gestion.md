@@ -349,7 +349,7 @@ Entrega anterior publicada: G-UX01, b355eed3. Un commit para G-UX02 y push al ce
 Solicitud: reconocer acciones como en un juego de gestión, con platos, lugares y gestos, no depender de leer etiquetas. Esta fase no significa terminar las fases 03 a 21.
 
 - [x] G-UX03A Registrar observaciones por lugar de la visita (esperando, comiendo, terminó, plato por recoger, retirado), aisladas de pedidos/cobros; UI rápida, permisos, revisión concurrente, persistencia y pruebas.
-- [ ] G-UX03B Representar platos/comida/vajilla y gestos; iconos reconocibles sobre mesas, foco y acciones; animación limitada con pausa, reducción de movimiento y visibilidad. Probar flujo, render, móvil/tablet/escritorio y demo reproducible.
+- [x] G-UX03B Representar platos/comida/vajilla y gestos; iconos reconocibles sobre mesas, foco y acciones; animación limitada con pausa, reducción de movimiento y visibilidad. Probar flujo, render, móvil/tablet/escritorio y demo reproducible.
 
 Un commit por tarea comprobada. Push al cerrar esta fase visual. No representar una emoción como hecho ni deducir entregas por persona a partir del total de productos. Los lugares son posiciones esquemáticas declaradas, no personas identificadas por cámara. La entrega parcial comercial por línea sigue perteneciendo a Pedidos; una observación visual no modifica esa contabilidad.
 
@@ -357,6 +357,18 @@ G-UX03A comprobada: 6/6 E2E de simulación, 45 Python y 19 Node; tipos/lint de G
 
 ## Mapa de arquitectura solicitado por Brandon · 2026-12-04
 
-- [x] G-DOC01 Documentar la arquitectura real en [arquitectura-proyecto.md](arquitectura-proyecto.md): índice rápido, árboles de carpetas, SQL/modelos/migraciones/seed, pantallas, API, Three.js, visión, simulación y pruebas. Enlazarlo desde ambos README y distinguir entregas actuales de planificación y cambios locales en revisión.
+- [x] G-DOC01 Documentar la arquitectura real en [arquitectura-proyecto.md](arquitectura/arquitectura-proyecto.md): índice rápido, árboles de carpetas, SQL/modelos/migraciones/seed, pantallas, API, Three.js, visión, simulación y pruebas. Enlazarlo desde ambos README y distinguir entregas actuales de planificación y cambios locales en revisión.
 
 Evidencia: 158 enlaces internos del mapa comprobados sin destinos rotos, incluidos los saltos de sección; 3/3 pruebas de arquitectura correctas. Cambio exclusivamente documental, sin migrar ni cargar datos ni reiniciar servidores. Un commit propio para G-DOC01. G-UX03B queda pausada por esta prioridad y conserva su estado pendiente; no se publica como terminada.
+
+## Cierre de la fase visual y continuación · 2026-12-04
+
+Reanudada tras G-DOC01. G-UX03A está en 9b4d1023 y el mapa inicial en a1a8623a. Se conserva el traslado de Brandon a `docs/arquitectura/arquitectura-proyecto.md`, con enlaces corregidos y una regresión que comprueba su ubicación canónica.
+
+G-UX03B: platos llenos/vacíos/con restos y aros de espera según observación por lugar; figuras con brazos/gestos esquemáticos; pictogramas con nombre integrado y distintivo 1 de la misma cola. Distribución sin colisiones ni clics interceptados por globos ocultos, líneas de referencia, foco cercano y pantalla completa. Pausa manual, reducción de movimiento, visibilidad y datos vencidos; ciclo máximo 24 actualizaciones/s, sin giro automático. Los pedidos listos no se dibujan como servidos.
+
+Evidencia: 30/30 E2E normales, 6/6 de simulación, 46 Python y 24 Node correctas; tipos y lint de ambas apps, Ruff y formato de archivos de la entrega. Builds de ambos perfiles correctos. Capturas revisadas en 360/768/1440 y foco cercano; selección de globos, pausa, recogida/persistencia y ausencia de mutaciones de pedidos probadas. Se mantiene el presupuesto anterior de render, incluidos 100 mesas/200 figuras; no se certifican FPS de un dispositivo físico. `--visual --prepare-only` comprobado sobre otra base UUID sin alterar bases manuales.
+
+Prueba manual: `npm run simulation -- --visual` abre un escenario nuevo, documentado en [simulacion-gestion.md](simulacion-gestion.md). El comando normal conserva el fixture habitual y los ejercicios existentes. Se conserva también la observación de lugares desconocidos y las cantidades completas en la ficha. No se afirma reconocimiento de emociones, platillos o distribución por cámara.
+
+Un commit propio G-UX03B y push al cerrar esta fase, solo a origin/feat/PWA-improvement, sin merge ni publicación directa en main. La aceptación estética y la medición con usuarios quedan abiertas. Las fases 03 a 21 no se marcan terminadas. Siguiente acción: G03-T01, selección de platillos/cantidades/notas/variantes/extras con precios y disponibilidad validados en Backend.

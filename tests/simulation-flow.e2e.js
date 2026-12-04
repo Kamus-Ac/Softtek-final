@@ -385,6 +385,14 @@ test('Mesas prioriza servicio, confirma observaciones y entrega sin cambiar de s
     .fill('Mesa 5');
   await expect(page.locator('.tables .table')).toHaveCount(1);
   await page.getByLabel('Buscar mesa o responsable', { exact: true }).fill('');
+  await page
+    .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Vista 3D', exact: true }).click();
+  await expect(page.locator('.floor-canvas')).toHaveAttribute(
+    'data-ready',
+    'true',
+  );
   await page.route('**/floor-state', (route) =>
     route.fulfill({ status: 503, body: 'Temporalmente no disponible' }),
   );
@@ -393,12 +401,16 @@ test('Mesas prioriza servicio, confirma observaciones y entrega sin cambiar de s
     'Datos anteriores o incompletos',
   );
   await expect(next.locator('.floor-primary')).toBeDisabled();
+  await expect(page.locator('.floor-canvas')).toHaveAttribute(
+    'data-motion',
+    'paused',
+  );
 });
 
 test('observaciones por lugar persisten y recoger platos no entrega ni cobra pedidos', async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   const session = await (
     await request.post(API + '/api/auth/login', {
       data: {
@@ -465,6 +477,126 @@ test('observaciones por lugar persisten y recoger platos no entrega ni cobra ped
   await expect(page.locator('[data-id="sim-t3"]')).toContainText(
     'Recoger platos',
   );
+  await page
+    .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Vista 3D', exact: true }).click();
+  const visual = page.getByRole('img', {
+    name: 'Plano 3D de Salón principal',
+    exact: true,
+  });
+  await expect(visual).toHaveAttribute('data-ready', 'true');
+  await expect(visual).toHaveAttribute('data-plate-figures', '2');
+  await expect(visual).toHaveAttribute('data-food-figures', '1');
+  await expect(visual).toHaveAttribute('data-dirty-figures', '1');
+  await expect(visual).toHaveAttribute('data-waiting-places', '1');
+  await visual.scrollIntoViewIfNeeded();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(visual).toHaveAttribute('data-motion', 'running');
+  await expect
+    .poll(async () =>
+      Number(await visual.getAttribute('data-animation-frames')),
+    )
+    .toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(visual).toHaveAttribute('data-motion', 'hidden');
+  await visual.scrollIntoViewIfNeeded();
+  await expect(visual).toHaveAttribute('data-motion', 'running');
+  await page
+    .getByRole('button', { name: 'Pausar animaciones', exact: true })
+    .click();
+  await expect(visual).toHaveAttribute('data-motion', 'paused');
+  const frames = await visual.getAttribute('data-animation-frames');
+  await page.waitForTimeout(150);
+  expect(await visual.getAttribute('data-animation-frames')).toBe(frames);
+  await page
+    .getByRole('button', { name: 'Ocultar etiquetas', exact: true })
+    .click();
+  await expect(visual).toHaveAttribute('data-visible-signals', '0');
+  await page
+    .getByRole('button', { name: 'Mostrar etiquetas', exact: true })
+    .click();
+  await expect(page.locator('#toast')).toHaveCount(0);
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await visual.scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () =>
+        Number(await visual.getAttribute('data-visible-signals')),
+      )
+      .toBeGreaterThan(0);
+    const boxes = JSON.parse(await visual.getAttribute('data-signal-badges'));
+    const bounds = await visual.boundingBox();
+    for (const [index, box] of boxes.entries()) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(bounds.height);
+      expect(
+        boxes
+          .slice(index + 1)
+          .every(
+            (other) =>
+              box.x + box.width <= other.x ||
+              other.x + other.width <= box.x ||
+              box.y + box.height <= other.y ||
+              other.y + other.height <= box.y,
+          ),
+      ).toBe(true);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath('servicio-vivo-' + width + '.png'),
+      fullPage: true,
+    });
+    await visual.screenshot({
+      path: testInfo.outputPath('escena-viva-' + width + '.png'),
+    });
+    const first = boxes[0];
+    await visual.click({
+      position: { x: first.x + first.width / 2, y: first.y + first.height / 2 },
+    });
+    await expect(dialog).toContainText('Mesa ' + first.id.replace('sim-t', ''));
+    await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Ampliar sala', exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(true);
+  await visual.screenshot({
+    path: testInfo.outputPath('escena-viva-ampliada.png'),
+  });
+  await page
+    .getByRole('button', { name: 'Salir de pantalla completa', exact: true })
+    .click();
+  const badge = JSON.parse(await visual.getAttribute('data-signal-badges'))[0];
+  await visual.click({
+    position: { x: badge.x + badge.width / 2, y: badge.y + badge.height / 2 },
+  });
+  await expect(dialog).toContainText('Mesa ' + badge.id.replace('sim-t', ''));
+  await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })
+    .selectOption('sim-t3');
+  await expect(visual).toHaveAttribute('data-detail-table', 'sim-t3');
+  await visual.screenshot({
+    path: testInfo.outputPath('lugares-y-platos-cerca.png'),
+  });
+  await page
+    .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })
+    .selectOption('');
+  await page
+    .getByRole('button', { name: 'Centrar plano', exact: true })
+    .click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page
+    .getByRole('button', { name: 'Activar animaciones', exact: true })
+    .click();
+  await expect(visual).toHaveAttribute('data-motion', 'reduced');
   await page.reload();
   await expect(
     page.getByRole('main', { name: 'Resumen', exact: true }),

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
+import { seatingPlan } from './visual-service';
 
 type Pose = {
   x: number;
@@ -213,15 +214,9 @@ export function buildDiorama(
       sx: Math.min(0.6, placement.width * 0.6),
       sz: Math.min(0.6, placement.depth * 0.6),
     });
-    const guestCount = Math.min(operation?.activeVisit?.guestCount ?? 0, 8);
-    const count = Math.min(Math.max(table.seats || 0, guestCount), 8);
-    for (let index = 0; index < count; index++) {
-      const angle = (index / count) * Math.PI * 2;
-      const localX = Math.cos(angle) * (placement.width / 2 + 0.43);
-      const localZ = Math.sin(angle) * (placement.depth / 2 + 0.43);
-      const x = placement.x + localX * Math.cos(yaw) + localZ * Math.sin(yaw);
-      const z = placement.z - localX * Math.sin(yaw) + localZ * Math.cos(yaw);
-      const face = Math.atan2(placement.x - x, placement.z - z);
+    for (const chair of seatingPlan(placement, table, operation)) {
+      const { x, z, yaw: face } = chair;
+      const index = chair.place - 1;
       seats.push({
         x,
         y: 0.43,
@@ -243,7 +238,7 @@ export function buildDiorama(
             z: z - dx * Math.sin(face) + dz * Math.cos(face),
           });
       chairs++;
-      if (index < guestCount) {
+      if (chair.guest) {
         bodies.push({
           x,
           y: 0.83,

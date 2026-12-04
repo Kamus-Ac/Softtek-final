@@ -10,13 +10,21 @@ import {
 } from '../apps/gestion/simulation/profile.mjs';
 
 const flags = process.argv.slice(2);
-if (flags.some((flag) => !['--fresh', '--prepare-only', '--qa'].includes(flag)))
-  throw new Error('Opciones admitidas: --fresh, --prepare-only y --qa');
+if (
+  flags.some(
+    (flag) => !['--fresh', '--prepare-only', '--qa', '--visual'].includes(flag),
+  )
+)
+  throw new Error(
+    'Opciones admitidas: --fresh, --prepare-only, --qa y --visual',
+  );
 const simulationPorts = flags.includes('--qa')
   ? simulationQaPorts
   : normalPorts;
 const filename =
-  flags.includes('--fresh') || flags.includes('--qa')
+  flags.includes('--fresh') ||
+  flags.includes('--qa') ||
+  flags.includes('--visual')
     ? 'gestion-simulation-' + randomUUID() + '.sqlite'
     : 'gestion-simulation.sqlite';
 const env = simulationEnvironment(
@@ -83,7 +91,14 @@ try {
   for (const command of ['migrate', 'seed-simulation'])
     run(
       python,
-      ['-m', 'restaurant_backend.cli', command],
+      [
+        '-m',
+        'restaurant_backend.cli',
+        command,
+        ...(command === 'seed-simulation' && flags.includes('--visual')
+          ? ['--visual']
+          : []),
+      ],
       resolve(root, 'services'),
     );
   process.stdout.write('Base de simulación: services/data/' + filename + '\n');

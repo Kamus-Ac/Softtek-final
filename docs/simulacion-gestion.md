@@ -33,6 +33,22 @@ Los contadores parten de fechas almacenadas. Un segundo arranque no renueva esas
 
 ## Recorrido sugerido
 
+### Escena visual de servicio 3D
+
+Para iniciar otra instancia con ejemplos de lugares/comida/vajilla:
+
+    npm run simulation -- --visual
+
+Detén antes únicamente tu simulación anterior con Ctrl+C si ocupa 3151/5184/5185. Esta opción siempre crea una base con UUID y conserva las anteriores; no restablece ni inyecta datos en tu restaurante de práctica. No requiere `--fresh`. Las bases UUID no se reutilizan al arrancar luego sin opciones.
+
+Entra a Mesas, abre el plano y cambia a Vista 3D. Mesa 1 tiene fin de comida/recogida; Mesa 3 combina comida, vajilla y espera observadas; Mesa 4 tiene lugares esperando; Mesa 5 conserva un pedido listo para llevar en Terraza. Revisa la leyenda, usa Ubicar siguiente o el selector para acercarte y pulsa un globo para abrir la ficha. Registrar entrega sigue siendo una acción explícita.
+
+Los ejemplos adicionales están en [visual-service.json](../apps/gestion/simulation/visual-service.json). Su carga Python reutiliza reglas reales de pedidos y visitas, pero los hechos son ficticios y manuales. Los reportes de esta variante incluyen dos pedidos demo adicionales: no esperar los totales exactos del fixture normal.
+
+Para preparar solamente otra base visual, sin compilaciones ni servidores: `npm run simulation -- --visual --prepare-only`. Esto verifica la carga; no inicia ni selecciona esa base para un arranque posterior.
+
+### Flujo general
+
 1. Consulta Resumen y el plano 2D/3D de ambas áreas.
 2. En Mesa 1, toma un pedido. En Cocina pásalo por preparación/listo/entregado. Regresa a Mesas, solicita cuenta y registra cobro demo. Verifica la mesa libre y el total nuevo en Reportes.
 3. En la página pública, consulta disponibilidad para mañana y confirma una reserva. Comprueba Gestión y Correos demo; cancela con el enlace de confirmación.

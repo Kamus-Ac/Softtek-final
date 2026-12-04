@@ -1,5 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { seatingPlan } from '../apps/gestion/src/features/floor/visual-service.ts';
+test('el 3D no deduce platos a partir de cantidades o del avance global', () => {
+  const placement = {
+    tableId: '1',
+    x: 3,
+    z: 3,
+    width: 1.4,
+    depth: 1.4,
+    rotation: 0,
+    shape: 'round',
+  };
+  const row = table('1', {
+    seats: 4,
+    activeVisit: { guestCount: 3, meal: { phase: 'dining' } },
+    serviceOrders: [order('o', 'served')],
+  });
+  let seats = seatingPlan(placement, row, row);
+  assert.equal(seats.filter((row) => row.guest).length, 3);
+  assert.ok(seats.every((row) => row.state === 'unknown'));
+  row.activeVisit.visual = {
+    places: [
+      { place: 1, state: 'eating' },
+      { place: 2, state: 'dirty' },
+      { place: 3, state: 'waiting' },
+    ],
+  };
+  seats = seatingPlan(placement, row, row);
+  assert.deepEqual(
+    seats.slice(0, 3).map((row) => row.state),
+    ['eating', 'dirty', 'waiting'],
+  );
+});
+test('los lugares desconocidos no crean personas y el límite visual no pierde datos', () => {
+  const placement = {
+    tableId: '1',
+    x: 3,
+    z: 3,
+    width: 2,
+    depth: 2,
+    rotation: 45,
+    shape: 'rectangle',
+  };
+  const row = table('1', { seats: 30, activeVisit: { guestCount: null } });
+  assert.equal(
+    seatingPlan(placement, row, row).filter((row) => row.guest).length,
+    0,
+  );
+  row.activeVisit.guestCount = 30;
+  row.activeVisit.visual = { places: [{ place: 30, state: 'dirty' }] };
+  const seats = seatingPlan(placement, row, row);
+  assert.equal(seats.length, 8);
+  assert.equal(row.activeVisit.visual.places[0].place, 30);
+  assert.ok(
+    seats.every(
+      (row) => Number.isFinite(row.plateX) && Number.isFinite(row.plateZ),
+    ),
+  );
+});
 test('recogida y lugares sin comida requieren observaciones manuales', () => {
   const row = table('1', { serviceOrders: [order('o', 'served')] });
   row.activeVisit.visual = {
@@ -17,6 +75,10 @@ test('recogida y lugares sin comida requieren observaciones manuales', () => {
   row.activeVisit.visual.places = [];
   assert.equal(serviceSignal(row, now, 180).kind, 'served');
 });
+import {
+  layoutServiceBadges,
+  overlaps,
+} from '../apps/gestion/src/features/floor/service-badges.ts';
 import {
   serviceSignal,
   serviceQueue,
@@ -41,6 +103,44 @@ const order = (id, status, seconds = 60) => ({
   updatedAt: ago(seconds),
 });
 
+test('los globos priorizan acciones sin superponerse ni salir del visor', () => {
+  const anchors = Array.from({ length: 100 }, (_, i) => ({
+    id: String(i),
+    x: 134 + (i % 3),
+    y: 180 + (i % 4),
+    priority: i === 42 ? 0 : 5,
+    rank: i,
+  }));
+  for (const [width, height] of [
+    [268, 360],
+    [700, 440],
+    [1400, 650],
+  ]) {
+    const boxes = layoutServiceBadges(anchors, width, height);
+    assert.ok(boxes.length > 0);
+    assert.equal(boxes[0].id, '42');
+    assert.ok(boxes.length <= (width < 480 ? 6 : 18));
+    for (const [index, box] of boxes.entries()) {
+      assert.ok(box.x >= 8 && box.y >= 8);
+      assert.ok(box.x + box.width <= width - 8 + 0.01);
+      assert.ok(box.y + box.height <= height - 8 + 0.01);
+      assert.ok(boxes.slice(index + 1).every((other) => !overlaps(box, other)));
+    }
+    assert.deepEqual(layoutServiceBadges(anchors, width, height), boxes);
+  }
+});
+test('los globos respetan el detalle reservado y no inventan ubicación fuera de pantalla', () => {
+  const reserved = { x: 100, y: 80, width: 256, height: 128 };
+  const rows = [
+    { id: 'inside', x: 200, y: 200, priority: 0, rank: 0 },
+    { id: 'outside', x: -5, y: 200, priority: 0, rank: 1 },
+  ];
+  const boxes = layoutServiceBadges(rows, 700, 440, [reserved]);
+  assert.equal(boxes.length, 1);
+  assert.equal(boxes[0].id, 'inside');
+  assert.equal(overlaps(boxes[0], reserved), false);
+  assert.deepEqual(layoutServiceBadges(rows, 40, 50), []);
+});
 test('prioriza espera vencida, entrega y cuenta con desempate por antigüedad', () => {
   const rows = [
     table('bill', { status: 'bill' }),

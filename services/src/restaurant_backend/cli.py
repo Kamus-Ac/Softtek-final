@@ -19,8 +19,11 @@ def main():
     )
     parser.add_argument("--port", type=int, default=3150)
     parser.add_argument("--reload", action="store_true")
+    parser.add_argument("--visual", action="store_true", help="Escena visual al crear simulación nueva")
     parser.add_argument("--api", default="http://127.0.0.1:3150")
     args = parser.parse_args()
+    if args.visual and args.command != "seed-simulation":
+        parser.error("--visual solo corresponde a seed-simulation")
     settings = Settings()
     if args.command == "serve":
         uvicorn.run(
@@ -52,7 +55,7 @@ def main():
         database = Database(settings.database_url)
         try:
             with database.sessions.begin() as db:
-                result = seed_simulation(db, settings)
+                result = seed_simulation(db, settings, visual=args.visual)
         finally:
             database.engine.dispose()
         print(json.dumps(result))
