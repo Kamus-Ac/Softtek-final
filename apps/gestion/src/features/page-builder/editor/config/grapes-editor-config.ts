@@ -5,6 +5,27 @@ import { pageDeviceWidths } from '../../theme/page-preset';
 import { editorStyleSectors } from './editor-style-sectors';
 import type { RestaurantPageContext } from '../../types/restaurant-widgets';
 import { restaurantWidgetCss } from '../../utils/restaurant-widget-preview';
+import { editorIconMarkup, type IconName } from '../components/icons';
+
+const canvasIcons = {
+  close: 'close',
+  move: 'move',
+  plus: 'plus',
+  caret: 'chevron',
+  delete: 'delete',
+  copy: 'copy',
+  arrowUp: 'arrowUp',
+  chevron: 'chevron',
+  eye: 'preview',
+  eyeOff: 'eyeOff',
+} satisfies Record<string, IconName>;
+
+const textTools = {
+  bold: 'Negrita',
+  italic: 'Cursiva',
+  underline: 'Subrayado',
+  strikethrough: 'Tachado',
+} as const;
 
 function cancelPendingDragCleanup(editor: Editor) {
   const { shallow, events } = editor.Components;
@@ -43,6 +64,12 @@ export function createGrapesEditorConfig(
     height: '100%',
     width: '100%',
     panels: { defaults: [] },
+    icons: Object.fromEntries(
+      Object.entries(canvasIcons).map(([key, icon]) => [
+        key,
+        editorIconMarkup(icon, 16),
+      ]),
+    ),
     projectData,
     storageManager: false,
     noticeOnUnload: false,
@@ -68,7 +95,7 @@ export function createGrapesEditorConfig(
         </head><body></body></html>`,
     },
     richTextEditor: {
-      actions: ['bold', 'italic', 'underline', 'strikethrough'],
+      actions: Object.keys(textTools),
       onPaste: ({ ev, rte }) => {
         ev.preventDefault();
         const text = ev.clipboardData?.getData('text/plain');
@@ -104,6 +131,23 @@ export function createGrapesEditorConfig(
     plugins: [
       (editor) => registerEditorBlocks(editor, restaurant),
       (editor) => {
+        editor.on('load', () => {
+          const textEditor = editor.RichTextEditor;
+          for (const name of Object.keys(
+            textTools,
+          ) as (keyof typeof textTools)[]) {
+            const action = textEditor.remove(name);
+            if (!action) continue;
+            textEditor.add(name, {
+              ...action,
+              icon: editorIconMarkup(name, 16),
+              attributes: {
+                title: textTools[name],
+                'aria-label': textTools[name],
+              },
+            });
+          }
+        });
         editor.I18n.addMessages({
           es: { styleManager: { sectors: { layout: 'Distribución' } } },
         });

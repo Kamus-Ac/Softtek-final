@@ -1,5 +1,7 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
+import { CalendarDays, ExternalLink, LogIn, Utensils } from 'lucide-react';
 import { useCustomer } from '@/features/auth/components/CustomerSession';
 
 export function PublicHeader() {
@@ -7,11 +9,24 @@ export function PublicHeader() {
   return (
     <header className="public-header">
       <Link href="/" className="logo">
-        Restaurant Platform
+        <Image
+          src="/zomak-black.svg"
+          alt="Zomak"
+          width={121}
+          height={31}
+          unoptimized
+        />
       </Link>
       <nav>
-        <Link href="/">Restaurantes</Link>
+        <Link href="/">
+          <Utensils size={16} aria-hidden /> Restaurantes
+        </Link>
         <Link href="/cuenta">
+          {session ? (
+            <CalendarDays size={16} aria-hidden />
+          ) : (
+            <LogIn size={16} aria-hidden />
+          )}
           {session ? 'Mis reservas' : 'Entrar o registrarme'}
         </Link>
         <a
@@ -21,7 +36,7 @@ export function PublicHeader() {
           target="_blank"
           rel="noopener"
         >
-          Gestionar restaurante
+          <ExternalLink size={16} aria-hidden /> Gestionar restaurante
         </a>
       </nav>
     </header>

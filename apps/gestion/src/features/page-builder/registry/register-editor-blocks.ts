@@ -10,7 +10,7 @@ import type { RestaurantPageContext } from '../types/restaurant-widgets';
 const blockIcons: Record<string, IconName> = {
   hero: 'cover',
   text: 'text',
-  menu: 'layers',
+  menu: 'menu',
   contact: 'contact',
   heading: 'heading',
   paragraph: 'text',

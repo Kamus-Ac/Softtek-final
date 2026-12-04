@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode, type Ref } from 'react';
-import { Sparkles } from 'lucide-react';
 import type { Editor } from 'grapesjs';
 import { dateTime } from '@/lib/format';
 import { Icon } from './icons';
@@ -77,7 +76,7 @@ export function EditorSidebar({
             aria-pressed={tool === id}
             onClick={() => setTool(id)}
           >
-            {id === 'ai' ? <Sparkles size={16} /> : <Icon name={id} />}
+            <Icon name={id} />
           </button>
         ))}
       </nav>

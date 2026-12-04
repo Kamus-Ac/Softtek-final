@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { Icon } from './icons';
 import styles from './GrapesEditor.module.css';
@@ -50,12 +51,14 @@ export function EditorToolbar({
         >
           <Icon name="back" />
         </button>
-        <span className={styles.wordmark}>
-          <span className={styles.mark}>
-            <Icon name="logo" />
-          </span>
-          Zomak
-        </span>
+        <Image
+          className={styles.wordmark}
+          src="/zomak-white.svg"
+          width={102}
+          height={26}
+          alt="Zomak"
+          unoptimized
+        />
         <span className={styles.divider} />
         <span className={styles.restaurant} title={restaurant}>
           {restaurant}

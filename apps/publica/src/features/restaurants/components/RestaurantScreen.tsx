@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ArrowLeft, CalendarDays, Utensils } from 'lucide-react';
 import {
   getRestaurant,
   getPublishedPage,
@@ -35,7 +36,9 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: schema }}
       />
-      <Link href="/">Volver al directorio</Link>
+      <Link className="restaurant-action" href="/">
+        <ArrowLeft size={16} aria-hidden /> Volver al directorio
+      </Link>
       <section className="restaurant-heading">
         <div>
           <span className="eyebrow">
@@ -48,8 +51,8 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
             {restaurant.closingTime}
           </p>
         </div>
-        <a className="primary" href="#reservar">
-          Reservar una mesa
+        <a className="primary restaurant-action" href="#reservar">
+          <CalendarDays size={16} aria-hidden /> Reservar una mesa
         </a>
       </section>
       {page && widgets ? (
@@ -72,8 +75,12 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
           {widgets.reserve.length > 0 && (
             <p>
               {widgets.reserve.map((text) => (
-                <a className="primary" href="#reservar" key={text}>
-                  {text}
+                <a
+                  className="primary restaurant-action"
+                  href="#reservar"
+                  key={text}
+                >
+                  <CalendarDays size={16} aria-hidden /> {text}
                 </a>
               ))}
             </p>
@@ -86,7 +93,9 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
       )}
       <div className="public-split">
         <section className="card">
-          <h2>Menú</h2>
+          <h2 className="restaurant-action">
+            <Utensils size={20} aria-hidden /> Menú
+          </h2>
           {restaurant.menu.length ? (
             restaurant.menu.map((p) => (
               <article className="menu-item" key={p.id}>

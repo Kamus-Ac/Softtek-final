@@ -80,7 +80,6 @@
 .identity,
 .actions,
 .devices,
-.wordmark,
 .canvasTop > span,
 .canvasTools {
   display: flex;
@@ -93,20 +92,8 @@
 }
 
 .wordmark {
-  gap: 7px;
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-}
-
-.mark {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--control);
+  display: block;
+  flex: 0 0 auto;
 }
 
 .divider {

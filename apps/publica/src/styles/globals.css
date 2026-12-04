@@ -55,13 +55,23 @@ form {
   background: white;
   border-bottom: 1px solid #dfe5dc;
 }
-.logo {
-  font-weight: 800;
-  text-decoration: none;
+.logo img {
+  display: block;
 }
 .public-header nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
+}
+.public-header nav a,
+.restaurant-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.public-header nav svg,
+.restaurant-action svg {
+  flex: none;
 }
 .public-main {
   max-width: 1200px;

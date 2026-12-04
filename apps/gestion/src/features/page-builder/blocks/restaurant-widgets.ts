@@ -1,4 +1,5 @@
 import type { Component, Editor } from 'grapesjs';
+import { editorIconMarkup, type IconName } from '../editor/components/icons';
 import {
   getRestaurantWidgetDefaults,
   getRestaurantWidgetFields,
@@ -15,6 +16,15 @@ import {
   restaurantWidgetHtml,
   widgetMarker,
 } from '../utils/restaurant-widget-preview';
+
+const widgetIcons: Record<RestaurantWidgetType, IconName> = {
+  'restaurant-menu': 'menu',
+  'restaurant-hours': 'hours',
+  'restaurant-location': 'location',
+  'restaurant-contact': 'contact',
+  'restaurant-availability': 'availability',
+  'restaurant-reservation': 'reservation',
+};
 
 function readWidget(
   model: Component,
@@ -136,6 +146,7 @@ export function registerRestaurantWidgets(
     editor.BlockManager.add(type, {
       label,
       category: 'Restaurante',
+      media: editorIconMarkup(widgetIcons[type]),
       content: { type },
     });
   }
