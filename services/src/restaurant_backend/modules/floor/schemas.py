@@ -69,6 +69,29 @@ class MealInput(Input):
     phase: Literal["unknown", "dining", "finishing"]
 
 
+class PlaceState(Input):
+    place: int = Field(ge=1, le=30)
+    state: Literal["waiting", "eating", "finished", "dirty", "clear"]
+
+
+class PlacesInput(Input):
+    expected_revision: int = Field(ge=0)
+    places: list[PlaceState] = Field(max_length=30)
+
+    @model_validator(mode="after")
+    def unique_places(self):
+        if len({row.place for row in self.places}) != len(self.places):
+            raise ValueError("No repetir un lugar")
+        return self
+
+
+class PlacesResponse(Input):
+    revision: int
+    updated_at: datetime
+    source: Literal["manual"] = "manual"
+    places: list[PlaceState]
+
+
 class MealResponse(Input):
     phase: Literal["unknown", "dining", "finishing"]
     revision: int
@@ -106,6 +129,7 @@ class ActiveVisitResponse(Input):
     guest_source: Literal["manual", "reservation"] | None
     guest_updated_at: datetime | None
     meal: MealResponse | None = None
+    visual: PlacesResponse | None = None
 
 
 class FloorTableResponse(Input):

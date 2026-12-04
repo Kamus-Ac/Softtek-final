@@ -2,7 +2,7 @@
 
 Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este archivo convierte el [plan de Gestión](plan-gestion-brandon.md) en tareas verificables; se actualizará durante el desarrollo, no solo al final.
 
-Última actualización: 2026-12-03. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
+Última actualización: 2026-12-04. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
 
 ## Reglas de avance y Git
 
@@ -343,3 +343,14 @@ Evidencia: 30/30 E2E compartidas (incluido enfoque 3D, clic sobre ambas formas d
 Límites: “comiendo/terminando” requiere observación manual; no se infiere por minutos o cámara. Faltantes corresponden a pedidos completos nuevos/en preparación junto a otros entregados: la entrega parcial por platillo sigue pendiente. No se ha medido ahorro de tiempo con usuarios ni FPS en dispositivos físicos. Los datos de ejemplo adicionales del recorrido visual se crean solo en QA, no se inyectan en bases de restaurantes.
 
 Entrega anterior publicada: G-UX01, b355eed3. Un commit para G-UX02 y push al cerrar esta entrega en origin/feat/PWA-improvement, verificando el hash remoto; no fusionar con main. Ver [guía de Mesas](gestion.md) para el flujo y la migración antes del arranque normal. `npm run simulation` migra y conserva los ejercicios si no se usa --fresh. La aceptación estética queda con Brandon; las fases 03 a 21 mantienen sus pendientes.
+
+## Fase visual de servicio 3D · 2026-12-04
+
+Solicitud: reconocer acciones como en un juego de gestión, con platos, lugares y gestos, no depender de leer etiquetas. Esta fase no significa terminar las fases 03 a 21.
+
+- [x] G-UX03A Registrar observaciones por lugar de la visita (esperando, comiendo, terminó, plato por recoger, retirado), aisladas de pedidos/cobros; UI rápida, permisos, revisión concurrente, persistencia y pruebas.
+- [ ] G-UX03B Representar platos/comida/vajilla y gestos; iconos reconocibles sobre mesas, foco y acciones; animación limitada con pausa, reducción de movimiento y visibilidad. Probar flujo, render, móvil/tablet/escritorio y demo reproducible.
+
+Un commit por tarea comprobada. Push al cerrar esta fase visual. No representar una emoción como hecho ni deducir entregas por persona a partir del total de productos. Los lugares son posiciones esquemáticas declaradas, no personas identificadas por cámara. La entrega parcial comercial por línea sigue perteneciendo a Pedidos; una observación visual no modifica esa contabilidad.
+
+G-UX03A comprobada: 6/6 E2E de simulación, 45 Python y 19 Node; tipos/lint de Gestión correctos. Incluye recogida, recarga, revisión 409, permisos, visita cerrada y protección al reducir el conteo. Nueva migración floor_0007 probada en las regresiones de upgrade/downgrade SQLite. No se modificó una base manual. El 3D animado sigue en G-UX03B.

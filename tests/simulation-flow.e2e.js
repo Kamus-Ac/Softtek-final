@@ -394,3 +394,105 @@ test('Mesas prioriza servicio, confirma observaciones y entrega sin cambiar de s
   );
   await expect(next.locator('.floor-primary')).toBeDisabled();
 });
+
+test('observaciones por lugar persisten y recoger platos no entrega ni cobra pedidos', async ({
+  page,
+  request,
+}) => {
+  const session = await (
+    await request.post(API + '/api/auth/login', {
+      data: {
+        email: 'admin@simulation.test',
+        password: 'simula1234',
+      },
+    })
+  ).json();
+  const headers = { authorization: 'Bearer ' + session.accessToken };
+  const base = API + '/api/restaurants/sim-brandon';
+  let state = (
+    await (await request.get(base + '/floor-state', { headers })).json()
+  ).tables.find((row) => row.id === 'sim-t3');
+  if (!state.serviceOrders.some((row) => row.status === 'served')) {
+    const result = await (
+      await request.post(base + '/orders', {
+        headers,
+        data: {
+          tableId: 'sim-t3',
+          items: [{ productId: 'sim-p1', quantity: 1 }],
+        },
+      })
+    ).json();
+    for (const status of ['preparing', 'ready', 'served'])
+      expect(
+        (
+          await request.patch(base + '/orders/' + result.id, {
+            headers,
+            data: { status },
+          })
+        ).ok(),
+      ).toBe(true);
+  }
+  const before = await (
+    await request.get(base + '/orders', { headers })
+  ).json();
+  await login(page);
+  await nav(page, 'Mesas');
+  await page.locator('[data-action="table-detail"][data-id="sim-t3"]').click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByText('Lugares y platos · observación manual', { exact: true })
+    .click();
+  for (const [place, value] of [
+    [1, 'eating'],
+    [2, 'dirty'],
+    [3, 'waiting'],
+  ]) {
+    const select = dialog.getByRole('combobox', {
+      name: 'Lugar ' + place,
+      exact: true,
+    });
+    await expect(select).toBeEnabled();
+    await select.selectOption(value);
+    await expect(select).toHaveValue(value);
+  }
+  await expect(
+    dialog.getByRole('button', {
+      name: 'Confirmar platos recogidos · 1',
+      exact: true,
+    }),
+  ).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(page.locator('[data-id="sim-t3"]')).toContainText(
+    'Recoger platos',
+  );
+  await page.reload();
+  await expect(
+    page.getByRole('main', { name: 'Resumen', exact: true }),
+  ).toBeVisible();
+  await nav(page, 'Mesas');
+  await page.locator('[data-id="sim-t3"]').click();
+  await dialog
+    .getByText('Lugares y platos · observación manual', { exact: true })
+    .click();
+  await expect(
+    dialog.getByRole('combobox', { name: 'Lugar 1', exact: true }),
+  ).toHaveValue('eating');
+  await dialog
+    .getByRole('button', {
+      name: 'Confirmar platos recogidos · 1',
+      exact: true,
+    })
+    .click();
+  await expect(
+    dialog.getByRole('combobox', { name: 'Lugar 2', exact: true }),
+  ).toHaveValue('clear');
+  state = (
+    await (await request.get(base + '/floor-state', { headers })).json()
+  ).tables.find((row) => row.id === 'sim-t3');
+  expect(
+    state.activeVisit.visual.places.find((row) => row.place === 2).state,
+  ).toBe('clear');
+  expect(
+    await (await request.get(base + '/orders', { headers })).json(),
+  ).toEqual(before);
+});

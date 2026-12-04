@@ -32,6 +32,17 @@ export function FloorServiceBoard({
         });
         c.setToast('Entrega completa registrada · ' + table.label);
       });
+    else if (signal.kind === 'clearing' && table.activeVisit?.visual)
+      void c.run(async () => {
+        const visit = table.activeVisit!;
+        await c.mutate('/floor-visits/' + visit.id + '/places', 'PUT', {
+          expectedRevision: visit.visual!.revision,
+          places: visit.visual!.places.map((row) =>
+            row.state === 'dirty' ? { ...row, state: 'clear' } : row,
+          ),
+        });
+        c.setToast('Recogida de platos confirmada · ' + table.label);
+      });
     else onSelect(table.id);
   };
   return (

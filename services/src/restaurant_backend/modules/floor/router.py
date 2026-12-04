@@ -9,6 +9,7 @@ from restaurant_backend.modules.floor.schemas import (
     LayoutInput,
     LayoutResponse,
     MealInput,
+    PlacesInput,
 )
 from restaurant_backend.services import auth
 
@@ -58,4 +59,14 @@ async def update_meal(rid: str, visit_id: str, data: MealInput, request: Request
     auth.authorize(user, rid, auth.SERVICE)
     result = service.update_meal(db, rid, visit_id, data, user)
     await commit(request, db, rid, "floor-meal")
+    return result
+
+
+@router.put("/floor-visits/{visit_id}/places")
+async def update_places(
+    rid: str, visit_id: str, data: PlacesInput, request: Request, db: DB, user: CurrentUser
+):
+    auth.authorize(user, rid, auth.SERVICE)
+    result = service.update_places(db, rid, visit_id, data, user)
+    await commit(request, db, rid, "floor-places")
     return result

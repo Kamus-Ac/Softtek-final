@@ -134,7 +134,8 @@
   --signal: #2d638f;
   --tint: #eaf3fc;
 }
-.signal-pending {
+.signal-pending,
+.signal-missing {
   --signal: #805b20;
   --tint: #fcf3dc;
 }
@@ -153,6 +154,30 @@
 .signal-blocked {
   --signal: #58675f;
   --tint: #edf1ee;
+}
+.signal-clearing {
+  --signal: #805628;
+  --tint: #f9eddd;
+}
+.place-service-controls {
+  border-top: 1px solid #d5e1d7;
+  padding-top: 14px;
+  margin-block: 18px;
+}
+.place-service-controls summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.place-service-controls p {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.place-observation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
 }
 .floor-overview {
   display: grid;

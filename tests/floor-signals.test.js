@@ -1,5 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+test('recogida y lugares sin comida requieren observaciones manuales', () => {
+  const row = table('1', { serviceOrders: [order('o', 'served')] });
+  row.activeVisit.visual = {
+    revision: 1,
+    updatedAt: ago(20),
+    source: 'manual',
+    places: [
+      { place: 1, state: 'dirty' },
+      { place: 2, state: 'waiting' },
+    ],
+  };
+  assert.equal(serviceSignal(row, now, 180).kind, 'clearing');
+  row.activeVisit.visual.places[0].state = 'clear';
+  assert.equal(serviceSignal(row, now, 180).kind, 'missing');
+  row.activeVisit.visual.places = [];
+  assert.equal(serviceSignal(row, now, 180).kind, 'served');
+});
 import {
   serviceSignal,
   serviceQueue,

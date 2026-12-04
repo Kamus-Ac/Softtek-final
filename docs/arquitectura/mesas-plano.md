@@ -47,6 +47,8 @@ La integración con código compartido consiste en registrar el router/metadatos
 
 ## Verificación
 
+Extensión floor_0007: `PUT /floor-visits/{id}/places` reemplaza una lista de lugares observados con expectedRevision. Lugar 1..30 único, dentro del conteo declarado; estados waiting/eating/finished/dirty/clear. Roles SERVICE, visita abierta y aislamiento por restaurante. Comida/vajilla usada requieren una entrega previa en la visita. `activeVisit.visual` expone origen manual, hora, revisión y lista; la persistencia queda en floor_place_observations. Para reducir/eliminar el conteo se deben quitar primero los lugares fuera del nuevo rango. Un 409 nunca sobrescribe cambios ajenos. Recoger platos cambia esta observación, no pedidos, pagos ni disponibilidad.
+
 ### Extensión aditiva de servicio (floor_0006)
 
 `floor-state` incluye `serviceOrders` por mesa: id, descripción del pedido, estado, createdAt y updatedAt de pedidos no pagados/cancelados. Se leen en una consulta agrupada en memoria, no una petición por mesa. Las reglas de prioridad viven como función pura en `features/floor/service-signals.ts` y son compartidas por el tablero y las etiquetas del visor; no modifican el estado comercial.

@@ -2,6 +2,8 @@ import type { Table } from '@/types/domain';
 import type { FloorTable, ServiceOrder } from './types';
 
 export const signalPalette: Record<string, string> = {
+  clearing: '#986b38',
+  missing: '#b18333',
   attention: '#b94b38',
   urgent: '#b94b38',
   ready: '#7c4fa6',
@@ -41,6 +43,10 @@ export function serviceSignal(
     orders?.filter((row) => ['new', 'preparing'].includes(row.status)) || [];
   const served = orders?.filter((row) => row.status === 'served') || [];
   const visit = op.activeVisit;
+  const dirty =
+    visit?.visual?.places.filter((row) => row.state === 'dirty') || [];
+  const unserved =
+    visit?.visual?.places.filter((row) => row.state === 'waiting') || [];
   const anchor = visit?.openedAt || op.occupiedAt;
   const age = anchor ? (now - Date.parse(anchor)) / 1000 : NaN;
   const waiting =
@@ -96,6 +102,26 @@ export function serviceSignal(
     priority = 3;
     detail = 'Revisa consumos antes de registrar un cobro demo.';
     since = null; // There is no request-bill timestamp in the current contract.
+  } else if (dirty.length) {
+    kind = 'clearing';
+    label = 'Recoger platos';
+    verb = 'Confirmar recogida';
+    priority = 3.5;
+    detail =
+      dirty.length + ' lugares con plato por recoger · observación manual.';
+    since = visit?.visual?.updatedAt;
+  } else if (unserved.length) {
+    kind = 'missing';
+    label = 'Revisar lugares sin comida';
+    verb = 'Ver mesa';
+    priority = 4;
+    detail =
+      'Esperando según personal: ' +
+      unserved.map((row) => 'lugar ' + row.place).join(', ') +
+      (pending.length
+        ? '. Pedidos pendientes: ' + pending.map((row) => row.item).join(' · ')
+        : '. Verifica la entrega registrada.');
+    since = visit?.visual?.updatedAt;
   } else if (pending.length) {
     kind = 'pending';
     label = served.length ? 'Falta entregar' : 'En cocina';

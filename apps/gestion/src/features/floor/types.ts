@@ -28,11 +28,22 @@ export interface ActiveVisit {
   guestCount: number | null;
   guestSource: 'manual' | 'reservation' | null;
   guestUpdatedAt: string | null;
+  visual?: {
+    revision: number;
+    updatedAt: string;
+    source: 'manual';
+    places: PlaceObservation[];
+  } | null;
   meal?: {
     phase: 'unknown' | 'dining' | 'finishing';
     revision: number;
     updatedAt: string;
   } | null;
+}
+export type PlaceStatus = 'waiting' | 'eating' | 'finished' | 'dirty' | 'clear';
+export interface PlaceObservation {
+  place: number;
+  state: PlaceStatus;
 }
 export interface ServiceOrder {
   id: string;
