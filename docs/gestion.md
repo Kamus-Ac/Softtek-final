@@ -100,7 +100,7 @@ Desde **Menú → Variantes y extras**, gerencia puede crear hasta ocho grupos p
 
 El servidor calcula los precios desde SQL, valida producto/opciones/mesa y compara precio/revisión con los consultados al abrir el carrito. No acepta un precio libre del navegador. Ante un precio cambiado, **Actualizar catálogo** conserva cantidades/notas y pide revisar el nuevo total. Las opciones retiradas requieren revisión explícita; no se sustituyen por otras. Los pedidos anteriores mantienen el nombre/precio/opciones capturados al crearlos.
 
-La selección por línea no equivale a entrega parcial, división de cuenta o inventario: esas tareas siguen pendientes. No hay escrituras offline ni reenvío automático. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
+La selección por línea no equivale a entrega parcial ni inventario: esas tareas siguen pendientes. La organización de cuentas se explica abajo. No hay escrituras offline ni reenvío automático. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
 
 Migración aditiva: `ordering_0008`, en `services/migrations/versions/0008_ordering_options.py`. Validar URL/respaldo y aplicar `migrate` antes de usar código nuevo con una base existente. Las pruebas migran únicamente sus bases temporales.
 
@@ -119,6 +119,14 @@ Requiere la migración aditiva `ordering_0009` en `services/migrations/versions/
 Cada tarjeta de Pedidos/Cocina ofrece **Comanda**. Servicio puede abrir **Precuenta de mesa** para los pedidos pendientes de la misma visita y, después de registrar el cobro demo, **Comprobante demo** por pedido. Los importes usan los precios vendidos, no el catálogo actual. Cancelados/pagados no se incluyen en una precuenta; una comanda cancelada se identifica expresamente.
 
 **Imprimir / Guardar PDF** abre el diálogo del navegador: elegir impresora o guardar como PDF. La hoja excluye controles y navegación. La vista conserva la revisión consultada al abrirla; cerrarla y abrir de nuevo obtiene los cambios posteriores. Todas las salidas son copias operativas; el comprobante demo no tiene valor fiscal. La marca de reimpresión cuenta intentos del mismo documento en la pestaña actual, no trabajos físicos ni copias de otros equipos. Imprimir nunca reenvía un pedido ni registra pagos. La impresión térmica especializada sigue pendiente.
+
+### Organizar cuentas y trasladar pedidos
+
+**Organizar cuentas** abre la visita del pedido: añade cuentas con nombres, distribuye las unidades vendidas y guarda con motivo. La suma de cada platillo debe coincidir exactamente con su cantidad; su precio es el vendido. **Unir en una cuenta** prepara la unión; pulsa Guardar para persistirla. La precuenta incluye las agrupaciones guardadas. Nuevos pedidos entran a la primera cuenta; vuelve a consultar si se cancela o traslada un pedido. Un conflicto conserva tu borrador; **Descartar borrador y consultar** recupera el último estado. El historial registra autor, fecha y motivo.
+
+**Trasladar pedido**, reservado a gerencia, mueve el pedido completo a otra mesa lista del mismo restaurante. Conserva estado, cantidades/precios e historial. La visita de origen queda abierta y los comensales no se trasladan automáticamente: revisa los conteos en Mesas. No admite pedidos pagados/cancelados, mesas bloqueadas o pedidos anteriores sin visita identificada.
+
+Esta entrega organiza unidades por cuenta; los abonos, pagos mixtos por importes y devoluciones están en G03-T04. No equivale a una entrega parcial en Cocina. Migración aditiva `ordering_0010`; revisar destino/respaldo antes de usarla con una base existente. Las pruebas utilizan otras bases.
 
 ### Pruebas de esta entrega
 

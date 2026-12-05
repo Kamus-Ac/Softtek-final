@@ -31,6 +31,7 @@ export function useWorkspace() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState('');
   const [revision, setRevision] = useState(0);
   const [modal, setModal] = useState<Modal | null>(null);
@@ -45,6 +46,8 @@ export function useWorkspace() {
     setSession(null);
     setModal(null);
     setData({});
+    setError('');
+    setLoadError('');
   }, []);
   const api = useMemo(() => {
     // Construct the client when a request runs, never call an event callback
@@ -63,6 +66,7 @@ export function useWorkspace() {
   }, [session, invalidate]);
   const refresh = useCallback(() => {
     setOffline(false);
+    setError('');
     setRevision((value) => value + 1);
   }, []);
   const navigate = (next: Tab, entityId?: string) => {
@@ -72,6 +76,7 @@ export function useWorkspace() {
       if (next !== tab) setData({});
       setModal(null);
       setError('');
+      setLoadError('');
     }
   };
 
@@ -148,7 +153,7 @@ export function useWorkspace() {
     let active = true;
     async function load() {
       setLoading(true);
-      setError('');
+      setLoadError('');
       try {
         let next: WorkspaceData = {};
         if (tab === 'floor') {
@@ -192,7 +197,7 @@ export function useWorkspace() {
           next = { mail: await api.request<Mail[]>(base + '/mail') };
         if (active) setData(next);
       } catch (error) {
-        if (active) setError(errorMessage(error));
+        if (active) setLoadError(errorMessage(error));
       } finally {
         if (active) setLoading(false);
       }
@@ -342,6 +347,8 @@ export function useWorkspace() {
     setModal(null);
     setTargetId(null);
     setData({});
+    setError('');
+    setLoadError('');
     setTab('dashboard');
   };
   async function newOrder(tableId?: string) {
@@ -380,7 +387,7 @@ export function useWorkspace() {
     connection,
     loading: tab === 'dashboard' ? false : loading,
     busy,
-    error,
+    error: error || loadError,
     toast,
     revision,
     modal,

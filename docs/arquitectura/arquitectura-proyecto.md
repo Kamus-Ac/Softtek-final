@@ -2,7 +2,7 @@
 
 Guía para encontrar **dónde está cada cosa, qué hace y qué archivos tocar**. Todas las rutas parten de `Softtek-final/`; los enlaces abren el código correspondiente. No corresponde a la carpeta antigua `restaurant-pos`.
 
-Revisado contra el código local el **2026-12-04**. Describe la beta existente, no todas las funcionalidades del plan. El avance y la evidencia de cada entrega se registran en [Tasks gestion.md](<../Tasks gestion.md>).
+Revisado contra el código local el **2026-12-05**. Describe la beta existente, no todas las funcionalidades del plan. El avance y la evidencia de cada entrega se registran en [Tasks gestion.md](<../Tasks gestion.md>).
 
 ## Índice
 
@@ -50,6 +50,8 @@ Revisado contra el código local el **2026-12-04**. Describe la beta existente, 
 Consejo en VS Code: `Ctrl+P` para abrir un nombre de archivo; `Ctrl+Shift+F` para buscar un símbolo como `class Table`, `floor-layout` o `price_cents`. En la vista previa Markdown, el índice permite saltar directamente al área.
 
 Para **crear un pedido/carrito**, abre [OrderComposer.tsx](../../apps/gestion/src/features/orders/components/OrderComposer.tsx). Para **configurar variantes y extras**, abre [ProductOptionsEditor.tsx](../../apps/gestion/src/features/products/components/ProductOptionsEditor.tsx). La validación/cotización real está en [modules/ordering/service.py](../../services/src/restaurant_backend/modules/ordering/service.py).
+
+Para **cuentas y traslados**, consulta [OrderAccounts.tsx](../../apps/gestion/src/features/orders/components/OrderAccounts.tsx) y el módulo aditivo [accounts.py](../../services/src/restaurant_backend/modules/ordering/accounts.py), con modelos en [accounts_models.py](../../services/src/restaurant_backend/modules/ordering/accounts_models.py), rutas en [accounts_router.py](../../services/src/restaurant_backend/modules/ordering/accounts_router.py) y migración [0010_ordering_accounts.py](../../services/migrations/versions/0010_ordering_accounts.py). Las cuentas reparten unidades sin duplicar pedidos. Los documentos imprimibles están en [OrderDocuments.tsx](../../apps/gestion/src/features/orders/components/OrderDocuments.tsx), con validación pura en [documents.ts](../../apps/gestion/src/features/orders/documents.ts). Contratos vigentes: [beta-openapi.yaml](../contracts/beta-openapi.yaml); pruebas: [test_accounts.py](../../services/tests/test_accounts.py) y [gestion-ordering.spec.js](../../tests/gestion-ordering.spec.js). Los pagos parciales/mixtos siguen en revisión de G03-T04.
 
 <a id="2-arbol-general-y-comunicacion"></a>
 

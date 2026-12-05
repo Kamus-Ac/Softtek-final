@@ -7,6 +7,7 @@ import { labels, service } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, errorMessage, money } from '@/lib/format';
 import type { Order } from '@/types/domain';
+import type { Accounts } from '../accounts';
 import {
   orderDocument,
   type DocumentKind,
@@ -55,6 +56,37 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
       });
       if (controller.signal.aborted) return;
       const snapshot = orderDocument(kind, order.id, orders);
+      if (kind === 'bill' && snapshot.orders[0].visitId) {
+        const accounts = await c.api.request<Accounts>(
+          c.base + '/floor-visits/' + snapshot.orders[0].visitId + '/accounts',
+          {
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(10000),
+            ]),
+          },
+        );
+        if (controller.signal.aborted) return;
+        if (
+          accounts.totalCents !== snapshot.totalCents ||
+          accounts.orders.length !== snapshot.orders.length ||
+          snapshot.orders.some(
+            (saved) =>
+              !accounts.orders.some(
+                (current) =>
+                  current.id === saved.id &&
+                  current.revision === (saved.revision ?? 0),
+              ),
+          )
+        )
+          throw new Error(
+            'La cuenta cambió durante la consulta. Abre de nuevo el documento.',
+          );
+        if (accounts.complete) {
+          snapshot.accounts = accounts;
+          snapshot.id += '/accounts:r' + accounts.revision;
+        }
+      }
       let attempts = 0;
       try {
         attempts =
@@ -163,52 +195,96 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
                       referencias antes de cobrar.
                     </p>
                   )}
-                  {visible.document.orders.map((saved) => (
-                    <section key={saved.id} className="document-order">
-                      <h4>Pedido {saved.id}</h4>
-                      <p>
-                        Revisión {saved.revision ?? 0} ·{' '}
-                        {labels[saved.status] || saved.status} ·{' '}
-                        {dateTime(saved.createdAt)}
-                      </p>
-                      {saved.status === 'cancelled' && (
-                        <p className="document-warning">
-                          CANCELADO · no preparar
-                        </p>
-                      )}
-                      {saved.items?.length ? (
+                  {visible.document.accounts &&
+                    visible.document.accounts.accounts.map((account) => (
+                      <section className="document-order" key={account.id}>
+                        <h4>{account.label}</h4>
                         <ul>
-                          {saved.items.map((line) => (
-                            <li key={line.id}>
-                              <strong>
-                                {line.quantity} × {line.name}
-                              </strong>
-                              {!!line.choices.length && (
-                                <span>
-                                  {line.choices
-                                    .map((choice) => choice.name)
-                                    .join(' · ')}
-                                </span>
-                              )}
-                              {!!line.notes && <span>Nota: {line.notes}</span>}
-                              {visible.kind !== 'command' && (
+                          {account.lines.map((entry) => {
+                            const line = visible.document!.accounts!.lines.find(
+                              (item) => item.id === entry.itemId,
+                            )!;
+                            return (
+                              <li key={entry.itemId}>
+                                <strong>
+                                  {entry.quantity} × {line.name}
+                                </strong>
+                                {!!line.choices.length && (
+                                  <span>
+                                    {line.choices
+                                      .map((choice) => choice.name)
+                                      .join(' · ')}
+                                  </span>
+                                )}
+                                {!!line.notes && (
+                                  <span>Nota: {line.notes}</span>
+                                )}
                                 <span>
                                   {money(line.priceCents)} por unidad ·{' '}
-                                  {money(line.quantity * line.priceCents)}
+                                  {money(entry.quantity * line.priceCents)}
                                 </span>
-                              )}
-                            </li>
-                          ))}
+                              </li>
+                            );
+                          })}
                         </ul>
-                      ) : (
-                        <p>{saved.item} · Sin desglose de líneas disponible.</p>
-                      )}
-                      {!!saved.notes && <p>Notas del pedido: {saved.notes}</p>}
-                      {visible.kind !== 'command' && (
-                        <p>Importe del pedido: {money(saved.totalCents)}</p>
-                      )}
-                    </section>
-                  ))}
+                        <p>
+                          Importe de cuenta: {money(account.totalCents ?? 0)}
+                        </p>
+                      </section>
+                    ))}
+                  {!visible.document.accounts &&
+                    visible.document.orders.map((saved) => (
+                      <section key={saved.id} className="document-order">
+                        <h4>Pedido {saved.id}</h4>
+                        <p>
+                          Revisión {saved.revision ?? 0} ·{' '}
+                          {labels[saved.status] || saved.status} ·{' '}
+                          {dateTime(saved.createdAt)}
+                        </p>
+                        {saved.status === 'cancelled' && (
+                          <p className="document-warning">
+                            CANCELADO · no preparar
+                          </p>
+                        )}
+                        {saved.items?.length ? (
+                          <ul>
+                            {saved.items.map((line) => (
+                              <li key={line.id}>
+                                <strong>
+                                  {line.quantity} × {line.name}
+                                </strong>
+                                {!!line.choices.length && (
+                                  <span>
+                                    {line.choices
+                                      .map((choice) => choice.name)
+                                      .join(' · ')}
+                                  </span>
+                                )}
+                                {!!line.notes && (
+                                  <span>Nota: {line.notes}</span>
+                                )}
+                                {visible.kind !== 'command' && (
+                                  <span>
+                                    {money(line.priceCents)} por unidad ·{' '}
+                                    {money(line.quantity * line.priceCents)}
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>
+                            {saved.item} · Sin desglose de líneas disponible.
+                          </p>
+                        )}
+                        {!!saved.notes && (
+                          <p>Notas del pedido: {saved.notes}</p>
+                        )}
+                        {visible.kind !== 'command' && (
+                          <p>Importe del pedido: {money(saved.totalCents)}</p>
+                        )}
+                      </section>
+                    ))}
                   {visible.kind !== 'command' && (
                     <p className="document-total">
                       Total registrado: {money(visible.document.totalCents)}

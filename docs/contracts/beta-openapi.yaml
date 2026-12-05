@@ -3182,6 +3182,215 @@
           }
         }
       }
+    },
+    "/api/restaurants/{restaurantId}/floor-visits/{visitId}/accounts": {
+      "get": {
+        "operationId": "get_visit_accounts",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingAccountView"
+                }
+              }
+            }
+          }
+        },
+        "description": "Consulta agrupaciones por visita y auditoria. Nuevas lineas se incorporan a la primera cuenta; lineas canceladas/trasladadas salen de la proyeccion. Los snapshots historicos permanecen en SQL. complete=false impide dividir pedidos anteriores sin lineas."
+      },
+      "put": {
+        "operationId": "save_visit_accounts",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingAccountView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingAccountsInput"
+              }
+            }
+          }
+        },
+        "description": "Divide/unifica por unidades vendidas; la suma de cada linea debe coincidir exactamente. Precios/totales calculados por servidor. Requiere revision y token de pedidos; cambio concurrente devuelve 409. No duplica pedidos, cobra ni cierra visitas. Visitas cerradas son solo consulta."
+      }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/transfer": {
+      "post": {
+        "operationId": "transfer_order",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingTransferInput"
+              }
+            }
+          }
+        },
+        "description": "Mueve el pedido completo a una mesa activa/lista del mismo restaurante. Conserva ID, estado, snapshots y total; actualiza visita/revision y registra origen/destino/motivo. No mueve comensales; visita de origen queda abierta. Rechaza pagados, cancelados y pedidos sin visita identificada."
+      }
     }
   },
   "components": {
@@ -4240,6 +4449,269 @@
           "replayed": {
             "type": "boolean",
             "description": "Solo presente en una respuesta de reintento recuperado."
+          }
+        }
+      },
+      "OrderingAccount": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-zA-Z0-9-]{1,40}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingAccountLine"
+            },
+            "maxItems": 2000,
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "Account",
+        "type": "object"
+      },
+      "OrderingAccountLine": {
+        "properties": {
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 99,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itemId",
+          "quantity"
+        ],
+        "title": "AccountLine",
+        "type": "object"
+      },
+      "OrderingAccountsInput": {
+        "properties": {
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "expectedOrdersToken": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expectedorderstoken",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingAccount"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Accounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "expectedOrdersToken",
+          "reason",
+          "accounts"
+        ],
+        "title": "AccountsInput",
+        "type": "object"
+      },
+      "OrderingTransferInput": {
+        "properties": {
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "destinationTableId": {
+            "title": "Destinationtableid",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "destinationTableId",
+          "reason"
+        ],
+        "title": "TransferInput",
+        "type": "object"
+      },
+      "OrderingAccountView": {
+        "type": "object",
+        "required": [
+          "visitId",
+          "tableId",
+          "tableLabel",
+          "closed",
+          "revision",
+          "ordersToken",
+          "orders",
+          "complete",
+          "lines",
+          "accounts",
+          "totalCents",
+          "events"
+        ],
+        "properties": {
+          "visitId": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "tableLabel": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ordersToken": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "revision"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/OrderLineSnapshot"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "orderId",
+                    "status"
+                  ],
+                  "properties": {
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/OrderingAccount"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "totalCents"
+                  ],
+                  "properties": {
+                    "totalCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "visitId",
+                "kind",
+                "actorId",
+                "actorName",
+                "reason",
+                "occurredAt"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "visitId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "actorId": {
+                  "type": "string"
+                },
+                "actorName": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           }
         }
       }

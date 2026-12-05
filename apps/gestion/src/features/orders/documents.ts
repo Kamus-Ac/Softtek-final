@@ -1,4 +1,5 @@
 import type { Order } from '@/types/domain';
+import type { Accounts } from './accounts';
 
 export type DocumentKind = 'command' | 'bill' | 'receipt';
 export interface OrderDocument {
@@ -6,6 +7,7 @@ export interface OrderDocument {
   id: string;
   orders: Order[];
   totalCents: number;
+  accounts?: Accounts;
 }
 
 export function orderDocument(

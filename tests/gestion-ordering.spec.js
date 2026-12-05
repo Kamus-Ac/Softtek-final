@@ -286,6 +286,200 @@ async function login(page, ctx) {
   ).toBeVisible();
 }
 
+test('cuentas divididas y unidas conservan cantidades, conflicto y traslado', async ({
+  page,
+  request,
+}) => {
+  const ctx = await prepare(request, false);
+  const saved = await (
+    await request.post(ctx.base + '/orders', {
+      headers: ctx.headers,
+      data: {
+        tableId: ctx.table.id,
+        items: [{ productId: ctx.product.id, quantity: 2 }],
+      },
+    })
+  ).json();
+  const itemId = saved.items[0].id;
+  const accountsUrl = ctx.base + '/floor-visits/' + saved.visitId + '/accounts';
+  await login(page, ctx);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Organizar cuentas', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByRole('button', { name: 'Añadir cuenta', exact: true })
+    .click();
+  await dialog.getByLabel('Nombre de cuenta 1', { exact: true }).fill('Ana');
+  await dialog.getByLabel('Nombre de cuenta 2', { exact: true }).fill('Luis');
+  await dialog
+    .getByLabel('Unidades ' + itemId + ' en cuenta 1', { exact: true })
+    .fill('1');
+  await dialog
+    .getByLabel('Unidades ' + itemId + ' en cuenta 2', { exact: true })
+    .fill('1');
+  await dialog
+    .getByLabel('Motivo de organización', { exact: true })
+    .fill('Cada persona paga su platillo');
+  await dialog
+    .getByRole('button', { name: 'Guardar cuentas', exact: true })
+    .click();
+  await expect(dialog).toContainText('revisión 1');
+  const current = await (
+    await request.get(accountsUrl, { headers: ctx.headers })
+  ).json();
+  expect(current.accounts.map((account) => account.totalCents)).toEqual([
+    12000, 12000,
+  ]);
+  await dialog
+    .getByLabel('Nombre de cuenta 1', { exact: true })
+    .fill('Borrador local');
+  await dialog
+    .getByLabel('Motivo de organización', { exact: true })
+    .fill('Mi edición');
+  const otherSession = await (
+    await request.post(API + '/api/auth/login', {
+      data: { email: 'plataforma@demo.local', password: 'demo1234' },
+    })
+  ).json();
+  const changed = await request.put(accountsUrl, {
+    headers: { authorization: 'Bearer ' + otherSession.accessToken },
+    data: {
+      expectedRevision: current.revision,
+      expectedOrdersToken: current.ordersToken,
+      reason: 'Otra sesión actualiza',
+      accounts: current.accounts.map((account, index) => ({
+        id: account.id,
+        label: index === 0 ? 'Otra sesión' : account.label,
+        lines: account.lines,
+      })),
+    },
+  });
+  expect(changed.status()).toBe(200);
+  await dialog
+    .getByRole('button', { name: 'Guardar cuentas', exact: true })
+    .click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'cuenta o los pedidos cambiaron',
+  );
+  await expect(
+    dialog.getByLabel('Nombre de cuenta 1', { exact: true }),
+  ).toHaveValue('Borrador local');
+  await dialog
+    .getByRole('button', {
+      name: 'Descartar borrador y consultar',
+      exact: true,
+    })
+    .click();
+  await expect(
+    dialog.getByLabel('Nombre de cuenta 1', { exact: true }),
+  ).toHaveValue('Otra sesión');
+  await dialog
+    .getByRole('button', { name: 'Cerrar cuentas', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Precuenta de mesa', exact: true })
+    .click();
+  await expect(dialog).toContainText('Otra sesión');
+  await expect(dialog).toContainText('Luis');
+  await expect(dialog).toContainText('Importe de cuenta: $120.00');
+  await dialog
+    .getByRole('button', { name: 'Cerrar documento', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Organizar cuentas', exact: true })
+    .click();
+  await dialog
+    .getByRole('button', { name: 'Unir en una cuenta', exact: true })
+    .click();
+  await dialog
+    .getByLabel('Motivo de organización', { exact: true })
+    .fill('Un solo responsable');
+  await dialog
+    .getByRole('button', { name: 'Guardar cuentas', exact: true })
+    .click();
+  await expect(dialog).toContainText('revisión 3');
+  await dialog
+    .getByRole('button', { name: 'Cerrar cuentas', exact: true })
+    .click();
+  const target = await (
+    await request.post(ctx.base + '/tables', {
+      headers: ctx.headers,
+      data: { label: 'Destino QA', seats: 4 },
+    })
+  ).json();
+  await page
+    .getByRole('button', { name: 'Trasladar pedido', exact: true })
+    .click();
+  await dialog
+    .getByRole('combobox', { name: 'Mesa de destino', exact: true })
+    .selectOption(target.id);
+  await dialog
+    .getByLabel('Motivo del traslado', { exact: true })
+    .fill('El grupo cambia de mesa');
+  await dialog
+    .getByRole('button', { name: 'Confirmar traslado', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.order-card')).toContainText('Destino QA');
+  const after = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  expect(after).toHaveLength(1);
+  expect(after[0].id).toBe(saved.id);
+  expect(after[0].items).toEqual(saved.items);
+  expect(after[0].totalCents).toBe(saved.totalCents);
+  expect(after[0].visitId).not.toBe(saved.visitId);
+  expect(
+    (await (await request.get(accountsUrl, { headers: ctx.headers })).json())
+      .totalCents,
+  ).toBe(0);
+});
+
+for (const width of [360, 768, 1440])
+  test(
+    'editor de cuentas adaptable a ' + width + ' px',
+    async ({ page, request }, info) => {
+      const ctx = await prepare(request, false);
+      await request.post(ctx.base + '/orders', {
+        headers: ctx.headers,
+        data: {
+          tableId: ctx.table.id,
+          items: [{ productId: ctx.product.id, quantity: 2 }],
+        },
+      });
+      await page.setViewportSize({ width, height: 900 });
+      await login(page, ctx);
+      await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      await page
+        .getByRole('button', { name: 'Organizar cuentas', exact: true })
+        .click();
+      const dialog = page.getByRole('dialog');
+      await dialog
+        .getByRole('button', { name: 'Añadir cuenta', exact: true })
+        .click();
+      await expect(
+        dialog.getByLabel('Nombre de cuenta 2', { exact: true }),
+      ).toBeVisible();
+      expect(
+        await dialog.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
+      ).toBe(true);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await dialog.screenshot({
+        path: info.outputPath('cuentas-' + width + '.png'),
+      });
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+    },
+  );
+
 test('imprimir y reimprimir conserva pedido, cocina, entrega y cobro demo', async ({
   page,
   request,

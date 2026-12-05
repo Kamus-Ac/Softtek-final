@@ -5,8 +5,10 @@ ACTUALIZACION DE CONTINUIDAD - 5 DE DICIEMBRE DE 2026
   39 regresiones E2E existentes y cuatro validaciones OpenAPI correctas.
 - G03-T06 comprobada: comanda, precuenta y comprobante demo imprimibles/PDF,
   cuatro E2E y tres pruebas puras nuevas correctas. Ver limites en Tasks/gestion.
-- G03-T03 en desarrollo: cuentas/traslados. No declararla terminada hasta
-  cerrar sus pruebas y registro. G03-T04 y G03-T05 siguen pendientes.
+- G03-T03 comprobada: cuentas por unidades, union y traslado con auditoria,
+  migracion ordering_0010; 70 Python y 31 Node. Evidencia navegador en Tasks.
+- G03-T04 en desarrollo: abonos, pagos mixtos y devoluciones demo.
+  G03-T05 sigue pendiente. No cerrar la fase hasta comprobarlas.
 - La fase 03 sigue abierta. No se migro ninguna base manual ni se publico main.
 - El bloque del 4 de diciembre siguiente conserva el contexto del corte previo;
   su pendiente contractual G03-T02 queda sustituido por esta actualizacion.

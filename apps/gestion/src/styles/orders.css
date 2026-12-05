@@ -1,4 +1,44 @@
 /* Scoped ordering UI; does not restyle the remaining management sections. */
+.accounts-dialog {
+  width: min(850px, 95vw);
+  box-sizing: border-box;
+}
+.accounts-dialog form,
+.accounts-dialog fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  max-width: none;
+}
+.accounts-dialog fieldset {
+  border: 1px solid #b8cdbd;
+  padding: 14px;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+.accounts-dialog legend,
+.accounts-dialog p,
+.accounts-dialog li {
+  overflow-wrap: anywhere;
+}
+.accounts-dialog input,
+.accounts-dialog textarea,
+.accounts-dialog select {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 10px;
+}
+.account-quantity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+.accounts-dialog button,
+.account-actions button {
+  min-height: 44px;
+}
 .order-document-dialog {
   width: min(760px, 95vw);
   box-sizing: border-box;

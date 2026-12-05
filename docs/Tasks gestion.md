@@ -90,7 +90,10 @@ Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera 
 
   Comprobada (2026-12-05): contrato beta actualizado con UUID de envío, revisiones, historial, recibos y snapshots de salida; correspondencia comprobada con Pydantic y respuestas HTTP. Se repitieron las 39 E2E existentes, 62 Python y 27 Node; tipos/lint de ambas apps, builds E2E y las cuatro pruebas del contrato OpenAPI correctas. Los nuevos recorridos de impresión pertenecen a G03-T06 y siguen en revisión. Se conserva la compatibilidad opcional de UUID/revisión para clientes anteriores. La fase 03 continúa abierta.
 
-- [ ] G03-T03 Integrar traslado de pedidos y unión/división de cuentas conservando mesa, visita, cantidades e historial. A06.
+- [x] G03-T03 Integrar traslado de pedidos y unión/división de cuentas conservando mesa, visita, cantidades e historial. A06.
+
+  Comprobada (2026-12-05): distribución por unidades vendidas/persona, unión y traslado completo con historial. Migración aditiva ordering_0010 y contratos/DTO contrastados. 70 Python, 31 Node y cuatro E2E nuevas; regresiones de Pedidos e impresión repetidas. Los pagos de importes parciales/mixtos pertenecen a G03-T04.
+
 - [ ] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
 - [ ] G03-T05 Añadir la trazabilidad visible de cambios sensibles y sus motivos; comprobar roles y coherencia entre dos sesiones. A08.
 - [x] G03-T06 Preparar comandas, precuenta y comprobante imprimible/PDF; comprobar reimpresión sin duplicar pedido, flujo de cocina, entrega y cobro. A09.
@@ -418,3 +421,13 @@ Comanda con opciones/notas por línea, precuenta de la misma mesa/visita y compr
 Imprimir / Guardar PDF usa el diálogo del navegador y una hoja A4 que excluye navegación/controles. Todas las salidas se identifican como copia operativa; el comprobante demo carece de valor fiscal. La marca REIMPRESIÓN cuenta intentos para ese documento en esta pestaña y no confirma papel impreso ni constituye un contador global entre dispositivos. La impresión térmica especializada continúa en la fase 20.
 
 Evidencia: tres pruebas puras nuevas correctas; las cuatro E2E de impresión se repitieron con éxito tras corregir la devolución del foco. Se generó un PDF real en Edge, se comprobó el escape de texto y se revisaron capturas a 360/768/1440. Imprimir y reimprimir ejecutan cero escrituras: el recorrido de cocina/entrega/cobro conserva un pedido y exactamente cinco eventos. Builds de ambas apps, tipos/lint y formato correctos. Las 39 E2E anteriores pasaron en la ejecución conjunta previa. La siguiente ampliación de cuentas de G03-T03 debe mantener compatibles estos documentos. Commit propio G03-T06; fase 03 abierta, sin push de cierre.
+
+## Fase 03 · G03-T03 · 2026-12-05
+
+Organización persistente por visita: cuentas nombradas con reparto exacto de unidades de cada línea, unión en una cuenta, totales desde precios vendidos y auditoría con autor/motivo/snapshots. No cambia cantidades comerciales ni crea tickets nuevos. Las altas posteriores entran a la primera cuenta; cancelaciones y traslados se reflejan al volver a consultar. El guardado comprueba revisión de distribución y token de los pedidos; un conflicto conserva el borrador y requiere consulta explícita. Visitas cerradas son solo consulta y pedidos anteriores sin desglose no se dividen.
+
+Gerencia puede trasladar un pedido completo a una mesa activa/lista del restaurante. Mantiene identificador, estado, líneas, total e historial; registra ambas visitas y no cierra la de origen ni cambia comensales. La precuenta consulta la distribución guardada y detecta cambios durante sus dos lecturas antes de imprimir. Se conserva el cobro conjunto demo previo; abonos y pagos por importes continúan en T04.
+
+Evidencia: 70 pruebas Python (incluyen migraciones) y 31 Node correctas; contrato beta validado, tipos/builds de ambas apps y lint correctos. Se verificaron los 17 recorridos de Pedidos, cuatro nuevos de cuentas, con repetición de los dos que detectaron defectos. La regresión encontró una carrera que borraba mensajes de conflicto al recargar: se separaron errores de consulta y operación. También se corrigió la etiqueta del selector de destino; la prueba vuelve a usar su timeout original. No se migró una base manual; ordering_0010 se aplica solo a entornos revisados con respaldo. Nueva auditoría aditiva, sin modificar contracts/ del equipo ni Pública.
+
+Commit propio G03-T03; T04 y T05 siguen abiertas y la fase 03 no se publica como terminada.
