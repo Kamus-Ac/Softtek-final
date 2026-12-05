@@ -1,4 +1,83 @@
 /* Scoped ordering UI; does not restyle the remaining management sections. */
+.order-document-dialog {
+  width: min(760px, 95vw);
+  box-sizing: border-box;
+}
+.order-document-paper {
+  color: #182b20;
+  background: #fff;
+  border: 1px solid #c6d5cb;
+  padding: clamp(12px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.order-document-paper ul {
+  list-style: none;
+  padding: 0;
+}
+.order-document-paper li {
+  display: grid;
+  gap: 5px;
+  margin: 14px 0;
+}
+.document-order {
+  border-top: 1px dashed #799780;
+  padding-top: 10px;
+  break-inside: avoid;
+}
+.document-id {
+  font-size: 0.8rem;
+}
+.document-copy,
+.document-warning,
+.document-total {
+  font-weight: 750;
+}
+.document-controls {
+  flex-wrap: wrap;
+}
+.document-controls p {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+}
+.order-document-dialog button,
+.order-document-actions button {
+  min-height: 44px;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body:has(.order-document-root) > :not(.order-document-root) {
+    display: none !important;
+  }
+  .order-document-root,
+  .order-document-dialog {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #000;
+    background: #fff;
+  }
+  .order-document-dialog::backdrop,
+  .order-document-dialog > h2,
+  .document-controls {
+    display: none !important;
+  }
+  .order-document-paper {
+    padding: 0;
+    border: 0;
+    color: #000;
+    font-size: 11pt;
+  }
+}
 .order-history {
   margin: 14px 0;
   padding: 10px 14px;

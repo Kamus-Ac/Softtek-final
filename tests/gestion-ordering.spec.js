@@ -285,6 +285,167 @@ async function login(page, ctx) {
     page.getByRole('dialog', { name: 'Nuevo pedido', exact: true }),
   ).toBeVisible();
 }
+
+test('imprimir y reimprimir conserva pedido, cocina, entrega y cobro demo', async ({
+  page,
+  request,
+}, info) => {
+  const ctx = await prepare(request);
+  const saved = await (
+    await request.post(ctx.base + '/orders', {
+      headers: ctx.headers,
+      data: {
+        tableId: ctx.table.id,
+        clientRequestId: crypto.randomUUID(),
+        items: [
+          {
+            productId: ctx.product.id,
+            quantity: 2,
+            choices: ['large', 'cheese'],
+            notes: '<script>no ejecutar</script>',
+          },
+        ],
+      },
+    })
+  ).json();
+  await login(page, ctx);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  const card = page.locator('#entity-' + saved.id);
+  const writes = [];
+  page.on('request', (req) => {
+    if (
+      req.url().startsWith(ctx.base) &&
+      !['GET', 'HEAD', 'OPTIONS'].includes(req.method())
+    )
+      writes.push(req.method() + ' ' + req.url());
+  });
+  await page.evaluate(() => {
+    window.print = () => {
+      window.__printAttempts = (window.__printAttempts || 0) + 1;
+    };
+  });
+  await card.getByRole('button', { name: 'Comanda', exact: true }).click();
+  const preview = page.getByRole('dialog');
+  await expect(preview).toContainText('2 × Tacos QA');
+  await expect(preview).toContainText('Grande · Queso');
+  await expect(preview).toContainText('<script>no ejecutar</script>');
+  await expect(preview.locator('script')).toHaveCount(0);
+  await preview
+    .getByRole('button', { name: 'Imprimir / Guardar PDF', exact: true })
+    .click();
+  await preview
+    .getByRole('button', { name: 'Imprimir / Guardar PDF', exact: true })
+    .click();
+  await expect(preview).toContainText('REIMPRESIÓN');
+  expect(await page.evaluate(() => window.__printAttempts)).toBe(2);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.management-shell')).toBeHidden();
+  await expect(
+    preview.getByRole('button', { name: 'Cerrar documento', exact: true }),
+  ).toBeHidden();
+  const pdf = await page.pdf({ path: info.outputPath('comanda.pdf') });
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await page.emulateMedia({ media: 'screen' });
+  await preview
+    .getByRole('button', { name: 'Cerrar documento', exact: true })
+    .click();
+  await expect(
+    card.getByRole('button', { name: 'Comanda', exact: true }),
+  ).toBeFocused();
+  await card
+    .getByRole('button', { name: 'Precuenta de mesa', exact: true })
+    .click();
+  await expect(preview).toContainText('Total registrado: $310.00');
+  await expect(preview).toContainText('Cuenta pendiente de cobro');
+  await preview
+    .getByRole('button', { name: 'Imprimir / Guardar PDF', exact: true })
+    .click();
+  await preview
+    .getByRole('button', { name: 'Cerrar documento', exact: true })
+    .click();
+  expect(writes).toEqual([]);
+  for (const name of ['Preparar', 'Listo para entregar', 'Marcar entregado']) {
+    await card.getByRole('button', { name, exact: true }).click();
+  }
+  const paid = await request.post(
+    ctx.base + '/tables/' + ctx.table.id + '/checkout',
+    { headers: ctx.headers },
+  );
+  expect(paid.status()).toBe(200);
+  expect((await paid.json()).totalCents).toBe(31000);
+  await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+  await card
+    .getByRole('button', { name: 'Comprobante demo', exact: true })
+    .click();
+  await expect(preview).toContainText('Pago registrado en modo demo');
+  await expect(preview).toContainText('Documento sin valor fiscal');
+  await expect(preview).toContainText('Total registrado: $310.00');
+  await preview
+    .getByRole('button', { name: 'Imprimir / Guardar PDF', exact: true })
+    .click();
+  await preview
+    .getByRole('button', { name: 'Cerrar documento', exact: true })
+    .click();
+  const orders = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  expect(orders).toHaveLength(1);
+  expect(orders[0].items).toEqual(saved.items);
+  expect(orders[0].status).toBe('paid');
+  expect(orders[0].revision).toBe(5);
+  const history = await (
+    await request.get(ctx.base + '/orders/' + saved.id + '/history', {
+      headers: ctx.headers,
+    })
+  ).json();
+  expect(history.events.map((event) => event.toStatus)).toEqual([
+    'new',
+    'preparing',
+    'ready',
+    'served',
+    'paid',
+  ]);
+  expect(writes).toHaveLength(3);
+});
+
+for (const width of [360, 768, 1440])
+  test(
+    'vista previa de documento adaptable a ' + width + ' px',
+    async ({ page, request }, info) => {
+      const ctx = await prepare(request, false);
+      await request.post(ctx.base + '/orders', {
+        headers: ctx.headers,
+        data: {
+          tableId: ctx.table.id,
+          items: [{ productId: ctx.product.id, quantity: 1 }],
+        },
+      });
+      await page.setViewportSize({ width, height: 900 });
+      await login(page, ctx);
+      await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      await page
+        .getByRole('button', { name: 'Precuenta de mesa', exact: true })
+        .click();
+      await expect(page.getByRole('dialog')).toContainText(
+        'Total registrado: $120.00',
+      );
+      expect(
+        await page
+          .getByRole('dialog')
+          .evaluate((element) => element.scrollWidth <= element.clientWidth),
+      ).toBe(true);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page
+        .getByRole('dialog')
+        .screenshot({ path: info.outputPath('documento-' + width + '.png') });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    },
+  );
 test('carrito envía preparaciones distintas, extras y notas por línea a Cocina', async ({
   page,
   request,

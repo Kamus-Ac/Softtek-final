@@ -104,7 +104,7 @@ La selección por línea no equivale a entrega parcial, división de cuenta o in
 
 Migración aditiva: `ordering_0008`, en `services/migrations/versions/0008_ordering_options.py`. Validar URL/respaldo y aplicar `migrate` antes de usar código nuevo con una base existente. Las pruebas migran únicamente sus bases temporales.
 
-### Historial y envíos: avance G03-T02 en revisión
+### Historial y envíos
 
 Pedidos y Cocina muestran la revisión y permiten desplegar **Historial del pedido**, con estados, autor capturado y fechas CDMX. Los pedidos anteriores a esta auditoría se identifican como tales: no se inventan usuarios ni eventos históricos. Los datos iniciales nuevos de simulación se etiquetan como ficticios.
 
@@ -112,7 +112,13 @@ El carrito conserva un `clientRequestId` UUID mientras está abierto. Repetir el
 
 Las transiciones de Pedidos/Cocina y la entrega rápida de Mesas envían `expectedRevision`. Ante conflicto se pide actualizar; no se reaplica una intención antigua automáticamente. Ambos campos siguen siendo opcionales para clientes anteriores, que no obtienen esa protección si no los envían.
 
-Requiere la migración aditiva `ordering_0009` en `services/migrations/versions/0009_ordering_history.py`. GET `/api/restaurants/{rid}/orders/{oid}/history` consulta el historial autorizado; GET `/api/restaurants/{rid}/order-requests/{request_id}` solo devuelve el recibo al usuario que registró ese envío. La documentación contractual beta de estos campos/rutas sigue pendiente de cierre; G03-T02 permanece abierta en Tasks. No se certifica PostgreSQL real.
+Requiere la migración aditiva `ordering_0009` en `services/migrations/versions/0009_ordering_history.py`. GET `/api/restaurants/{rid}/orders/{oid}/history` consulta el historial autorizado; GET `/api/restaurants/{rid}/order-requests/{request_id}` solo devuelve el recibo al usuario que registró ese envío. Los esquemas y respuestas se documentan en `docs/contracts/beta-openapi.yaml` y se contrastan con los DTO en las pruebas. G03-T02 quedó comprobada el 5 de diciembre de 2026. No se certifica PostgreSQL real.
+
+### Comandas, precuenta y comprobantes
+
+Cada tarjeta de Pedidos/Cocina ofrece **Comanda**. Servicio puede abrir **Precuenta de mesa** para los pedidos pendientes de la misma visita y, después de registrar el cobro demo, **Comprobante demo** por pedido. Los importes usan los precios vendidos, no el catálogo actual. Cancelados/pagados no se incluyen en una precuenta; una comanda cancelada se identifica expresamente.
+
+**Imprimir / Guardar PDF** abre el diálogo del navegador: elegir impresora o guardar como PDF. La hoja excluye controles y navegación. La vista conserva la revisión consultada al abrirla; cerrarla y abrir de nuevo obtiene los cambios posteriores. Todas las salidas son copias operativas; el comprobante demo no tiene valor fiscal. La marca de reimpresión cuenta intentos del mismo documento en la pestaña actual, no trabajos físicos ni copias de otros equipos. Imprimir nunca reenvía un pedido ni registra pagos. La impresión térmica especializada sigue pendiente.
 
 ### Pruebas de esta entrega
 

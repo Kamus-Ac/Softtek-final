@@ -4,6 +4,7 @@ import { Panel, Status, Empty } from '@/components/ui/Controls';
 import { labels, kitchen, service } from '@/config/navigation';
 import { money, dateTime } from '@/lib/format';
 import { OrderHistory } from './OrderHistory';
+import { OrderDocuments } from './OrderDocuments';
 export function OrdersScreen({ c }: { c: Workspace }) {
   const role = c.session!.user.role;
   const transition = (order: Order, status: string) =>
@@ -57,6 +58,7 @@ export function OrdersScreen({ c }: { c: Workspace }) {
         {dateTime(o.updatedAt || o.createdAt)}
       </small>
       <OrderHistory c={c} orderId={o.id} revision={o.revision ?? 0} />
+      <OrderDocuments c={c} order={o} />
       <div className="actions">
         {kitchen(role) && o.status === 'new' && (
           <button disabled={c.busy} onClick={() => transition(o, 'preparing')}>

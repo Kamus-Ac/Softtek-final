@@ -93,7 +93,9 @@ Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera 
 - [ ] G03-T03 Integrar traslado de pedidos y unión/división de cuentas conservando mesa, visita, cantidades e historial. A06.
 - [ ] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
 - [ ] G03-T05 Añadir la trazabilidad visible de cambios sensibles y sus motivos; comprobar roles y coherencia entre dos sesiones. A08.
-- [ ] G03-T06 Preparar comandas, precuenta y comprobante imprimible/PDF; comprobar reimpresión sin duplicar pedido, flujo de cocina, entrega y cobro. A09.
+- [x] G03-T06 Preparar comandas, precuenta y comprobante imprimible/PDF; comprobar reimpresión sin duplicar pedido, flujo de cocina, entrega y cobro. A09.
+
+  Comprobada (2026-12-05): documentos desde los snapshots SQL consultados, precuenta por visita y comprobante por pedido pagado en demo; impresión/PDF del navegador, referencias de revisión y marca de reimpresión de esta pestaña. Cuatro E2E nuevas correctas, PDF generado y capturas 360/768/1440 comprobadas. La impresión no ejecuta escrituras; el recorrido conserva líneas e historial new → preparing → ready → served → paid.
 
 Cierre: un recorrido de pedido hasta liberar la mesa conserva saldos correctos y no duplica operaciones.
 
@@ -408,3 +410,11 @@ Se completó la documentación contractual pendiente del corte 82d941b4: consult
 Evidencia de esta copia: 62/62 Python, 27/27 Node, 4/4 validaciones del contrato beta; tipos y lint de ambas aplicaciones, Ruff y compilaciones E2E correctos. Las 39 regresiones E2E anteriores pasan. En la misma ejecución se probaron cuatro recorridos nuevos de impresión: tres pasan y uno detectó un problema al devolver el foco; G03-T06 permanece en curso hasta corregirlo y repetir su recorrido. No se marcaron completas tareas de cuentas o pagos.
 
 G03-T03 y G03-T06 están en desarrollo independiente dentro de esta fase: cuentas aditivas sobre cantidades vendidas y documentos de consulta. No se ejecutó setup/seed/migrate sobre una base manual. No hay push de cierre: la fase 03 todavía no está terminada. Un commit propio para G03-T02, localizable por su identificador.
+
+## Fase 03 · G03-T06 · 2026-12-05
+
+Comanda con opciones/notas por línea, precuenta de la misma mesa/visita y comprobante de pedido pagado en demo. Cada apertura consulta la API; la vista conserva ese snapshot y muestra sus referencias/revisiones. Se valida que los importes por línea sumen el total registrado. Pedidos anteriores sin líneas muestran su descripción y total sin inventar un desglose. La precuenta excluye pagados/cancelados y otras visitas; la comanda cancelada se identifica para evitar preparación.
+
+Imprimir / Guardar PDF usa el diálogo del navegador y una hoja A4 que excluye navegación/controles. Todas las salidas se identifican como copia operativa; el comprobante demo carece de valor fiscal. La marca REIMPRESIÓN cuenta intentos para ese documento en esta pestaña y no confirma papel impreso ni constituye un contador global entre dispositivos. La impresión térmica especializada continúa en la fase 20.
+
+Evidencia: tres pruebas puras nuevas correctas; las cuatro E2E de impresión se repitieron con éxito tras corregir la devolución del foco. Se generó un PDF real en Edge, se comprobó el escape de texto y se revisaron capturas a 360/768/1440. Imprimir y reimprimir ejecutan cero escrituras: el recorrido de cocina/entrega/cobro conserva un pedido y exactamente cinco eventos. Builds de ambas apps, tipos/lint y formato correctos. Las 39 E2E anteriores pasaron en la ejecución conjunta previa. La siguiente ampliación de cuentas de G03-T03 debe mantener compatibles estos documentos. Commit propio G03-T06; fase 03 abierta, sin push de cierre.
