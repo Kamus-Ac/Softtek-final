@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { manager, service } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, errorMessage, money } from '@/lib/format';
+import { AccountPayments } from './AccountPayments';
 import type { Order, Table } from '@/types/domain';
 import {
   accountTotal,
@@ -85,6 +86,7 @@ function AccountEditor({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  const [financialBusy, setFinancialBusy] = useState(false);
   const path = c.base + '/floor-visits/' + visitId + '/accounts';
   const api = c.api;
   useEffect(() => {
@@ -108,7 +110,22 @@ function AccountEditor({
       });
     return () => controller.abort();
   }, [api, path, reload]);
-  const disabled = busy || c.offline || !data || data.closed || !data.complete;
+  const disabled =
+    busy ||
+    financialBusy ||
+    c.offline ||
+    !data ||
+    data.closed ||
+    !data.complete ||
+    data.paidCents > 0;
+  const dirty =
+    !!data &&
+    JSON.stringify(
+      draft.map(({ id, label, lines }) => ({ id, label, lines })),
+    ) !==
+      JSON.stringify(
+        data.accounts.map(({ id, label, lines }) => ({ id, label, lines })),
+      );
   const changeQuantity = (index: number, itemId: string, quantity: number) =>
     setDraft((current) =>
       current.map((account, i) =>
@@ -150,7 +167,13 @@ function AccountEditor({
     }
   };
   return (
-    <Modal title="Organizar cuentas" close={close} className="accounts-dialog">
+    <Modal
+      title="Organizar cuentas"
+      close={() => {
+        if (!busy && !financialBusy) close();
+      }}
+      className="accounts-dialog"
+    >
       {!data && !error && <p role="status">Consultando cantidades vendidas…</p>}
       {error && <p role="alert">{error}</p>}
       {data && (
@@ -170,6 +193,13 @@ function AccountEditor({
             </p>
           )}
           {data.closed && <p role="note">Visita cerrada · solo consulta.</p>}
+          {!data.closed && data.paidCents > 0 && (
+            <p role="note">
+              La distribución queda protegida mientras haya abonos netos.
+              Gerencia puede devolverlos antes de reorganizar, trasladar o
+              cancelar.
+            </p>
+          )}
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -299,14 +329,30 @@ function AccountEditor({
               </button>
             </fieldset>
           </form>
+          <AccountPayments
+            c={c}
+            data={data}
+            disabled={busy || c.offline || dirty}
+            onPending={setFinancialBusy}
+            reload={() => {
+              setData(null);
+              setDraft([]);
+              setReason('');
+              setError('');
+              setReload((value) => value + 1);
+            }}
+          />
           <details>
             <summary>Historial de la cuenta</summary>
             <ol>
               {data.events.map((event) => (
                 <li key={event.id}>
-                  {event.kind === 'order-transferred'
-                    ? 'Traslado de pedido'
-                    : 'Organización de cuentas'}{' '}
+                  {{
+                    'order-transferred': 'Traslado de pedido',
+                    'accounts-saved': 'Organización de cuentas',
+                    'payment-recorded': 'Abono demo',
+                    'payment-refunded': 'Devolución demo',
+                  }[event.kind] || event.kind}{' '}
                   · {event.actorName} · {dateTime(event.occurredAt)} ·{' '}
                   {event.reason}
                 </li>
@@ -320,7 +366,7 @@ function AccountEditor({
         <button
           type="button"
           className="secondary"
-          disabled={busy || c.offline}
+          disabled={busy || financialBusy || c.offline}
           onClick={() => {
             setData(null);
             setDraft([]);
@@ -331,7 +377,7 @@ function AccountEditor({
         >
           Descartar borrador y consultar
         </button>
-        <button type="button" disabled={busy} onClick={close}>
+        <button type="button" disabled={busy || financialBusy} onClick={close}>
           Cerrar cuentas
         </button>
       </div>

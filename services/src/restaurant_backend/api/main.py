@@ -19,7 +19,7 @@ from restaurant_backend.database.models import Base
 from restaurant_backend.database.seed import seed_demo
 from restaurant_backend.database.session import Database
 from restaurant_backend.modules.floor import router as floor
-from restaurant_backend.modules.ordering import accounts_router
+from restaurant_backend.modules.ordering import accounts_router, payments_router
 from restaurant_backend.modules.ordering import router as ordering
 from restaurant_backend.services.auth import authenticate, authorize
 
@@ -135,6 +135,7 @@ def create_app(settings: Settings | None = None):
         floor.router,
         ordering.router,
         accounts_router.router,
+        payments_router.router,
     ]:
         app.include_router(router)
 

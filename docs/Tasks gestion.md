@@ -94,7 +94,10 @@ Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera 
 
   Comprobada (2026-12-05): distribución por unidades vendidas/persona, unión y traslado completo con historial. Migración aditiva ordering_0010 y contratos/DTO contrastados. 70 Python, 31 Node y cuatro E2E nuevas; regresiones de Pedidos e impresión repetidas. Los pagos de importes parciales/mixtos pertenecen a G03-T04.
 
-- [ ] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
+- [x] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
+
+  Comprobada (2026-12-05): libro aditivo de abonos/devoluciones demo por cuenta, métodos mixtos, recibos UUID recuperables tras recarga y cierre condicionado a saldo cero/entrega. 76 Python y 19 E2E de Pedidos correctas; tipos/lint/builds de ambas apps comprobados. Las ventas descuentan devoluciones posteriores al cierre. Cobros anteriores sin libro conservan el flujo previo y se identifican como legado.
+
 - [ ] G03-T05 Añadir la trazabilidad visible de cambios sensibles y sus motivos; comprobar roles y coherencia entre dos sesiones. A08.
 - [x] G03-T06 Preparar comandas, precuenta y comprobante imprimible/PDF; comprobar reimpresión sin duplicar pedido, flujo de cocina, entrega y cobro. A09.
 
@@ -431,3 +434,11 @@ Gerencia puede trasladar un pedido completo a una mesa activa/lista del restaura
 Evidencia: 70 pruebas Python (incluyen migraciones) y 31 Node correctas; contrato beta validado, tipos/builds de ambas apps y lint correctos. Se verificaron los 17 recorridos de Pedidos, cuatro nuevos de cuentas, con repetición de los dos que detectaron defectos. La regresión encontró una carrera que borraba mensajes de conflicto al recargar: se separaron errores de consulta y operación. También se corrigió la etiqueta del selector de destino; la prueba vuelve a usar su timeout original. No se migró una base manual; ordering_0010 se aplica solo a entornos revisados con respaldo. Nueva auditoría aditiva, sin modificar contracts/ del equipo ni Pública.
 
 Commit propio G03-T03; T04 y T05 siguen abiertas y la fase 03 no se publica como terminada.
+
+## Fase 03 · G03-T04 · 2026-12-05
+
+Libro SQL por cuenta/visita: efectivo, tarjeta y transferencia demo combinados; abonos parciales y devoluciones enlazadas al movimiento original, con autor y motivo. Servicio abona y gerencia devuelve, sin borrar movimientos ni reabrir visitas. No se contacta a un proveedor bancario. El cierre exige saldo cero en cada cuenta y entrega completa; el cobro conjunto previo sigue disponible cuando no hubo movimientos del libro nuevo.
+
+UUID obligatorio vinculado a autor/contenido y recibo recuperable; la UI conserva envíos inciertos en sessionStorage de esta pestaña. Sobrepagos y devoluciones excesivas se rechazan bajo bloqueo transaccional. Se deben devolver abonos netos antes de reorganizar, trasladar o cancelar. Las devoluciones posteriores al cierre reducen ventas registradas; las anteriores no se descuentan dos veces. No se inventan movimientos de cobros antiguos sin libro.
+
+Evidencia: 76 Python correctas (incluidos upgrade/downgrade, concurrencia, permisos y ventas netas), 19/19 E2E de Pedidos correctas. Respuesta perdida, recarga/reintento del mismo UUID, pago mixto, liquidación/entrega/cierre y devolución conservan un pedido y sus snapshots. Tipos/lint, Ruff y builds E2E correctos. Conversión exacta de pesos a centavos comprobada. Migración ordering_0011 solo sobre bases de prueba; PostgreSQL real sigue sin certificar. Commit propio G03-T04. Queda G03-T05 y la regresión conjunta antes de publicar la fase.

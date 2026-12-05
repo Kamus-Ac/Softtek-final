@@ -126,7 +126,17 @@ Cada tarjeta de Pedidos/Cocina ofrece **Comanda**. Servicio puede abrir **Precue
 
 **Trasladar pedido**, reservado a gerencia, mueve el pedido completo a otra mesa lista del mismo restaurante. Conserva estado, cantidades/precios e historial. La visita de origen queda abierta y los comensales no se trasladan automáticamente: revisa los conteos en Mesas. No admite pedidos pagados/cancelados, mesas bloqueadas o pedidos anteriores sin visita identificada.
 
-Esta entrega organiza unidades por cuenta; los abonos, pagos mixtos por importes y devoluciones están en G03-T04. No equivale a una entrega parcial en Cocina. Migración aditiva `ordering_0010`; revisar destino/respaldo antes de usarla con una base existente. Las pruebas utilizan otras bases.
+Esta entrega organiza unidades por cuenta; los pagos por importes se explican abajo. No equivale a una entrega parcial en Cocina. Migración aditiva `ordering_0010`; revisar destino/respaldo antes de usarla con una base existente. Las pruebas utilizan otras bases.
+
+### Abonos, pagos mixtos y devoluciones demo
+
+Guarda primero la distribución. En **Organizar cuentas → Abonos y pagos mixtos**, pulsa **Abonar a…**, captura pesos para uno o varios métodos y un motivo. Se admiten abonos parciales y diferentes personas/importes en la misma cuenta, hasta su saldo pendiente. Efectivo/tarjeta/transferencia son registros demo, no cargos reales. Gerencia puede devolver parcial o totalmente un abono con referencia y motivo; no se borran movimientos.
+
+Si una respuesta se pierde, se consulta el recibo. Si no se confirma, **Reintentar mismo envío** conserva los importes y el identificador. Recargar y abrir de nuevo esa visita en la misma pestaña recupera el envío incierto. No registrar otro suponiendo que falló. Los movimientos muestran autor, fecha, método y motivo.
+
+**Cerrar visita con saldo liquidado** exige saldo cero y pedidos entregados. Abonar no entrega ni libera la mesa. Para reorganizar/trasladar/cancelar con abonos netos se requiere su devolución previa. Una devolución posterior al cierre reduce las ventas registradas sin reabrir la visita ni generar deuda nueva. El comprobante del pedido conserva el total vendido; el libro de la visita muestra sus devoluciones.
+
+Los cobros anteriores sin libro se identifican como tales y no obtienen devoluciones inventadas. Requiere la migración aditiva `ordering_0011`, revisando destino/respaldo. No se ha certificado PostgreSQL real ni un proveedor bancario.
 
 ### Pruebas de esta entrega
 

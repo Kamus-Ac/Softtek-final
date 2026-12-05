@@ -187,6 +187,8 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
                   {visible.kind === 'receipt' && (
                     <p>
                       Pago registrado en modo demo. Documento sin valor fiscal.
+                      Consulta abonos y devoluciones de la visita en Organizar
+                      cuentas.
                     </p>
                   )}
                   {visible.document.orders.some((saved) => !saved.visitId) && (

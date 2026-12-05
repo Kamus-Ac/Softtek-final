@@ -3391,6 +3391,234 @@
         },
         "description": "Mueve el pedido completo a una mesa activa/lista del mismo restaurante. Conserva ID, estado, snapshots y total; actualiza visita/revision y registra origen/destino/motivo. No mueve comensales; visita de origen queda abierta. Rechaza pagados, cancelados y pedidos sin visita identificada."
       }
+    },
+    "/api/restaurants/{restaurantId}/floor-visits/{visitId}/accounts/{accountId}/payments": {
+      "post": {
+        "operationId": "record_demo_payment",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "201": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingPaymentReceipt"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingPaymentInput"
+              }
+            }
+          }
+        },
+        "description": "Registro operativo DEMO, sin procesador de pagos. Acepta abonos por cuenta con hasta tres metodos mixtos; no admite sobrepago. UUID obligatorio: mismo usuario/contenido recupera la operacion, reutilizacion distinta devuelve 409. El cierre de mesa exige entrega y saldo cero. Reorganizar/cancelar/trasladar requiere devolver antes los abonos netos."
+      }
+    },
+    "/api/restaurants/{restaurantId}/floor-visits/{visitId}/payments/{paymentId}/refund": {
+      "post": {
+        "operationId": "refund_demo_payment",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "201": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingPaymentReceipt"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingRefundInput"
+              }
+            }
+          }
+        },
+        "description": "Devolucion DEMO parcial o total enlazada al abono original; exige motivo y UUID de reintento. No puede superar el importe no devuelto. Permitida tras cierre sin reabrir la visita; ventas registradas restan las devoluciones posteriores al cierre. No borra pagos ni modifica pedidos vendidos."
+      }
+    },
+    "/api/restaurants/{restaurantId}/account-requests/{requestId}": {
+      "get": {
+        "operationId": "get_demo_payment_receipt",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingPaymentReceipt"
+                }
+              }
+            }
+          }
+        },
+        "description": "Recupera un envio de abono/devolucion tras respuesta incierta. Solo el usuario que lo creo; 404 para otros usuarios."
+      }
     }
   },
   "components": {
@@ -4578,7 +4806,12 @@
           "lines",
           "accounts",
           "totalCents",
-          "events"
+          "events",
+          "paidCents",
+          "balanceCents",
+          "paymentMode",
+          "legacySettlement",
+          "payments"
         ],
         "properties": {
           "visitId": {
@@ -4662,10 +4895,20 @@
                 {
                   "type": "object",
                   "required": [
-                    "totalCents"
+                    "totalCents",
+                    "paidCents",
+                    "balanceCents"
                   ],
                   "properties": {
                     "totalCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "paidCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "balanceCents": {
                       "type": "integer",
                       "minimum": 0
                     }
@@ -4712,6 +4955,216 @@
                 }
               }
             }
+          },
+          "paidCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "balanceCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paymentMode": {
+            "type": "string",
+            "const": "demo"
+          },
+          "legacySettlement": {
+            "type": "boolean"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderingPaymentEntry"
+            }
+          }
+        }
+      },
+      "OrderingPaymentPart": {
+        "properties": {
+          "method": {
+            "enum": [
+              "cash",
+              "card",
+              "transfer"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "amountCents": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Amountcents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "amountCents"
+        ],
+        "title": "PaymentPart",
+        "type": "object"
+      },
+      "OrderingPaymentInput": {
+        "properties": {
+          "clientRequestId": {
+            "format": "uuid",
+            "title": "Clientrequestid",
+            "type": "string"
+          },
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "expectedOrdersToken": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expectedorderstoken",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingPaymentPart"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clientRequestId",
+          "expectedRevision",
+          "expectedOrdersToken",
+          "reason",
+          "parts"
+        ],
+        "title": "PaymentInput",
+        "type": "object"
+      },
+      "OrderingRefundInput": {
+        "properties": {
+          "clientRequestId": {
+            "format": "uuid",
+            "title": "Clientrequestid",
+            "type": "string"
+          },
+          "amountCents": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Amountcents",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientRequestId",
+          "amountCents",
+          "reason"
+        ],
+        "title": "RefundInput",
+        "type": "object"
+      },
+      "OrderingPaymentReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "entryIds",
+          "paymentMode",
+          "replayed"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paymentMode": {
+            "type": "string",
+            "const": "demo"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OrderingPaymentEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "visitId",
+          "accountId",
+          "accountLabel",
+          "amountCents",
+          "method",
+          "refundedPaymentId",
+          "actorId",
+          "actorName",
+          "reason",
+          "createdAt",
+          "refundableCents"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "visitId": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "accountLabel": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "card",
+              "transfer"
+            ]
+          },
+          "refundedPaymentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundableCents": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       }

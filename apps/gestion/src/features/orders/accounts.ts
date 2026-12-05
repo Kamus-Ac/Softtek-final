@@ -5,6 +5,8 @@ export interface Account {
   label: string;
   lines: { itemId: string; quantity: number }[];
   totalCents?: number;
+  paidCents?: number;
+  balanceCents?: number;
 }
 export interface Accounts {
   visitId: string;
@@ -16,6 +18,22 @@ export interface Accounts {
   closed: boolean;
   complete: boolean;
   totalCents: number;
+  paidCents: number;
+  balanceCents: number;
+  paymentMode: 'demo';
+  legacySettlement: boolean;
+  payments: {
+    id: string;
+    accountId: string;
+    accountLabel: string;
+    amountCents: number;
+    method: 'cash' | 'card' | 'transfer';
+    refundedPaymentId: string | null;
+    refundableCents: number;
+    actorName: string;
+    reason: string;
+    createdAt: string;
+  }[];
   lines: (OrderItem & { orderId: string; status: string })[];
   accounts: Account[];
   events: {
@@ -25,6 +43,15 @@ export interface Accounts {
     reason: string;
     occurredAt: string;
   }[];
+}
+
+export function parseCents(value: string) {
+  if (!/^\d+(?:\.\d{1,2})?$/.test(value.trim())) return null;
+  const [whole, fraction = ''] = value.trim().split('.');
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  return Number.isSafeInteger(cents) && cents >= 0 && cents <= 2147483647
+    ? cents
+    : null;
 }
 
 export function accountTotal(account: Account, lines: Accounts['lines']) {

@@ -186,6 +186,11 @@ def transition(db, rid, oid, status, user, expected_revision=None, reason=""):
         "ready": {"served"},
     }
     require(status in transitions.get(row.status, set()), "Cambio de estado de pedido no permitido", 409)
+    if status == "cancelled":
+        from restaurant_backend.modules.ordering.payments import guard_changes
+
+        state = db.get(OrderState, oid)
+        guard_changes(db, rid, state.visit_id if state else None)
     old_status = row.status
     row.status, row.updated_at = status, utcnow()
     history.record(db, row, old_status, user, reason)
@@ -205,7 +210,10 @@ def table_action(db, rid, tid, action, actor=None):
         require(row.status != "free", "La mesa está libre", 409)
         row.status = "bill"
     elif action == "checkout":
+        from restaurant_backend.modules.ordering.payments import checkout_mode
+
         require(row.status != "free", "La mesa ya está libre", 409)
+        payment_mode = checkout_mode(db, rid, tid)
         unpaid = db.scalars(
             select(Order).where(
                 Order.restaurant_id == rid, Order.table_id == tid, Order.status.not_in(["paid", "cancelled"])
@@ -247,7 +255,7 @@ def table_action(db, rid, tid, action, actor=None):
         db.flush()
         return {
             "totalCents": sum(o.total_cents for o in unpaid),
-            "paymentMode": "demo-cash",
+            "paymentMode": payment_mode,
             "table": serialize(row, exclude=("restaurant_id", "active")),
         }
     else:

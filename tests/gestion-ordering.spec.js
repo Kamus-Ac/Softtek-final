@@ -286,6 +286,202 @@ async function login(page, ctx) {
   ).toBeVisible();
 }
 
+test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolución demo', async ({
+  page,
+  request,
+}) => {
+  const ctx = await prepare(request, false);
+  const order = await (
+    await request.post(ctx.base + '/orders', {
+      headers: ctx.headers,
+      data: {
+        tableId: ctx.table.id,
+        items: [{ productId: ctx.product.id, quantity: 2 }],
+      },
+    })
+  ).json();
+  const url = ctx.base + '/floor-visits/' + order.visitId + '/accounts';
+  await login(page, ctx);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Organizar cuentas', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  let sent;
+  await page.route(
+    '**/floor-visits/' + order.visitId + '/accounts/main/payments',
+    async (route) => {
+      if (!sent) {
+        sent = route.request().postDataJSON();
+        await route.fetch();
+        await route.abort('failed');
+      } else await route.continue();
+    },
+  );
+  await dialog
+    .getByRole('button', { name: 'Abonar a Cuenta principal', exact: true })
+    .click();
+  await dialog.getByLabel('Efectivo demo (pesos)', { exact: true }).fill('40');
+  await dialog.getByLabel('Tarjeta demo (pesos)', { exact: true }).fill('60');
+  await dialog
+    .getByLabel('Motivo del movimiento', { exact: true })
+    .fill('Anticipo mixto solicitado');
+  await dialog
+    .getByRole('button', { name: 'Registrar abono demo', exact: true })
+    .click();
+  await expect(dialog).toContainText(
+    'Abonos netos: $100.00 · saldo pendiente: $140.00',
+  );
+  let view = await (await request.get(url, { headers: ctx.headers })).json();
+  expect(view.payments).toHaveLength(2);
+  const replay = await request.post(url + '/main/payments', {
+    headers: ctx.headers,
+    data: sent,
+  });
+  expect((await replay.json()).replayed).toBe(true);
+  await dialog
+    .getByRole('button', { name: 'Abonar a Cuenta principal', exact: true })
+    .click();
+  await dialog.getByLabel('Efectivo demo (pesos)', { exact: true }).fill('140');
+  await dialog
+    .getByLabel('Motivo del movimiento', { exact: true })
+    .fill('Liquidación restante');
+  await dialog
+    .getByRole('button', { name: 'Registrar abono demo', exact: true })
+    .click();
+  await expect(dialog).toContainText(
+    'Abonos netos: $240.00 · saldo pendiente: $0.00',
+  );
+  await expect(
+    dialog.getByRole('button', {
+      name: 'Cerrar visita con saldo liquidado',
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await dialog
+    .getByRole('button', { name: 'Cerrar cuentas', exact: true })
+    .click();
+  const card = page.locator('#entity-' + order.id);
+  for (const name of ['Preparar', 'Listo para entregar', 'Marcar entregado'])
+    await card.getByRole('button', { name, exact: true }).click();
+  await card
+    .getByRole('button', { name: 'Organizar cuentas', exact: true })
+    .click();
+  await dialog
+    .getByRole('button', {
+      name: 'Cerrar visita con saldo liquidado',
+      exact: true,
+    })
+    .click();
+  await expect(dialog).toContainText('Visita cerrada');
+  view = await (await request.get(url, { headers: ctx.headers })).json();
+  const cash = view.payments.find((entry) => entry.amountCents === 4000);
+  await dialog
+    .getByRole('button', { name: 'Devolver abono ' + cash.id, exact: true })
+    .click();
+  await dialog
+    .getByLabel('Importe a devolver (pesos)', { exact: true })
+    .fill('10');
+  await dialog
+    .getByLabel('Motivo del movimiento', { exact: true })
+    .fill('Ajuste autorizado QA');
+  await dialog
+    .getByRole('button', { name: 'Registrar devolución demo', exact: true })
+    .click();
+  await expect(dialog).toContainText(
+    'Abonos netos: $230.00 · saldo pendiente: $0.00',
+  );
+  const final = await (await request.get(url, { headers: ctx.headers })).json();
+  expect(final.payments).toHaveLength(4);
+  expect(final.closed).toBe(true);
+  expect(
+    (
+      await (
+        await request.get(ctx.base + '/reports', { headers: ctx.headers })
+      ).json()
+    ).revenueCents,
+  ).toBe(23000);
+  const orders = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  expect(orders).toHaveLength(1);
+  expect(orders[0].status).toBe('paid');
+  expect(orders[0].items).toEqual(order.items);
+});
+
+test('un abono incierto conserva el mismo envío al recargar la pestaña', async ({
+  page,
+  request,
+}) => {
+  const ctx = await prepare(request, false);
+  const order = await (
+    await request.post(ctx.base + '/orders', {
+      headers: ctx.headers,
+      data: {
+        tableId: ctx.table.id,
+        items: [{ productId: ctx.product.id, quantity: 2 }],
+      },
+    })
+  ).json();
+  const url = ctx.base + '/floor-visits/' + order.visitId + '/accounts';
+  await login(page, ctx);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Organizar cuentas', exact: true })
+    .click();
+  let sent,
+    lose = true;
+  await page.route(
+    '**/floor-visits/' + order.visitId + '/accounts/main/payments',
+    async (route) => {
+      if (!sent) {
+        sent = route.request().postDataJSON();
+        await route.fetch();
+        await route.abort('failed');
+      } else {
+        expect(route.request().postDataJSON()).toEqual(sent);
+        await route.continue();
+      }
+    },
+  );
+  await page.route('**/account-requests/*', async (route) => {
+    if (lose) await route.abort('failed');
+    else await route.continue();
+  });
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByRole('button', { name: 'Abonar a Cuenta principal', exact: true })
+    .click();
+  await dialog.getByLabel('Efectivo demo (pesos)', { exact: true }).fill('50');
+  await dialog
+    .getByLabel('Motivo del movimiento', { exact: true })
+    .fill('Mismo anticipo');
+  await dialog
+    .getByRole('button', { name: 'Registrar abono demo', exact: true })
+    .click();
+  await expect(dialog.getByRole('alert')).toContainText('Envío sin confirmar');
+  expect(
+    (await (await request.get(url, { headers: ctx.headers })).json()).payments,
+  ).toHaveLength(1);
+  await page.reload();
+  await expect(page.locator('.workspace')).toBeVisible();
+  await nav(page, 'Pedidos');
+  await page
+    .getByRole('button', { name: 'Organizar cuentas', exact: true })
+    .click();
+  await expect(dialog.getByRole('status')).toContainText(sent.clientRequestId);
+  lose = false;
+  await dialog
+    .getByRole('button', { name: 'Reintentar mismo envío', exact: true })
+    .click();
+  await expect(dialog).toContainText(
+    'Abonos netos: $50.00 · saldo pendiente: $190.00',
+  );
+  const view = await (await request.get(url, { headers: ctx.headers })).json();
+  expect(view.payments).toHaveLength(1);
+  expect(view.paidCents).toBe(5000);
+});
+
 test('cuentas divididas y unidas conservan cantidades, conflicto y traslado', async ({
   page,
   request,

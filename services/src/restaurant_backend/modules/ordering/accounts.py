@@ -25,6 +25,8 @@ def visit(db, rid, vid, active=False):
 
 
 def view(db, rid, vid):
+    from restaurant_backend.modules.ordering.payments import balances
+
     current = visit(db, rid, vid)
     table = db.scalar(select(Table).where(Table.id == current.table_id, Table.restaurant_id == rid))
     require(table is not None, "Mesa no encontrada", 404)
@@ -102,6 +104,7 @@ def view(db, rid, vid):
         "accounts": projected,
         "totalCents": total,
         "events": [serialize(event, exclude=("restaurant_id", "document_json")) for event in events],
+        **balances(db, rid, vid, projected, current.closed_at is not None),
     }
 
 
@@ -121,9 +124,12 @@ def record(db, rid, vid, actor, kind, reason, document):
 
 
 def save(db, rid, vid, data, actor):
+    from restaurant_backend.modules.ordering.payments import guard_changes
+
     catalog.restaurant(db, rid, lock=True)
     visit(db, rid, vid, active=True)
     current = view(db, rid, vid)
+    guard_changes(db, rid, vid)
     require(current["complete"], "Hay pedidos anteriores sin líneas: no se puede dividir esta cuenta", 409)
     require(
         current["revision"] == data.expected_revision
@@ -166,6 +172,8 @@ def save(db, rid, vid, data, actor):
 
 
 def transfer(db, rid, oid, data, actor):
+    from restaurant_backend.modules.ordering.payments import guard_changes
+
     catalog.restaurant(db, rid, lock=True)
     order = db.scalar(select(Order).where(Order.id == oid, Order.restaurant_id == rid))
     require(order is not None, "Pedido no encontrado", 404)
@@ -179,6 +187,7 @@ def transfer(db, rid, oid, data, actor):
         state is not None and state.visit_id is not None, "El pedido no tiene una visita identificada", 409
     )
     source = visit(db, rid, state.visit_id, active=True)
+    guard_changes(db, rid, source.id)
     require(source.table_id == order.table_id, "La mesa del pedido no coincide con su visita", 409)
     before = orders.order_view(db, order)
     target = orders.ensure_visit(db, rid, data.destination_table_id)
@@ -190,6 +199,7 @@ def transfer(db, rid, oid, data, actor):
         )
     )
     require(destination is not None, "Visita de destino no disponible", 409)
+    guard_changes(db, rid, destination.id)
     order.table_id = target.id
     order.updated_at = utcnow()
     state.visit_id = destination.id

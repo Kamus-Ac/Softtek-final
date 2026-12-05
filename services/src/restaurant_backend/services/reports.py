@@ -2,6 +2,7 @@ from sqlalchemy import select
 
 from restaurant_backend.core.security import aware
 from restaurant_backend.database.models import Order, Reservation, TableVisit, VisionEvent
+from restaurant_backend.modules.ordering.payments import refunded_after_checkout
 from restaurant_backend.services import catalog
 
 
@@ -17,7 +18,8 @@ def report(db, rid):
         "occupied": sum(t.status != "free" for t in tables),
         "activeOrders": sum(o.status not in {"paid", "cancelled"} for o in orders),
         "paidOrders": sum(o.status == "paid" for o in orders),
-        "revenueCents": sum(o.total_cents for o in orders if o.status == "paid"),
+        "revenueCents": sum(o.total_cents for o in orders if o.status == "paid")
+        - refunded_after_checkout(db, rid),
         "averageFirstServiceSeconds": round(sum(times) / len(times)) if times else None,
         "reservations": len(db.scalars(select(Reservation.id).where(Reservation.restaurant_id == rid)).all()),
         "alerts": len(

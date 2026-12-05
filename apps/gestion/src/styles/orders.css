@@ -39,6 +39,24 @@
 .account-actions button {
   min-height: 44px;
 }
+.account-payments .list-row {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account-payments .list-row > span {
+  min-width: 0;
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+.account-payments button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.account-payments li {
+  padding: 12px 0;
+  border-bottom: 1px solid #b8cdbd;
+}
 .order-document-dialog {
   width: min(760px, 95vw);
   box-sizing: border-box;
