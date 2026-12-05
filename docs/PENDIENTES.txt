@@ -1,4 +1,15 @@
-ACTUALIZACION DE CONTINUIDAD - 4 DE DICIEMBRE DE 2026
+ACTUALIZACION DE CONTINUIDAD - 5 DE DICIEMBRE DE 2026
+
+- G03-T02 comprobada: contrato beta de historial/recibos/revisiones y snapshots
+  actualizado y contrastado con DTO/respuestas reales. 62 Python, 27 Node,
+  39 regresiones E2E existentes y cuatro validaciones OpenAPI correctas.
+- G03-T03 y G03-T06 en desarrollo: cuentas/traslados y documentos imprimibles.
+  No declararlas terminadas hasta cerrar sus pruebas y el registro en Tasks.
+- La fase 03 sigue abierta. No se migro ninguna base manual ni se publico main.
+- El bloque del 4 de diciembre siguiente conserva el contexto del corte previo;
+  su pendiente contractual G03-T02 queda sustituido por esta actualizacion.
+
+CORTE ANTERIOR - 4 DE DICIEMBRE DE 2026
 
 Este bloque prevalece sobre las notas historicas de noviembre que siguen abajo.
 - Carpeta activa: Softtek-final. No modificar restaurant-pos.

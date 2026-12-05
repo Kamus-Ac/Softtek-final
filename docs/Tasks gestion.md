@@ -86,9 +86,9 @@ Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera 
 
   Comprobada (2026-12-04): módulo `modules/ordering`, migración aditiva `ordering_0008`, compositor/carrito y editor de opciones conectados. Precios/revisiones validados en servidor; notas y selecciones capturadas por línea. Evidencia detallada al final del registro. La fase 03 continúa abierta.
 
-- [ ] G03-T02 Mostrar líneas, historial y transiciones del pedido con protección ante envío duplicado o actualización simultánea. A08.
+- [x] G03-T02 Mostrar líneas, historial y transiciones del pedido con protección ante envío duplicado o actualización simultánea. A08.
 
-  En curso (2026-12-04): recibos por identificador de envío, revisiones y eventos aditivos en modules/ordering. Gestión conserva el identificador del carrito, consulta confirmaciones inciertas y envía la revisión en Cocina/entrega de Mesas. Comprobados concurrencia, respuesta perdida, historial y descarte de catálogo tardío: 39/39 E2E, 60 Python y 27 Node correctas. Falta cerrar la documentación contractual beta y su correspondencia con los DTO antes de marcarla terminada. Corte publicado por petición expresa de Brandon; no es cierre de la fase.
+  Comprobada (2026-12-05): contrato beta actualizado con UUID de envío, revisiones, historial, recibos y snapshots de salida; correspondencia comprobada con Pydantic y respuestas HTTP. Se repitieron las 39 E2E existentes, 62 Python y 27 Node; tipos/lint de ambas apps, builds E2E y las cuatro pruebas del contrato OpenAPI correctas. Los nuevos recorridos de impresión pertenecen a G03-T06 y siguen en revisión. Se conserva la compatibilidad opcional de UUID/revisión para clientes anteriores. La fase 03 continúa abierta.
 
 - [ ] G03-T03 Integrar traslado de pedidos y unión/división de cuentas conservando mesa, visita, cantidades e historial. A06.
 - [ ] G03-T04 Integrar saldo pendiente, abonos, pagos mixtos y cancelaciones/devoluciones autorizadas según el contrato de backend, diferenciando registro demo de pago real. A06.
@@ -400,3 +400,11 @@ Se añade `ordering_0009` sin migrar una base manual; antes de usar el código c
 Para retomar: leer [PENDIENTES.txt](PENDIENTES.txt), completar las rutas/esquemas de G03-T02 en `docs/contracts/beta-openapi.yaml`, comprobarlos contra los DTO y repetir las pruebas pertinentes; solo entonces cerrar G03-T02. Después continúan T03 a T06 y las fases restantes. Se conserva la ubicación canónica del mapa en `docs/arquitectura/arquitectura-proyecto.md`.
 
 El PR #5 anterior ya fue fusionado: abrir un PR nuevo desde el fork `feat/PWA-improvement` hacia `Kamus-Ac/Softtek-final:PWA-impruvement`. Dejarlo en borrador por el cierre pendiente de G03-T02; no fusionar ni cambiar main. La publicación se confirma comparando HEAD con la rama remota después del push.
+
+## Fase 03 · cierre G03-T02 · 2026-12-05
+
+Se completó la documentación contractual pendiente del corte 82d941b4: consulta de historial y recibos, creación con clientRequestId, transiciones con expectedRevision/motivo y respuestas con líneas históricas, visita y revisión. Las pruebas comparan los esquemas con los modelos reales y verifican los campos serializados, incluido el replay del mismo envío.
+
+Evidencia de esta copia: 62/62 Python, 27/27 Node, 4/4 validaciones del contrato beta; tipos y lint de ambas aplicaciones, Ruff y compilaciones E2E correctos. Las 39 regresiones E2E anteriores pasan. En la misma ejecución se probaron cuatro recorridos nuevos de impresión: tres pasan y uno detectó un problema al devolver el foco; G03-T06 permanece en curso hasta corregirlo y repetir su recorrido. No se marcaron completas tareas de cuentas o pagos.
+
+G03-T03 y G03-T06 están en desarrollo independiente dentro de esta fase: cuentas aditivas sobre cantidades vendidas y documentos de consulta. No se ejecutó setup/seed/migrate sobre una base manual. No hay push de cierre: la fase 03 todavía no está terminada. Un commit propio para G03-T02, localizable por su identificador.

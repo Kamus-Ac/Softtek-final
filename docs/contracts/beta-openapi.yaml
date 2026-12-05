@@ -1422,7 +1422,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderResponse"
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1462,7 +1472,14 @@
         ],
         "responses": {
           "201": {
-            "description": "Resultado de la operación"
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1496,7 +1513,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Un clientRequestId repetido por el mismo usuario con contenido idéntico devuelve el pedido existente con replayed: true (201). Sin identificador no hay garantía de deduplicación. El recibo no guarda un carrito nuevo ni persiste su borrador al recargar."
       }
     },
     "/api/restaurants/{restaurantId}/orders/{id}": {
@@ -1522,7 +1540,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1552,11 +1577,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Status"
+                "$ref": "#/components/schemas/OrderTransition"
               }
             }
           }
-        }
+        },
+        "description": "Transiciones: new → preparing/cancelled; preparing → ready/cancelled; ready → served. paid se registra mediante checkout demo. Cocina prepara/marca listo; servicio entrega/cancela. expectedRevision desactualizada produce 409 sin mutación."
       }
     },
     "/api/restaurants/{restaurantId}/reservations": {
@@ -3054,6 +3080,108 @@
           }
         }
       }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/history": {
+      "get": {
+        "operationId": "get_order_history",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de revisión o envío"
+          },
+          "422": {
+            "description": "Datos de entrada inválidos"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/order-requests/{requestId}": {
+      "get": {
+        "operationId": "get_order_request_receipt",
+        "description": "Consulta el estado actual del pedido tras una respuesta incierta. Solo el usuario que creó el envío puede recuperar su recibo; los demás reciben 404.",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de revisión o envío"
+          },
+          "422": {
+            "description": "Datos de entrada inválidos"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3406,6 +3534,15 @@
                 }
               }
             }
+          },
+          "clientRequestId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "default": null,
+            "description": "Identificador opcional de reintento vinculado al restaurante, usuario y contenido. Reutilizarlo con otro contenido o usuario produce conflicto 409."
           }
         }
       },
@@ -3844,6 +3981,265 @@
                 }
               }
             }
+          }
+        }
+      },
+      "OrderTransition": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "default": null,
+            "description": "Revisión observada; omitirla desactiva la comprobación de concurrencia para clientes anteriores."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "default": ""
+          }
+        }
+      },
+      "OrderEvent": {
+        "type": "object",
+        "required": [
+          "revision",
+          "fromStatus",
+          "toStatus",
+          "actorId",
+          "actorName",
+          "source",
+          "reason",
+          "occurredAt"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fromStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "toStatus": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderHistory": {
+        "type": "object",
+        "required": [
+          "revision",
+          "events",
+          "hasLegacyGap"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderEvent"
+            }
+          },
+          "hasLegacyGap": {
+            "type": "boolean",
+            "description": "No existe un evento de creación registrado para el pedido."
+          }
+        }
+      },
+      "OrderReceipt": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "status",
+          "revision"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "OrderLineSnapshot": {
+        "type": "object",
+        "required": [
+          "id",
+          "productId",
+          "name",
+          "quantity",
+          "priceCents",
+          "notes",
+          "choices"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "priceCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "groupId",
+                "groupName",
+                "name",
+                "priceDeltaCents"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "groupId": {
+                  "type": "string"
+                },
+                "groupName": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceDeltaCents": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "OrderResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "tableId",
+          "tableLabel",
+          "item",
+          "quantity",
+          "status",
+          "notes",
+          "totalCents",
+          "createdAt",
+          "updatedAt",
+          "revision",
+          "visitId",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "tableLabel": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "visitId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineSnapshot"
+            }
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "Solo presente en una respuesta de reintento recuperado."
           }
         }
       }
