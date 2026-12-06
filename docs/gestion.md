@@ -193,7 +193,13 @@ Ante error se conserva la última consulta y se pausan acciones; la fecha de con
 
 **+ Reserva** consulta las mesas disponibles mediante la API privada y aplica las mismas reglas de horario, capacidad, bloqueos y solapamiento que Pública. Cada cambio de fecha/hora/personas invalida la consulta anterior; hay que seleccionar una mesa expresamente. Guardar vuelve a comprobarla bajo el bloqueo del restaurante: si otra reserva la ganó, conserva el borrador y pide consultar otra vez. No se reduce la capacidad de una mesa por debajo de una reserva pendiente. El correo queda en la bandeja demo.
 
-El formulario conserva sus datos ante desconexión y exige nueva consulta al reconectar. Si se pierde la respuesta al guardar, bloquea otro envío y permite cerrar para revisar la agenda; no reintenta automáticamente. Este control pertenece al formulario abierto, no es una garantía de idempotencia entre dispositivos. Las confirmaciones de llegada/cancelación y los cambios permitidos continúan en G05-T03.
+El formulario conserva sus datos ante desconexión y exige nueva consulta al reconectar. Si se pierde la respuesta al guardar, bloquea otro envío y permite cerrar para revisar la agenda; no reintenta automáticamente. Este control pertenece al formulario abierto, no es una garantía de idempotencia entre dispositivos.
+
+**Marcar llegada** y **Cancelar reserva** abren una confirmación con cliente, horario y mesa. Solo una reserva confirmada permite esas acciones. Un conflicto o una respuesta incierta conserva el contexto, impide repetir y permite **Volver y actualizar agenda**. Llegada exige mesa libre/lista, capacidad suficiente y una ventana desde 90 minutos antes del inicio hasta el final reservado; abre la visita con comensales de origen **Reserva declarada**, sin convertirlos en detección ni reemplazar una declaración manual existente.
+
+**Cambiar horario o mesa** permite modificar fecha/hora/personas/mesa de una confirmada. Hay que consultar y elegir mesa nuevamente; la consulta excluye esa misma reserva pero el guardado vuelve a comprobar bloqueos y solapamientos. Conserva cliente, referencia y enlace de confirmación; añade un aviso a Correos demo. Si otra sesión cambió la reserva, conserva el borrador y requiere cerrar/consultar el estado actual antes de volver a intentarlo. Llegadas, canceladas y completadas no se reprograman.
+
+El contrato usa `expectedVersion`: huella determinista del estado consultado, no contador de revisiones ni historial. Es obligatorio al reprogramar; la transición lo admite opcional por compatibilidad, pero Gestión siempre lo envía. La lectura posterior al bloqueo del restaurante recupera el estado persistido, incluso si la solicitud pública ya había consultado la reserva para validar su enlace. No hay migración SQL nueva.
 
 ## Pruebas generales sin interferir con desarrollo
 

@@ -1,3 +1,5 @@
+import hashlib
+import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -5,8 +7,9 @@ from sqlalchemy import select
 
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, timestamp, token, utcnow
-from restaurant_backend.database.models import MailOutbox, Reservation, Table
+from restaurant_backend.database.models import MailOutbox, Reservation, Table, TableVisit
 from restaurant_backend.modules.floor.availability import unavailable_ids
+from restaurant_backend.modules.floor.models import VisitDetails
 from restaurant_backend.services import catalog
 from restaurant_backend.services.orders import ensure_visit
 from restaurant_backend.services.serialization import serialize
@@ -40,7 +43,7 @@ def slot(db, rid, data):
     return start, end
 
 
-def available(db, rid, data):
+def available(db, rid, data, exclude_id=None):
     start, end = slot(db, rid, data)
     result = []
     unavailable = unavailable_ids(db, rid)
@@ -54,12 +57,48 @@ def available(db, rid, data):
                 Reservation.status.in_(["confirmed", "arrived"]),
                 Reservation.starts_at < end,
                 Reservation.ends_at > start,
+                Reservation.id != exclude_id if exclude_id else True,
             )
         )
         immediate = start < utcnow() + timedelta(minutes=90)
         if not conflict and not (immediate and table.status != "free"):
             result.append(table)
     return result
+
+
+def version(row):
+    """Precondition for the consulted state, not a monotonically increasing revision."""
+    document = [
+        row.id,
+        row.table_id,
+        row.status,
+        row.guests,
+        row.customer_name,
+        row.email,
+        timestamp(booking_instant(row.starts_at)),
+        timestamp(booking_instant(row.ends_at)),
+    ]
+    return hashlib.sha256(json.dumps(document, ensure_ascii=False).encode()).hexdigest()
+
+
+def confirmed(db, rid, reservation_id, expected_version=None):
+    row = db.scalar(
+        select(Reservation)
+        .where(Reservation.id == reservation_id, Reservation.restaurant_id == rid)
+        .execution_options(populate_existing=True)
+    )
+    require(row is not None, "Reserva no encontrada", 404)
+    require(
+        expected_version is None or version(row) == expected_version,
+        "La reserva cambió en otra sesión. Actualiza la agenda y revisa su horario, mesa y estado.",
+        409,
+    )
+    require(
+        row.status == "confirmed",
+        "La reserva ya no está confirmada. No se puede modificar ni registrar otra llegada.",
+        409,
+    )
+    return row
 
 
 def reservation_view(db, row):
@@ -72,6 +111,7 @@ def reservation_view(db, row):
         "tableLabel": table.label,
         "startsAt": timestamp(booking_instant(row.starts_at)),
         "endsAt": timestamp(booking_instant(row.ends_at)),
+        "version": version(row),
     }
 
 
@@ -127,19 +167,44 @@ def reserve(db, rid, data, settings, customer_id=None):
     }
 
 
-def transition(db, rid, reservation_id, status):
+def reschedule(db, rid, reservation_id, data, settings):
     catalog.restaurant(db, rid, lock=True)
-    row = db.scalar(
-        select(Reservation).where(Reservation.id == reservation_id, Reservation.restaurant_id == rid)
-    )
-    require(row is not None, "Reserva no encontrada", 404)
+    row = confirmed(db, rid, reservation_id, data.expected_version)
+    start, end = slot(db, rid, data)
+    chosen = next((table for table in available(db, rid, data, row.id) if table.id == data.table_id), None)
+    require(chosen is not None, "Esa mesa u horario ya no está disponible. Consulta otra opción.", 409)
     require(
-        row.status == "confirmed" and status in {"cancelled", "arrived"},
-        "Cambio de estado de reserva no permitido",
-        409,
+        row.table_id != chosen.id
+        or row.guests != data.guests
+        or booking_instant(row.starts_at) != booking_instant(start),
+        "Cambia el horario, las personas o la mesa antes de guardar.",
     )
+    row.table_id, row.guests, row.starts_at, row.ends_at = chosen.id, data.guests, start, end
+    link = settings.public_origin + "/reserva/" + row.id + "?token=" + row.secret
+    db.add(
+        MailOutbox(
+            restaurant_id=rid,
+            recipient=row.email,
+            subject="Reserva actualizada",
+            body=f"Hola {row.customer_name}. Nuevo horario: {data.date} {data.time} CDMX, {row.guests} personas, {chosen.label}. Consulta: {link}",
+        )
+    )
+    db.flush()
+    return reservation_view(db, row)
+
+
+def transition(db, rid, reservation_id, status, expected_version=None, actor_id=None):
+    catalog.restaurant(db, rid, lock=True)
+    row = confirmed(db, rid, reservation_id, expected_version)
+    require(status in {"cancelled", "arrived"}, "Cambio de estado de reserva no permitido", 409)
     if status == "arrived":
-        require(catalog.table(db, rid, row.table_id).status == "free", "La mesa sigue ocupada", 409)
+        table = catalog.table(db, rid, row.table_id)
+        require(
+            table.status == "free",
+            "La mesa sigue ocupada. Libera o reasigna antes de registrar la llegada.",
+            409,
+        )
+        require(table.seats >= row.guests, "La capacidad actual no cubre la reserva. Reasigna la mesa.", 409)
         require(
             booking_instant(row.ends_at) >= utcnow()
             and booking_instant(row.starts_at) <= utcnow() + timedelta(minutes=90),
@@ -147,6 +212,23 @@ def transition(db, rid, reservation_id, status):
             409,
         )
         ensure_visit(db, rid, row.table_id)
+        visit = db.scalar(
+            select(TableVisit).where(
+                TableVisit.restaurant_id == rid,
+                TableVisit.table_id == row.table_id,
+                TableVisit.closed_at.is_(None),
+            )
+        )
+        if db.get(VisitDetails, visit.id) is None:
+            db.add(
+                VisitDetails(
+                    visit_id=visit.id,
+                    restaurant_id=rid,
+                    guest_count=row.guests,
+                    source="reservation",
+                    updated_by=actor_id,
+                )
+            )
     row.status = status
     db.flush()
     return reservation_view(db, row)

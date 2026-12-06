@@ -9,6 +9,7 @@ import { errorMessage } from '@/lib/format';
 import { TableDetails } from '@/features/floor/components/TableDetails';
 import { OrderComposer } from '@/features/orders/components/OrderComposer';
 import { ReservationComposer } from '@/features/reservations/components/ReservationComposer';
+import { ReservationAction } from '@/features/reservations/components/ReservationAction';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
@@ -20,6 +21,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
     product: 'Producto',
     order: 'Nuevo pedido',
     reservation: 'Nueva reserva',
+    'reservation-action': 'Confirmar reserva',
     user: 'Nuevo integrante',
     restaurant: 'Nuevo restaurante',
   };
@@ -68,7 +70,23 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
       }
     });
   }
-  if (m.kind === 'reservation') return <ReservationComposer c={c} />;
+  if (m.kind === 'reservation')
+    return (
+      <ReservationComposer
+        key={c.base + '/' + (m.reservation?.id || 'new')}
+        c={c}
+        reservation={m.reservation}
+      />
+    );
+  if (m.kind === 'reservation-action')
+    return (
+      <ReservationAction
+        key={m.reservation.id + '/' + m.action}
+        c={c}
+        reservation={m.reservation}
+        action={m.action}
+      />
+    );
   if (m.kind === 'order') return <OrderComposer c={c} draft={m} />;
   if (m.kind === 'table-detail')
     return <TableDetails key={c.base + '/' + m.table.id} c={c} detail={m} />;

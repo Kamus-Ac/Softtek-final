@@ -299,6 +299,171 @@ test('crear con respuesta perdida bloquea otro envío y permite revisar la agend
   );
 });
 
+test('cambio de horario conserva el borrador y exige revisar una modificación de otra sesión', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request);
+  const row = await booking(request, ctx);
+  await login(page, ctx);
+  await page
+    .getByRole('button', { name: 'Cambiar horario o mesa', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Fecha', { exact: true })).toHaveValue(
+    ctx.date,
+  );
+  await expect(dialog.getByLabel('Hora', { exact: true })).toHaveValue('14:00');
+  await dialog
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await dialog
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  await dialog.getByLabel('Hora', { exact: true }).fill('16:00');
+  await dialog
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await dialog
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  const changed = await request.put(
+    ctx.base + '/reservations/' + row.id + '/schedule',
+    {
+      headers: ctx.headers,
+      data: {
+        date: ctx.date,
+        time: '18:00',
+        guests: 2,
+        tableId: ctx.table.id,
+        expectedVersion: row.version,
+      },
+    },
+  );
+  expect(changed.status()).toBe(200);
+  await dialog
+    .getByRole('button', { name: 'Guardar cambios de reserva', exact: true })
+    .click();
+  await expect(dialog.getByRole('alert')).toContainText('La reserva cambió');
+  await expect(dialog.getByLabel('Hora', { exact: true })).toHaveValue('16:00');
+  await dialog
+    .getByRole('button', { name: 'Cerrar reserva', exact: true })
+    .click();
+  await expect(page.locator('#entity-' + row.id)).toContainText('18:00–19:30');
+  await page
+    .getByRole('button', { name: 'Cambiar horario o mesa', exact: true })
+    .click();
+  await dialog.getByLabel('Hora', { exact: true }).fill('16:00');
+  await dialog
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await dialog
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  await dialog
+    .getByRole('button', { name: 'Guardar cambios de reserva', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('#entity-' + row.id)).toContainText('16:00–17:30');
+  const confirmation = await request.get(
+    API + '/public/reservations/' + row.id,
+    { params: { token: row.token } },
+  );
+  expect(confirmation.status()).toBe(200);
+  const saved = await confirmation.json();
+  expect(saved.version).not.toBe(row.version);
+  expect(saved.status).toBe('confirmed');
+});
+
+test('cancelar exige confirmación y un cambio público obliga a revisar sin repetir la acción', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request),
+    row = await booking(request, ctx);
+  await login(page, ctx);
+  await page
+    .getByRole('button', { name: 'Cancelar reserva', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('dejará de apartar la mesa');
+  expect(
+    (
+      await (
+        await request.get(ctx.base + '/reservations', { headers: ctx.headers })
+      ).json()
+    )[0].status,
+  ).toBe('confirmed');
+  expect(
+    (
+      await request.post(API + '/public/reservations/' + row.id + '/cancel', {
+        data: { token: row.token },
+      })
+    ).ok(),
+  ).toBe(true);
+  await dialog
+    .getByRole('button', { name: 'Confirmar cancelación', exact: true })
+    .click();
+  await expect(dialog.getByRole('alert')).toContainText('La reserva cambió');
+  await expect(
+    dialog.getByRole('button', { name: 'Confirmar cancelación', exact: true }),
+  ).toBeDisabled();
+  await dialog
+    .getByRole('button', { name: 'Volver y actualizar agenda', exact: true })
+    .click();
+  await expect(page.locator('#entity-' + row.id)).toContainText('Cancelada');
+  await expect(
+    page.getByRole('button', { name: 'Marcar llegada', exact: true }),
+  ).toHaveCount(0);
+  await booking(request, ctx, {
+    time: '18:00',
+    name: 'Cancelación confirmada',
+  });
+  await page
+    .getByRole('button', { name: 'Actualizar reservas', exact: true })
+    .click();
+  const card = page
+    .locator('.reservation-card')
+    .filter({ hasText: 'Cancelación confirmada' });
+  await card
+    .getByRole('button', { name: 'Cancelar reserva', exact: true })
+    .click();
+  await dialog
+    .getByRole('button', { name: 'Confirmar cancelación', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toContainText('Cancelada');
+});
+
+test('llegada rechaza una fecha lejana y conserva el contexto de la reserva', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request),
+    row = await booking(request, ctx);
+  await login(page, ctx);
+  await page
+    .getByRole('button', { name: 'Marcar llegada', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Confirma cuando el grupo haya llegado');
+  await dialog
+    .getByRole('button', { name: 'Confirmar llegada', exact: true })
+    .click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'cerca del horario reservado',
+  );
+  await expect(dialog).toBeVisible();
+  const rows = await (
+    await request.get(ctx.base + '/reservations', { headers: ctx.headers })
+  ).json();
+  expect(rows.find((r) => r.id === row.id).status).toBe('confirmed');
+  await dialog
+    .getByRole('button', { name: 'Volver y actualizar agenda', exact: true })
+    .click();
+  await expect(page.locator('#entity-' + row.id)).toContainText('Confirmada');
+});
+
 for (const width of [360, 768, 1440])
   test(
     'agenda de reservas accesible a ' + width + ' px',

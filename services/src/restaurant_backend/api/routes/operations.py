@@ -6,9 +6,13 @@ from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.database.models import MailOutbox
-from restaurant_backend.modules.booking.schemas import AvailableTable
+from restaurant_backend.modules.booking.schemas import (
+    AvailableTable,
+    ReservationSchedule,
+    ReservationTransition,
+)
 from restaurant_backend.modules.ordering.schemas import OrderTransition
-from restaurant_backend.schemas.inputs import Booking, OrderInput, Slot, Transition
+from restaurant_backend.schemas.inputs import Booking, OrderInput, Slot
 from restaurant_backend.services import auth, orders, reports, reservations
 from restaurant_backend.services.serialization import serialize
 
@@ -48,12 +52,16 @@ async def table_action(rid: str, tid: str, action: str, request: Request, db: DB
 
 
 @router.get("/reservation-availability", response_model=list[AvailableTable])
-def reservation_availability(rid: str, date: Date, time: Time, guests: int, db: DB, user: CurrentUser):
+def reservation_availability(
+    rid: str, date: Date, time: Time, guests: int, db: DB, user: CurrentUser, reservationId: str | None = None
+):
     auth.authorize(user, rid, auth.SERVICE)
     data = Slot(date=date, time=time, guests=guests)
+    if reservationId:
+        reservations.confirmed(db, rid, reservationId)
     return [
         {"id": row.id, "label": row.label, "seats": row.seats}
-        for row in reservations.available(db, rid, data)
+        for row in reservations.available(db, rid, data, reservationId)
     ]
 
 
@@ -73,10 +81,20 @@ async def create_reservation(rid: str, data: Booking, request: Request, db: DB, 
 
 @router.patch("/reservations/{reservation_id}")
 async def change_reservation(
-    rid: str, reservation_id: str, data: Transition, request: Request, db: DB, user: CurrentUser
+    rid: str, reservation_id: str, data: ReservationTransition, request: Request, db: DB, user: CurrentUser
 ):
     auth.authorize(user, rid, auth.SERVICE)
-    result = reservations.transition(db, rid, reservation_id, data.status)
+    result = reservations.transition(db, rid, reservation_id, data.status, data.expected_version, user.id)
+    await commit(request, db, rid, "reservations")
+    return result
+
+
+@router.put("/reservations/{reservation_id}/schedule")
+async def reschedule_reservation(
+    rid: str, reservation_id: str, data: ReservationSchedule, request: Request, db: DB, user: CurrentUser
+):
+    auth.authorize(user, rid, auth.SERVICE)
+    result = reservations.reschedule(db, rid, reservation_id, data, request.app.state.settings)
     await commit(request, db, rid, "reservations")
     return result
 

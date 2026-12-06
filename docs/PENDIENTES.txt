@@ -38,7 +38,10 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
   G05-T02 comprobada: consulta privada y formulario con reglas compartidas de
   Publica, capacidad protegida y conflictos sin borrar borrador. 134 Python,
   37 Node, seis E2E de Reservas y cuatro validaciones de contrato correctas.
-  Continua G05-T03; fase05 abierta. Publicar al cerrarla. Fases06-21 pendientes.
+  G05-T03 comprobada: confirmaciones y reprogramacion con precondicion del
+  estado, conflictos sin borrar borrador y llegada con conteo de origen reserva.
+  139 Python, 37 Node, nueve E2E de Reservas y cuatro contratos pasan.
+  Continua G05-T04; fase05 abierta. Publicar al cerrarla. Fases06-21 pendientes.
 - G02-T07: ficha de mesa simplificada en Servicio/Cuenta/Administracion,
   comensales con +/- y responsable correcto al cargar; guardar no la cierra.
   Cuatro E2E nuevas y otras34 regresiones pasan. Publicar junto con fase05.

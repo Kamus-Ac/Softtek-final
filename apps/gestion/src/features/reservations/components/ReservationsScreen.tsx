@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
-import { Panel, Status, Field } from '@/components/ui/Controls';
+import { Panel, Field } from '@/components/ui/Controls';
 import { dateTime, localDate } from '@/lib/format';
 import { agenda, dayLabel, reservationTime, shifts } from '../agenda';
 
@@ -158,7 +158,16 @@ function ReservationsAgenda({ c }: { c: Workspace }) {
                         {reservationTime(row.startsAt)}
                         {row.endsAt ? '–' + reservationTime(row.endsAt) : ''}
                       </strong>
-                      <Status value={row.status} />
+                      <span className={'tag ' + row.status}>
+                        {(
+                          {
+                            confirmed: 'Confirmada',
+                            arrived: 'Llegada registrada',
+                            completed: 'Completada',
+                            cancelled: 'Cancelada',
+                          } as Record<string, string>
+                        )[row.status] || row.status}
+                      </span>
                     </header>
                     <h4>{row.name}</h4>
                     <p>
@@ -176,18 +185,27 @@ function ReservationsAgenda({ c }: { c: Workspace }) {
                             disabled={paused}
                             key={next}
                             onClick={() =>
-                              void c.run(async () => {
-                                await c.mutate(
-                                  '/reservations/' + row.id,
-                                  'PATCH',
-                                  { status: next },
-                                );
+                              c.setModal({
+                                kind: 'reservation-action',
+                                reservation: row,
+                                action: next as 'arrived' | 'cancelled',
                               })
                             }
                           >
                             {label}
                           </button>
                         ))}
+                        <button
+                          disabled={paused}
+                          onClick={() =>
+                            c.setModal({
+                              kind: 'reservation',
+                              reservation: row,
+                            })
+                          }
+                        >
+                          Cambiar horario o mesa
+                        </button>
                       </div>
                     )}
                   </article>

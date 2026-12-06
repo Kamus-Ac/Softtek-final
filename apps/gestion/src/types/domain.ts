@@ -132,6 +132,7 @@ export interface Reservation {
   name: string;
   email: string;
   guests: number;
+  version?: string;
   startsAt: string;
   endsAt?: string | null;
   status: string;
@@ -207,4 +208,10 @@ export type Modal =
   | { kind: 'table'; table?: Table }
   | { kind: 'product'; product?: Product }
   | { kind: 'order'; tables: Table[]; products: Product[]; tableId?: string }
-  | { kind: 'reservation' | 'user' | 'restaurant' };
+  | { kind: 'reservation'; reservation?: Reservation }
+  | {
+      kind: 'reservation-action';
+      reservation: Reservation;
+      action: 'arrived' | 'cancelled';
+    }
+  | { kind: 'user' | 'restaurant' };

@@ -6,21 +6,28 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Reservation } from '@/types/domain';
 import { ApiError } from '@/lib/api-client';
 import { localDate, errorMessage } from '@/lib/format';
+import { reservationDay, reservationTime } from '../agenda';
 
 type Candidate = { id: string; label: string; seats: number };
 type Criteria = { date: string; time: string; guests: string };
 const key = (slot: Criteria) => new URLSearchParams(slot).toString();
-export function ReservationComposer({ c }: { c: Workspace }) {
+export function ReservationComposer({
+  c,
+  reservation,
+}: {
+  c: Workspace;
+  reservation?: Reservation;
+}) {
   const [slot, setSlot] = useState<Criteria>({
-    date: localDate(),
-    time: '14:00',
-    guests: '2',
+    date: reservation ? reservationDay(reservation.startsAt) : localDate(),
+    time: reservation ? reservationTime(reservation.startsAt) : '14:00',
+    guests: String(reservation?.guests ?? 2),
   });
   const [tables, setTables] = useState<Candidate[] | null>(null),
     [checked, setChecked] = useState(''),
     [tableId, setTableId] = useState(''),
-    [name, setName] = useState(''),
-    [email, setEmail] = useState(''),
+    [name, setName] = useState(reservation?.name || ''),
+    [email, setEmail] = useState(reservation?.email || ''),
     [consent, setConsent] = useState(false),
     [querying, setQuerying] = useState(false),
     [saving, setSaving] = useState(false),
@@ -48,7 +55,7 @@ export function ReservationComposer({ c }: { c: Workspace }) {
   const close = () => {
     if (!saving) {
       c.setModal(null);
-      if (uncertain) c.refresh();
+      if (uncertain || reservation) c.refresh();
     }
   };
   const update = (patch: Partial<Criteria>) => {
@@ -75,7 +82,12 @@ export function ReservationComposer({ c }: { c: Workspace }) {
     setChecked('');
     try {
       const result = await c.api.request<Candidate[]>(
-        c.base + '/reservation-availability?' + key(slot),
+        c.base +
+          '/reservation-availability?' +
+          key(slot) +
+          (reservation
+            ? '&reservationId=' + encodeURIComponent(reservation.id)
+            : ''),
         {
           cache: 'no-store',
           signal: AbortSignal.any([
@@ -98,11 +110,25 @@ export function ReservationComposer({ c }: { c: Workspace }) {
     }
   };
   const ready =
+    (!reservation || !!reservation.version) &&
     checked === key(slot) &&
     !!tableId &&
     !!tables?.some((row) => row.id === tableId);
   return (
-    <Modal title="Nueva reserva" close={close} className="reservation-dialog">
+    <Modal
+      title={reservation ? 'Cambiar reserva' : 'Nueva reserva'}
+      close={close}
+      className="reservation-dialog"
+    >
+      {reservation && (
+        <p>
+          Para {reservation.name} · {reservation.email}. Se conserva la
+          referencia de confirmación.
+        </p>
+      )}
+      {reservation && !reservation.version && (
+        <p role="alert">Actualiza la agenda antes de cambiar esta reserva.</p>
+      )}
       <p>
         Horario actual: {c.restaurant!.openingTime}–{c.restaurant!.closingTime}{' '}
         · CDMX. Cada reserva ocupa 90 minutos y debe quedar dentro del horario.
@@ -121,24 +147,33 @@ export function ReservationComposer({ c }: { c: Workspace }) {
           setSaving(true);
           setError('');
           void c.api
-            .request<Reservation>(c.base + '/reservations', {
-              method: 'POST',
-              signal: AbortSignal.timeout(10000),
-              body: JSON.stringify({
-                ...slot,
-                guests: Number(slot.guests),
-                tableId,
-                name,
-                email,
-                consent,
-              }),
-            })
+            .request<Reservation>(
+              c.base +
+                '/reservations' +
+                (reservation ? '/' + reservation.id + '/schedule' : ''),
+              {
+                method: reservation ? 'PUT' : 'POST',
+                signal: AbortSignal.timeout(10000),
+                body: JSON.stringify({
+                  ...slot,
+                  guests: Number(slot.guests),
+                  tableId,
+                  ...(reservation
+                    ? { expectedVersion: reservation.version }
+                    : { name, email, consent }),
+                }),
+              },
+            )
             .then((created) => {
               if (!alive.current) return;
               c.setModal(null);
               c.refresh();
               c.navigate('reservations', created.id);
-              c.setToast('Reserva registrada · ' + created.id.slice(0, 8));
+              c.setToast(
+                (reservation
+                  ? 'Reserva actualizada · '
+                  : 'Reserva registrada · ') + created.id.slice(0, 8),
+              );
             })
             .catch((err) => {
               if (!alive.current) return;
@@ -217,33 +252,37 @@ export function ReservationComposer({ c }: { c: Workspace }) {
                     ' mesas disponibles en esta consulta. Se comprobarán otra vez al guardar.'
                   : 'No hay mesas disponibles para ese horario y cantidad.'}
           </p>
-          <Field
-            label="Nombre del cliente"
-            name="name"
-            value={name}
-            maxLength={200}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
-          <Field
-            label="Correo de confirmación"
-            name="email"
-            type="email"
-            maxLength={254}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-          <label className="reservation-consent">
-            <input
-              name="consent"
-              type="checkbox"
-              checked={consent}
-              onChange={(event) => setConsent(event.target.checked)}
-              required
-            />{' '}
-            El cliente acepta usar sus datos para gestionar esta reserva.
-          </label>
+          {!reservation && (
+            <>
+              <Field
+                label="Nombre del cliente"
+                name="name"
+                value={name}
+                maxLength={200}
+                onChange={(event) => setName(event.target.value)}
+                required
+              />
+              <Field
+                label="Correo de confirmación"
+                name="email"
+                type="email"
+                maxLength={254}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+              <label className="reservation-consent">
+                <input
+                  name="consent"
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(event) => setConsent(event.target.checked)}
+                  required
+                />{' '}
+                El cliente acepta usar sus datos para gestionar esta reserva.
+              </label>
+            </>
+          )}
           <small>
             La confirmación se guarda en la bandeja demo; no se envía correo
             real.
@@ -259,7 +298,11 @@ export function ReservationComposer({ c }: { c: Workspace }) {
           <button
             disabled={!ready || saving || querying || uncertain || c.offline}
           >
-            {saving ? 'Guardando reserva…' : 'Confirmar reserva'}
+            {saving
+              ? 'Guardando reserva…'
+              : reservation
+                ? 'Guardar cambios de reserva'
+                : 'Confirmar reserva'}
           </button>
           <button
             type="button"

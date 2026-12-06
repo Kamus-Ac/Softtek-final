@@ -1600,47 +1600,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
-          },
-          "400": {
-            "description": "Validación o transición inválida",
+            "description": "Resultado de la operación",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationRecord"
+                  }
                 }
               }
             }
-          },
-          "401": {
-            "description": "Sesión requerida"
-          },
-          "403": {
-            "description": "Sin permisos"
-          },
-          "404": {
-            "description": "Recurso inexistente"
-          },
-          "409": {
-            "description": "Conflicto de disponibilidad o estado"
-          }
-        }
-      },
-      "post": {
-        "operationId": "create_reservations",
-        "parameters": [
-          {
-            "name": "restaurantId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Resultado de la operación"
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1665,6 +1635,56 @@
             "description": "Conflicto de disponibilidad o estado"
           }
         },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ]
+      },
+      "post": {
+        "operationId": "create_reservations",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          },
+          "201": {
+            "description": "Reserva creada; incluye token, confirmationUrl y emailMode demo-outbox"
+          }
+        },
         "requestBody": {
           "required": true,
           "content": {
@@ -1674,7 +1694,17 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ]
       }
     },
     "/api/restaurants/{restaurantId}/reservations/{id}": {
@@ -1700,7 +1730,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
+            "description": "Estado actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRecord"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1730,11 +1767,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Status"
+                "$ref": "#/components/schemas/ReservationTransition"
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "description": "Solo confirmed permite arrived o cancelled. expectedVersion compara el estado consultado; opcional solo por compatibilidad. Llegada valida horario, mesa libre/lista y capacidad, y abre visita con comensales declarados de reserva."
       }
     },
     "/api/restaurants/{restaurantId}/reports": {
@@ -3982,6 +4030,15 @@
               "minimum": 1,
               "maximum": 30
             }
+          },
+          {
+            "name": "reservationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Reserva confirmada del mismo restaurante que se excluye al consultar un cambio; no permite saltar validacion al guardar."
           }
         ],
         "responses": {
@@ -4011,6 +4068,84 @@
             "description": "Fecha, hora o personas inv?lidas"
           }
         }
+      }
+    },
+    "/api/restaurants/{restaurantId}/reservations/{id}/schedule": {
+      "put": {
+        "operationId": "rescheduleReservation",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationSchedule"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "description": "Solo confirmed permite cambiar fecha/hora/personas/mesa con expectedVersion requerido. Comparte reglas de Publica, excluye la propia reserva al comprobar solapamiento y serializa por restaurante. Conserva cliente e identidad de confirmacion; genera aviso en bandeja demo."
       }
     }
   },
@@ -6358,6 +6493,141 @@
         ],
         "title": "AvailableTable",
         "type": "object"
+      },
+      "ReservationTransition": {
+        "properties": {
+          "status": {
+            "enum": [
+              "arrived",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expectedversion"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ReservationTransition",
+        "type": "object"
+      },
+      "ReservationSchedule": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "time": {
+            "format": "time",
+            "title": "Time",
+            "type": "string"
+          },
+          "guests": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Guests",
+            "type": "integer"
+          },
+          "tableId": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Tableid",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "time",
+          "guests",
+          "tableId",
+          "expectedVersion"
+        ],
+        "title": "ReservationSchedule",
+        "type": "object"
+      },
+      "ReservationRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "tableLabel": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "guests": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "arrived",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "tableId",
+          "tableLabel",
+          "name",
+          "email",
+          "guests",
+          "status",
+          "startsAt",
+          "endsAt",
+          "createdAt",
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "version es una huella del estado consultado, no una revision incremental. No contiene el token publico."
       }
     }
   }

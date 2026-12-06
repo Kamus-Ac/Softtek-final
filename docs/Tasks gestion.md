@@ -146,7 +146,10 @@ Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
 
   Comprobada (2026-12-06): consulta privada autorizada que reutiliza las reglas de Pública; formulario con capacidad, mesa explícita y nueva consulta al cambiar fecha/hora/personas o reconectar. El servidor vuelve a validar al guardar y conserva un único ganador ante reservas simultáneas. No permite reducir capacidad por debajo de una reserva pendiente. 134 Python, 37 Node y seis E2E de Reservas correctas; cuatro validaciones de contrato, tipos y lint pasan. Continúa T03.
 
-- [ ] G05-T03 Mejorar llegada, cancelación y cambios permitidos con mensajes de conflicto claros.
+- [x] G05-T03 Mejorar llegada, cancelación y cambios permitidos con mensajes de conflicto claros.
+
+  Comprobada (2026-12-06): confirmaciones de llegada/cancelación y reprogramación de fecha/hora/personas/mesa solo para confirmadas. Precondición de estado congelada, lectura vigente bajo bloqueo, capacidad/horario/mesa lista comprobados de nuevo; no sobrescribe otro cambio ni reenvía respuestas inciertas. Llegada abre visita con conteo de origen reserva; reprogramar conserva enlace y genera aviso demo. Sin migración SQL. 139 Python, 37 Node, nueve E2E de Reservas, cuatro contratos y builds/tipos correctos; siete regresiones adicionales de ficha/beta pasan. Continúa T04.
+
 - [ ] G05-T04 Probar reserva pública, consulta en Gestión, llegada y cancelación, incluyendo intentos simultáneos y mesas bloqueadas.
 
 Cierre: Gestión y Pública muestran estados compatibles y no asignan capacidad duplicada.
@@ -346,7 +349,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Continúa G05-T03 Reservas, llegada/cancelación y cambios permitidos. G05-T01/T02 están comprobadas en local; publicar el cierre cuando se complete la fase05. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las demás tareas de las fases 05 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Continúa G05-T04 Reservas, aceptación del recorrido público/recepción/cancelación. G05-T01/T02/T03 están comprobadas en local; publicar el cierre cuando se complete la fase05. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las demás tareas de las fases 05 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
