@@ -23,15 +23,20 @@ const reservation = {
 const reserveSlot =
   '<section class="builder-restaurant-widget" id="reserva-ia"></section>';
 
+let setupAccessToken;
 async function openEditor(page) {
   page.setDefaultTimeout(8000);
   const credentials = { email: 'admin@demo.local', password: 'demo1234' };
-  const login = await page.request.post(api + '/api/auth/login', {
-    data: credentials,
-  });
-  expect(login.ok()).toBe(true);
+  // The fixture API session can be shared; browser authentication stays independent.
+  if (!setupAccessToken) {
+    const login = await page.request.post(api + '/api/auth/login', {
+      data: credentials,
+    });
+    expect(login.ok()).toBe(true);
+    setupAccessToken = (await login.json()).accessToken;
+  }
   const headers = {
-    Authorization: 'Bearer ' + (await login.json()).accessToken,
+    Authorization: 'Bearer ' + setupAccessToken,
   };
   const seed = await page.request.put(endpoint, {
     headers,

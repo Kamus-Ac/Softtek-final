@@ -9,13 +9,17 @@ async function nav(page, label) {
     .getByRole('button', { name: label, exact: true })
     .click();
 }
+let setupAccessToken;
 async function setup(request) {
-  const session = await (
-    await request.post(API + '/api/auth/login', {
+  // Reuse only the fixture session; every browser still exercises its own login.
+  if (!setupAccessToken) {
+    const response = await request.post(API + '/api/auth/login', {
       data: { email: 'plataforma@demo.local', password: 'demo1234' },
-    })
-  ).json();
-  const headers = { authorization: 'Bearer ' + session.accessToken };
+    });
+    expect(response.ok()).toBe(true);
+    setupAccessToken = (await response.json()).accessToken;
+  }
+  const headers = { authorization: 'Bearer ' + setupAccessToken };
   const slug = 'cocina-qa-' + crypto.randomUUID().slice(0, 8);
   const r = await (
     await request.post(API + '/api/restaurants', {
@@ -597,6 +601,193 @@ test('avisos de Cocina requieren activación, no se duplican por consultar y se 
   await expect(
     page.getByRole('button', { name: 'Activar avisos de Cocina', exact: true }),
   ).toBeVisible();
+});
+
+test('cada estación coloca el ticket según sus unidades y oculta las ya entregadas', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request);
+  let order = await (
+    await request.post(ctx.base + '/orders', {
+      headers: ctx.headers,
+      data: {
+        tableId: ctx.table.id,
+        items: [
+          { productId: ctx.product.id, quantity: 1, notes: 'Caliente' },
+          { productId: ctx.product.id, quantity: 1, notes: 'Barra' },
+        ],
+      },
+    })
+  ).json();
+  const sold = order.items;
+  for (const [index, stationLabel] of [
+    [0, 'Caliente'],
+    [1, 'Barra'],
+  ]) {
+    const response = await request.post(
+      ctx.base + '/orders/' + order.id + '/production/' + order.items[index].id,
+      {
+        headers: ctx.headers,
+        data: {
+          action: 'station',
+          quantity: 1,
+          expectedRevision: order.revision,
+          stationLabel,
+          reason: 'Separar estaciones',
+        },
+      },
+    );
+    expect(response.ok()).toBe(true);
+    order = await response.json();
+  }
+  for (const action of ['prepare', 'ready']) {
+    const response = await request.post(
+      ctx.base + '/orders/' + order.id + '/production/' + order.items[1].id,
+      {
+        headers: ctx.headers,
+        data: { action, quantity: 1, expectedRevision: order.revision },
+      },
+    );
+    expect(response.ok()).toBe(true);
+    order = await response.json();
+  }
+  expect(order.status).toBe('preparing');
+  await login(page, ctx);
+  await nav(page, 'Cocina');
+  await page.getByLabel('Estación', { exact: true }).selectOption('Barra');
+  const ticket = page.locator('.kitchen-ticket');
+  await expect(page.locator('.kitchen-ready .kitchen-ticket')).toHaveCount(1);
+  await expect(
+    ticket.getByRole('button', { name: 'Marcar entregado', exact: true }),
+  ).toBeDisabled();
+  await moveUnits(page, ticket, 'Entregar unidades', 1);
+  await expect(ticket).toHaveCount(0);
+  await page.getByLabel('Estación', { exact: true }).selectOption('Caliente');
+  await expect(page.locator('.kitchen-new .kitchen-ticket')).toHaveCount(1);
+  const saved = (
+    await (
+      await request.get(ctx.base + '/orders', { headers: ctx.headers })
+    ).json()
+  )[0];
+  expect(saved.items).toEqual(sold);
+  expect(saved.production.served).toBe(1);
+});
+
+test('Mesas abre entrega por unidades cuando solo parte del pedido está lista', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request);
+  let order = await create(request, ctx);
+  const sold = order.items;
+  for (const action of ['prepare', 'ready']) {
+    const response = await request.post(
+      ctx.base + '/orders/' + order.id + '/production/' + order.items[0].id,
+      {
+        headers: ctx.headers,
+        data: { action, quantity: 1, expectedRevision: order.revision },
+      },
+    );
+    expect(response.ok()).toBe(true);
+    order = await response.json();
+  }
+  await login(page, ctx);
+  await nav(page, 'Mesas');
+  const next = page.getByRole('region', { name: 'Siguiente acción sugerida' });
+  await expect(next).toContainText('Unidades listas para llevar');
+  await next
+    .getByRole('button', { name: 'Revisar unidades listas', exact: true })
+    .click();
+  const ticket = page.locator('#entity-' + order.id);
+  await expect(ticket).toBeFocused();
+  await moveUnits(page, ticket, 'Entregar unidades', 1);
+  const saved = (
+    await (
+      await request.get(ctx.base + '/orders', { headers: ctx.headers })
+    ).json()
+  )[0];
+  expect(saved.status).toBe('preparing');
+  expect(saved.production.served).toBe(1);
+  expect(saved.items).toEqual(sold);
+  expect(saved.totalCents).toBe(24000);
+  await nav(page, 'Mesas');
+  await expect(next).toContainText('Falta entregar');
+  const floor = await (
+    await request.get(ctx.base + '/floor-state', { headers: ctx.headers })
+  ).json();
+  const table = floor.tables.find((row) => row.id === ctx.table.id);
+  expect(table.activeVisit.meal).toBeNull();
+  expect(table.activeVisit.visual).toBeNull();
+});
+
+test('reconectar recupera cambios perdidos al cerrar la intención sin borrar su borrador', async ({
+  page,
+  request,
+}) => {
+  await page.addInitScript(() => {
+    const NativeSocket = window.WebSocket;
+    window.__kitchenSockets = [];
+    window.WebSocket = class extends NativeSocket {
+      constructor(...args) {
+        super(...args);
+        window.__kitchenSockets.push(this);
+      }
+    };
+  });
+  const ctx = await setup(request);
+  let order = await create(request, ctx);
+  await login(page, ctx);
+  await nav(page, 'Cocina');
+  await expect(page.getByText('En vivo', { exact: true })).toBeVisible();
+  await page
+    .locator('.kitchen-ticket')
+    .getByRole('button', { name: 'Preparar unidades', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Unidades a mover', { exact: true }).fill('2');
+  await dialog
+    .getByLabel('Nota del movimiento (opcional)', { exact: true })
+    .fill('Borrador durante reconexión');
+  await page.evaluate(() => window.__kitchenSockets.at(-1).close());
+  await expect(page.getByText('Reconectando…', { exact: true })).toBeVisible();
+  for (const action of ['prepare', 'ready']) {
+    const response = await request.post(
+      ctx.base + '/orders/' + order.id + '/production/' + order.items[0].id,
+      {
+        headers: ctx.headers,
+        data: { action, quantity: 1, expectedRevision: order.revision },
+      },
+    );
+    expect(response.ok()).toBe(true);
+    order = await response.json();
+  }
+  await expect(page.getByText('En vivo', { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByLabel('Unidades a mover', { exact: true }),
+  ).toHaveValue('2');
+  await expect(
+    dialog.getByLabel('Nota del movimiento (opcional)', { exact: true }),
+  ).toHaveValue('Borrador durante reconexión');
+  await expect(page.locator('.kitchen-ticket')).toContainText('revisión 1');
+  await dialog
+    .getByRole('button', { name: 'Cerrar movimiento', exact: true })
+    .click();
+  await expect(page.locator('.kitchen-ticket')).toContainText(
+    'revisión ' + order.revision,
+  );
+  await expect(
+    page
+      .locator('.kitchen-ticket')
+      .getByRole('button', { name: 'Entregar unidades', exact: true }),
+  ).toBeEnabled();
+  const saved = (
+    await (
+      await request.get(ctx.base + '/orders', { headers: ctx.headers })
+    ).json()
+  )[0];
+  expect(saved.production.ready).toBe(1);
+  expect(saved.production.pending).toBe(1);
 });
 
 for (const width of [360, 768, 1440])

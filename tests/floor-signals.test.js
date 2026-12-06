@@ -103,6 +103,35 @@ const order = (id, status, seconds = 60) => ({
   updatedAt: ago(seconds),
 });
 
+test('las unidades listas abren revisión y nunca se convierten en entrega completa', () => {
+  const partial = {
+    ...order('partial', 'preparing'),
+    readyPreparations: 1,
+    servedPreparations: 1,
+  };
+  const row = table('1', { serviceOrders: [partial] });
+  let signal = serviceSignal(row, now, 180);
+  assert.equal(signal.kind, 'ready');
+  assert.equal(signal.verb, 'Revisar unidades listas');
+  assert.deepEqual(signal.ready, []);
+  assert.deepEqual(signal.partialReady, [partial]);
+  assert.match(signal.detail, /1 preparaciones listas/);
+  partial.readyPreparations = 0;
+  signal = serviceSignal(row, now, 180);
+  assert.equal(signal.label, 'Falta entregar');
+  assert.equal(signal.kind, 'pending');
+  assert.equal(signal.served.length, 0);
+  partial.readyPreparations = null;
+  partial.servedPreparations = null;
+  assert.equal(serviceSignal(row, now, 180).label, 'En cocina');
+  row.serviceOrders.push(order('complete', 'ready'));
+  partial.readyPreparations = 1;
+  assert.deepEqual(
+    serviceSignal(row, now, 180).ready.map((row) => row.id),
+    ['complete'],
+  );
+});
+
 test('los globos priorizan acciones sin superponerse ni salir del visor', () => {
   const anchors = Array.from({ length: 100 }, (_, i) => ({
     id: String(i),

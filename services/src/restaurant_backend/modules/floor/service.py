@@ -1,6 +1,6 @@
 import json
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, timestamp, utcnow
@@ -12,6 +12,7 @@ from restaurant_backend.modules.floor.models import (
     TableControl,
     VisitDetails,
 )
+from restaurant_backend.modules.kitchen.production_models import KitchenLineState
 from restaurant_backend.modules.ordering.models import OrderState
 from restaurant_backend.services import auth, catalog
 
@@ -56,6 +57,21 @@ def save_layout(db, rid, data, user):
 def state(db, rid):
     tables = catalog.tables(db, rid)
     service_orders = {}
+    quantities = {
+        oid: (ready, served)
+        for oid, ready, served in db.execute(
+            select(
+                KitchenLineState.order_id, func.sum(KitchenLineState.ready), func.sum(KitchenLineState.served)
+            )
+            .join(Order, Order.id == KitchenLineState.order_id)
+            .where(
+                KitchenLineState.restaurant_id == rid,
+                Order.restaurant_id == rid,
+                Order.status.not_in(["paid", "cancelled"]),
+            )
+            .group_by(KitchenLineState.order_id)
+        )
+    }
     revisions = {
         row.order_id: row.revision
         for row in db.scalars(
@@ -77,6 +93,8 @@ def state(db, rid):
                 "status": order.status,
                 "createdAt": timestamp(order.created_at),
                 "updatedAt": timestamp(order.updated_at),
+                "readyPreparations": quantities.get(order.id, (None, None))[0],
+                "servedPreparations": quantities.get(order.id, (None, None))[1],
             }
         )
     meals = {

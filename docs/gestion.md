@@ -74,7 +74,7 @@ Mesas continúa el estilo del piloto visual de Resumen, sin extenderlo a las otr
 3. **Tomar pedido** abre el formulario con la mesa sugerida seleccionada. **Confirmar entrega** registra un solo pedido listo, completo, sin entrar a Cocina. Confirma solo después de llevarlo físicamente: no entrega todos los pedidos de la mesa ni modifica precios/cobros. El detalle muestra los platos de los pedidos aún nuevos o en preparación.
 4. **Comiendo**, **Terminando** y **Sin confirmar** son observaciones opcionales del personal en la ficha de la mesa. Se guardan por visita en SQL, con hora, autor y revisión. Para afirmar un avance debe existir una entrega registrada; se pueden corregir y no se heredan al liberar/ocupar de nuevo la mesa. La cocina no puede cambiarlas. Un conflicto entre sesiones requiere actualizar.
 
-Una entrega no confirma que el cliente esté comiendo, y los minutos transcurridos no prueban que haya terminado. “Falta entregar” significa que hay pedidos pendientes junto a otros entregados; no implementa entrega parcial por línea ni detecta platillos faltantes mediante cámara. Tampoco solicita la cuenta, cobra, libera mesas ni toma decisiones automáticamente por esos estados.
+Una entrega no confirma que el cliente esté comiendo, y los minutos transcurridos no prueban que haya terminado. “Falta entregar” considera pedidos o unidades entregadas junto a otras pendientes. **Unidades listas para llevar** abre Pedidos para confirmar cantidades por preparación; la entrega rápida completa solo se ofrece para pedidos completamente listos. Estas señales no detectan faltantes mediante cámara ni solicitan la cuenta, cobran o liberan mesas.
 
 El estado se consulta por cambios de la app, cada 30 segundos con la pestaña visible y al volver a ella, con límite de diez segundos por petición. Datos vencidos (más de 45 segundos desde la consulta válida), error o desconexión pausan las acciones rápidas y muestran aviso en el visor/tablero. Se conserva la lista accesible sin WebGL. No se ha medido todavía el ahorro de tiempo con usuarios reales: esta entrega reduce navegación, no certifica tiempos de operación.
 
@@ -90,7 +90,7 @@ Los globos usan libreta (tomar pedido), reloj de arena (espera), campana con mar
 
 Pulsa un globo para abrir la ficha, **Ubicar siguiente en 3D** o el selector para acercar el foco, y **Centrar plano** para volver al salón. **Ampliar sala** usa pantalla completa si el navegador lo permite. **Ocultar etiquetas** despeja los globos sin quitar mobiliario/platos. La animación se limita a 24 actualizaciones/s y se puede pausar; respeta reducción de movimiento y se detiene fuera de pantalla, en pestaña oculta o con datos vencidos.
 
-**Confirmar platos recogidos** modifica solo la observación: no entrega pedidos, no cobra, no libera la mesa ni cambia su disponibilidad. Un pedido listo se señala como pendiente de llevar, no se dibuja como comida ya servida. Las observaciones por lugar no sustituyen la entrega parcial comercial por línea, todavía pendiente en Pedidos/Cocina.
+**Confirmar platos recogidos** modifica solo la observación: no entrega pedidos, no cobra, no libera la mesa ni cambia su disponibilidad. Un pedido listo se señala como pendiente de llevar, no se dibuja como comida ya servida. Las observaciones por lugar son independientes de las entregas por preparación de Pedidos/Cocina y no se rellenan automáticamente con ellas.
 
 ## Pedidos: catálogo, carrito y preparaciones
 
@@ -100,7 +100,7 @@ Desde **Menú → Variantes y extras**, gerencia puede crear hasta ocho grupos p
 
 El servidor calcula los precios desde SQL, valida producto/opciones/mesa y compara precio/revisión con los consultados al abrir el carrito. No acepta un precio libre del navegador. Ante un precio cambiado, **Actualizar catálogo** conserva cantidades/notas y pide revisar el nuevo total. Las opciones retiradas requieren revisión explícita; no se sustituyen por otras. Los pedidos anteriores mantienen el nombre/precio/opciones capturados al crearlos.
 
-La selección por línea no equivale a entrega parcial ni inventario: esas tareas siguen pendientes. La organización de cuentas se explica abajo. No hay escrituras offline ni reenvío automático. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
+La selección por línea conserva lo vendido; las entregas por preparación se explican en Cocina y la organización de cuentas abajo. Inventario sigue pendiente. No hay escrituras offline ni reenvío automático. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
 
 Migración aditiva: `ordering_0008`, en `services/migrations/versions/0008_ordering_options.py`. Validar URL/respaldo y aplicar `migrate` antes de usar código nuevo con una base existente. Las pruebas migran únicamente sus bases temporales.
 
@@ -164,7 +164,11 @@ En Cocina o Pedidos, **Preparación por unidades** distingue unidades vendidas d
 
 Usa **Preparar unidades**, **Marcar unidades listas** o **Entregar unidades**, captura la cantidad y confirma. Cocina no entrega; Servicio no prepara ni cambia estación. **Cambiar estación** requiere motivo y conserva cantidades. Con un filtro de estación, las acciones del pedido completo quedan deshabilitadas y las acciones por preparación siguen disponibles. Sin filtro, los controles anteriores actúan sobre lo que falte del pedido.
 
+Con una estación elegida, la columna corresponde a sus preparaciones: pueden estar listas aunque otras estaciones sigan pendientes. Cuando todas sus unidades se entregan, el ticket deja de aparecer en ese filtro. Las cancelaciones completas requieren quitar el filtro. Mesas muestra las preparaciones listas/entregadas registradas y dirige las entregas parciales a Pedidos; no marca todo el pedido como entregado por llevar solo una parte.
+
 El **Historial de preparaciones** muestra autor, motivo, revisión y estado anterior/posterior. Si se pierde una respuesta, la confirmación conserva tu intención aunque el ticket cambie de columna. Consulta el resultado antes de repetir: el reintento con la revisión anterior se rechaza y no mueve unidades otra vez. Cierra la confirmación y revisa el ticket para iniciar una intención nueva. No hay reenvíos automáticos ni escritura offline.
+
+Una reconexión consulta el estado actual aunque no lleguen eventos nuevos. Si hay una confirmación o campo en edición, aplaza la actualización hasta cerrarlo o quitar el foco; no sobrescribe el borrador ni borra un error de operación. La revisión enviada sigue siendo la consultada al abrir, por lo que una intención antigua puede recibir conflicto y requiere revisión.
 
 Una preparación lista puede entregarse aunque otras sigan pendientes. El pedido se considera entregado cuando lo están todos sus componentes; el cobro mantiene esa condición y el saldo correspondiente. Requiere kitchen_0013. API: POST orders/{id}/production/{itemId}, con componente/cantidad/revisión; GET orders/{id}/production-history para su bitácora, dentro del restaurante autorizado.
 

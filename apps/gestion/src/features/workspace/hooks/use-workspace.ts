@@ -213,6 +213,22 @@ export function useWorkspace() {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let ws: WebSocket;
+    let pending = false;
+    const flush = () => {
+      if (!active || !pending || document.visibilityState !== 'visible') return;
+      const editing =
+        ['INPUT', 'SELECT', 'TEXTAREA'].includes(
+          document.activeElement?.tagName || '',
+        ) || document.querySelector('dialog[open]');
+      if (editing) return;
+      pending = false;
+      // Passive updates must not erase an operation error or an open draft.
+      setRevision((value) => value + 1);
+    };
+    const onFocusOut = () => queueMicrotask(flush);
+    const pendingTimer = window.setInterval(flush, 500);
+    document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('visibilitychange', flush);
     const connect = () => {
       ws = new WebSocket(
         (process.env.NEXT_PUBLIC_BETA_API || 'http://127.0.0.1:3150').replace(
@@ -228,6 +244,8 @@ export function useWorkspace() {
         const result = JSON.parse(event.data);
         if (result.type === 'connected') {
           setConnection('En vivo');
+          pending = true;
+          flush();
           return;
         }
         if (String(result.entity).startsWith('vision')) {
@@ -241,11 +259,8 @@ export function useWorkspace() {
             oscillator.stop(audio.current.currentTime + 0.15);
           }
         }
-        const editing =
-          ['INPUT', 'SELECT', 'TEXTAREA'].includes(
-            document.activeElement?.tagName || '',
-          ) || document.querySelector('dialog[open]');
-        if (!editing) setRevision((value) => value + 1);
+        pending = true;
+        flush();
       };
       ws.onclose = () => {
         if (active) {
@@ -258,6 +273,9 @@ export function useWorkspace() {
     return () => {
       active = false;
       clearTimeout(timer);
+      window.clearInterval(pendingTimer);
+      document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('visibilitychange', flush);
       ws?.close();
     };
   }, [session, rid, offline]);
@@ -265,7 +283,6 @@ export function useWorkspace() {
   useEffect(() => {
     const reconnect = () => {
       setOffline(false);
-      refresh();
     };
     const disconnect = () => {
       setOffline(true);
@@ -277,7 +294,7 @@ export function useWorkspace() {
       window.removeEventListener('online', reconnect);
       window.removeEventListener('offline', disconnect);
     };
-  }, [refresh]);
+  }, []);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator)
       void navigator.serviceWorker.register('/sw.js');

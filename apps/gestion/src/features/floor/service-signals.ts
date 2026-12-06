@@ -27,6 +27,7 @@ export type ServiceSignal = {
   detail: string;
   anchor?: string | null;
   ready: ServiceOrder[];
+  partialReady: ServiceOrder[];
   pending: ServiceOrder[];
   served: ServiceOrder[];
   known: boolean;
@@ -39,6 +40,15 @@ export function serviceSignal(
   const op = table as Partial<FloorTable>;
   const orders = op.serviceOrders;
   const ready = orders?.filter((row) => row.status === 'ready') || [];
+  const partialReady =
+    orders?.filter(
+      (row) =>
+        ['new', 'preparing'].includes(row.status) &&
+        (row.readyPreparations ?? 0) > 0,
+    ) || [];
+  const hasPartialDelivery = orders?.some(
+    (row) => (row.servedPreparations ?? 0) > 0,
+  );
   const pending =
     orders?.filter((row) => ['new', 'preparing'].includes(row.status)) || [];
   const served = orders?.filter((row) => row.status === 'served') || [];
@@ -82,6 +92,16 @@ export function serviceSignal(
     priority = 1;
     detail = ready[0].item;
     since = ready[0].updatedAt;
+  } else if (partialReady.length) {
+    kind = 'ready';
+    label = 'Unidades listas para llevar';
+    verb = 'Revisar unidades listas';
+    priority = 1;
+    detail =
+      partialReady.reduce((sum, row) => sum + (row.readyPreparations ?? 0), 0) +
+      ' preparaciones listas · ' +
+      partialReady.map((row) => row.item).join(' · ');
+    since = partialReady[0].updatedAt;
   } else if (waiting) {
     kind = 'welcome';
     label = 'Tomar pedido';
@@ -124,7 +144,8 @@ export function serviceSignal(
     since = visit?.visual?.updatedAt;
   } else if (pending.length) {
     kind = 'pending';
-    label = served.length ? 'Falta entregar' : 'En cocina';
+    label =
+      served.length || hasPartialDelivery ? 'Falta entregar' : 'En cocina';
     verb = 'Ver pendientes';
     priority = 4;
     detail = pending.map((row) => row.item).join(' · ');
@@ -169,6 +190,7 @@ export function serviceSignal(
     detail,
     anchor: since,
     ready,
+    partialReady,
     pending,
     served,
     known: orders !== undefined,

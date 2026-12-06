@@ -105,6 +105,8 @@ class ServiceOrderResponse(Input):
     status: str
     created_at: datetime
     updated_at: datetime
+    ready_preparations: int | None = Field(default=None, ge=0)
+    served_preparations: int | None = Field(default=None, ge=0)
 
 
 class LayoutResponse(Input):

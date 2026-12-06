@@ -25,7 +25,7 @@ export function FloorServiceBoard({
   const act = (table: FloorTable, signal: ServiceSignal) => {
     if (['urgent', 'welcome'].includes(signal.kind))
       void c.run(() => c.newOrder(table.id));
-    else if (signal.kind === 'ready')
+    else if (signal.kind === 'ready' && signal.ready.length)
       void c.run(async () => {
         try {
           await c.mutate('/orders/' + signal.ready[0].id, 'PATCH', {
@@ -38,6 +38,8 @@ export function FloorServiceBoard({
         }
         c.setToast('Entrega completa registrada · ' + table.label);
       });
+    else if (signal.partialReady.length)
+      c.navigate('orders', signal.partialReady[0].id);
     else if (signal.kind === 'clearing' && table.activeVisit?.visual)
       void c.run(async () => {
         const visit = table.activeVisit!;
@@ -85,13 +87,15 @@ export function FloorServiceBoard({
           {next.signal.anchor && (
             <p className="floor-action-time">
               {elapsed(next.signal.anchor, now)} ·{' '}
-              {next.signal.kind === 'ready'
-                ? 'desde que está listo'
-                : next.signal.kind === 'pending'
-                  ? 'desde el pedido'
-                  : next.signal.kind === 'finishing'
-                    ? 'desde la confirmación'
-                    : 'de espera'}
+              {next.signal.partialReady.length && !next.signal.ready.length
+                ? 'desde el último registro'
+                : next.signal.kind === 'ready'
+                  ? 'desde que está listo'
+                  : next.signal.kind === 'pending'
+                    ? 'desde el pedido'
+                    : next.signal.kind === 'finishing'
+                      ? 'desde la confirmación'
+                      : 'de espera'}
             </p>
           )}
           {next.table.assignedWaiterName && (
@@ -107,10 +111,16 @@ export function FloorServiceBoard({
               ? ' · un pedido'
               : ''}
           </button>
-          {next.signal.kind === 'ready' && (
+          {next.signal.kind === 'ready' && next.signal.ready.length > 0 && (
             <small>
               Confirma solo cuando hayas llevado el pedido completo. No entrega
               los demás pedidos de la mesa.
+            </small>
+          )}
+          {next.signal.partialReady.length > 0 && !next.signal.ready.length && (
+            <small>
+              Abre el pedido y confirma solo las unidades que lleves. Otras
+              preparaciones siguen en Cocina.
             </small>
           )}
           <button
@@ -165,9 +175,11 @@ export function FloorServiceBoard({
           tiempos de traslado.
         </p>
         <p>
-          Los pedidos se entregan completos. “Falta entregar” significa que hay
-          pedidos nuevos o en preparación junto a otros ya entregados; no
-          confirma faltantes por platillo de un mismo pedido.
+          Un pedido completamente listo permite confirmar su entrega completa.
+          Cuando solo hay unidades listas, abre Pedidos para entregar cantidades
+          por preparación. “Falta entregar” también considera unidades ya
+          entregadas junto a otras pendientes; nunca deduce qué persona está
+          comiendo.
         </p>
       </details>
     </aside>

@@ -52,6 +52,8 @@ export interface ServiceOrder {
   status: string;
   createdAt: string;
   updatedAt: string;
+  readyPreparations?: number | null;
+  servedPreparations?: number | null;
 }
 export interface FloorTable {
   id: string;

@@ -26,15 +26,21 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
   30 E2E afectadas repetidas con exito. Commit e7b7054.
 - G04-T03 comprobada: tiempos registrados/referencia historica separados,
   reloj del servidor, sonido optativo y correcciones de gerencia auditadas
-  (kitchen_0014). 90 Python y nueve E2E Cocina correctas. Sigue G04-T04;
-  fase04 abierta, comprobar coherencia de Mesas y reconexion antes del cierre.
+  (kitchen_0014). 90 Python y nueve E2E Cocina correctas. Commit 888d29a2.
+- G04-T04 comprobada: columnas por estacion, cantidades parciales en Mesas,
+  recuperacion tras reconexion y borradores conservados. Fase04 cerrada en local:
+  129 Python, 34 Node y 71 E2E normales correctas; contratos/builds/lint pasan.
+  Seis E2E de simulacion correctas. Publicar/verificar el cierre antes de G05-T01.
 - Git usa el helper instalado de Brand solo en .git/config del repo;
   la configuracion global sigue intacta.
 - Nueva solicitud: sincronizar todo el original. upstream configurado y todas
   las ramas descargadas; siete faltantes creadas en el fork, Beta/live-video
   adelantadas un commit y main 53 commits hasta bbf23d58, sin force.
-  G04-T03 guardada en 888d29a2. Integracion de upstream/main en PWA en pruebas;
+  Integracion de upstream/main guardada en e789928b y comprobada en PWA;
   las propuestas aun no fusionadas del original siguen como ramas separadas.
+  Primera suite 66/71 por limite acumulado de login en Zomak; se reutilizan
+  sesiones de preparacion, conservando login UI y limite de seguridad. La
+  repeticion completa pasa 71/71. No hay tags del original por sincronizar.
 - No se migro ninguna base manual ni se publico main. ordering_0010/0011
   requieren revisar URL/respaldo antes del uso con datos existentes.
 - PR nuevo pendiente: GitHub conector devuelve 403 al intentar crearlo hacia

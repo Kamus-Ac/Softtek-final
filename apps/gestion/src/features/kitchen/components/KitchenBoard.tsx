@@ -72,6 +72,23 @@ export function KitchenBoard({
     );
   };
   const paused = c.busy || c.offline || !!c.error || c.loading;
+  const stationStatus = (order: Order) => {
+    if (!station || !order.production) return order.status;
+    const lines = order.production.lines.filter(
+      (line) => (line.stationLabel || 'Sin estación') === station,
+    );
+    if (!lines.length) return null;
+    const remaining = lines.reduce(
+      (sum, line) => sum + line.pending + line.preparing + line.ready,
+      0,
+    );
+    if (!remaining) return null;
+    if (lines.every((line) => line.pending + line.preparing === 0))
+      return 'ready';
+    if (lines.some((line) => line.preparing + line.ready + line.served > 0))
+      return 'preparing';
+    return 'new';
+  };
   const currentStation = (order: Order, item: OrderItem) => {
     const saved = order.production?.lines.find(
       (line) => line.itemId === item.id && line.componentId === 'base',
@@ -151,7 +168,7 @@ export function KitchenBoard({
       <div className="kitchen-board">
         {lanes.map(([status, title]) => {
           const tickets = orders.filter(
-            (order) => order.status === status && matches(order),
+            (order) => stationStatus(order) === status && matches(order),
           );
           return (
             <section
@@ -235,9 +252,11 @@ export function KitchenBoard({
                     opciones.
                   </p>
                   <div className="kitchen-ticket-actions">
-                    {service(role) && ['new', 'preparing'].includes(status) && (
-                      <CancelOrder c={c} order={order} />
-                    )}
+                    {service(role) &&
+                      !station &&
+                      ['new', 'preparing'].includes(order.status) && (
+                        <CancelOrder c={c} order={order} />
+                      )}
                     {kitchen(role) && status === 'new' && (
                       <button
                         disabled={paused || !!station}

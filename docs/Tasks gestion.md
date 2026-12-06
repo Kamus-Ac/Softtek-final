@@ -38,7 +38,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | 01   | Resumen y base responsiva          | Completada localmente        |
 | 02   | Mesas y plano 2D y 3D              | Completada localmente        |
 | 03   | Pedidos y cuentas                  | Completada localmente        |
-| 04   | Cocina                             | En curso                     |
+| 04   | Cocina                             | Completada localmente        |
 | 05   | Reservas                           | Pendiente                    |
 | 06   | Alertas                            | Pendiente                    |
 | 07   | Menú                               | Pendiente                    |
@@ -126,7 +126,9 @@ Cierre: un recorrido de pedido hasta liberar la mesa conserva saldos correctos y
 
   Comprobada (2026-12-06): reloj consultado al servidor, inicio/fin registrados y referencia histórica del catálogo diferenciados. Sonido optativo, sin repetir por consulta y desactivado al salir. Gerencia corrige cantidades con motivo/revisión en visitas abiertas; no reabre cobros. 90 Python y nueve E2E de Cocina correctas, incluidos roles, respuesta perdida, migraciones y anchos 360/768/1440; builds E2E correctos. Sigue G04-T04.
 
-- [ ] G04-T04 Probar actualizaciones simultáneas, cambios de estación, reconexión y entrega; mantener intactos los permisos de cocina y mesero.
+- [x] G04-T04 Probar actualizaciones simultáneas, cambios de estación, reconexión y entrega; mantener intactos los permisos de cocina y mesero.
+
+  Comprobada (2026-12-06): las estaciones muestran sus unidades en la columna correspondiente y Mesas abre entregas parciales sin entregar todo el pedido. La reconexión recupera cambios pendientes sin borrar confirmaciones ni errores. Concurrencia entre componentes y autor histórico comprobados. 129 Python, 34 Node, 71 E2E normales, contratos/builds/lint correctos; incluye la integración de upstream/main. La publicación se comprueba al cerrar.
 
 Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
 
@@ -334,7 +336,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Push verificado hasta e7b7054 (fase 03 y G04-T01/T02). G04-T03 comprobada localmente; continúa G04-T04, coherencia de Mesas y reconexión. Brandon pidió además sincronizar ramas/cambios del original: se configuró upstream y se descargaron todas sus referencias para revisar la integración. Las fases 04 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Fase 04 comprobada localmente e integración de upstream/main guardada en e789928b; las seis E2E de simulación también pasan. Publicar el cierre en origin/feat/PWA-improvement y verificar el hash remoto; después continúa G05-T01 Reservas. Las 16 ramas del original están disponibles en el fork; se conserva master y el avance propio de PWA. El PR a PWA-impruvement sigue pendiente hasta publicarlo. Las fases 05 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
@@ -507,4 +509,12 @@ G04-T03 quedó en 888d29a2 antes de integrar cambios. Se configuró upstream hac
 
 Se integra upstream/main (bbf23d58) en la rama de trabajo: incorpora también la rama original PWA-impruvement mediante su historial, visión en vivo y el editor Zomak. Los dos conflictos de texto se resolvieron conservando todos los routers y combinando el contrato JSON por claves, con comprobación de que ninguna ruta/esquema de ambos lados desaparece. Las ramas de propuestas aún no fusionadas en el main original quedan disponibles individualmente en el fork; no se despliega infraestructura ni se activa un proveedor externo.
 
-Validación de la integración en curso: las 33 pruebas Node pasan; se ejecutan backend, contratos y navegador antes de publicar la rama integrada.
+Validación: 127 Python tras integrar el original y 129 en el cierre posterior de Cocina; 34 Node, cuatro validaciones OpenAPI, tipos/builds E2E de ambas apps y lint general correctos. Primera suite conjunta: 66/71 E2E correctas; las cinco de Zomak AI alcanzaron el límite acumulado de autenticaciones. Se reutilizan únicamente sesiones de preparación de datos en Cocina/Zomak; cada navegador sigue autenticándose y el límite del backend permanece intacto. Repetición completa: 71/71 correctas. Once pruebas unitarias de visión pasan; sus dos integraciones opcionales no se activaron. No hay etiquetas del original por sincronizar.
+
+## Fase 04 · G04-T04 y cierre local · 2026-12-06
+
+Con filtro de estación, la columna del ticket deriva de sus preparaciones seleccionadas y el ticket desaparece al entregarlas todas, aunque otra estación siga pendiente. No ofrece cancelación ni acciones completas bajo ese filtro. Mesas agrega cantidades listas/entregadas por pedido activo en SQL, aisladas por restaurante: null conserva seguimiento desconocido y cero es un registro conocido. Las cantidades son físicas, no dinero ni comensales. Un pedido parcialmente listo abre Pedidos para entregar unidades y nunca entra en el atajo de entrega completa; las observaciones de personas/platos permanecen manuales.
+
+WebSocket consulta el estado al reconectar incluso sin eventos posteriores. Conserva una actualización pendiente mientras hay campos o confirmaciones en edición y la aplica al terminar; la recarga pasiva no borra errores de operación. No reenvía escrituras. Se verifican dos estaciones usando una revisión simultánea (un éxito/un 409), reintento explícito, autor capturado aunque cambie su nombre, estación filtrada, entrega parcial desde Mesas y respuesta perdida/reconexión con borrador intacto.
+
+Evidencia: 129 Python, 34 Node, las 71 E2E normales y seis de simulación correctas. Incluye permisos, migraciones, cobro/cierre con saldo coherente, impresión, página pública, editor Zomak y piloto de visión; contratos/builds/lint/formato de cambios correctos. Capturas 360/1440 de Cocina revisadas y comprobación automática de 360/768/1440 sin desbordamiento. La primera prueba nueva de backend intentaba pagar con una transición no permitida; se corrigió para usar checkout y las cinco pruebas focalizadas pasaron, sin cambiar las reglas de negocio. No se migraron bases manuales ni se certificaron PostgreSQL, proveedor bancario o hardware físico.
