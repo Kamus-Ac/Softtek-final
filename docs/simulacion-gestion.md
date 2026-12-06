@@ -6,7 +6,7 @@ Datos ficticios en [apps/gestion/simulation](../apps/gestion/simulation). Permit
 
 Con las dependencias del proyecto ya instaladas, desde la raíz de Softtek-final:
 
-    npm run simulation
+    npm.cmd run simulation
 
 Abre Gestión en http://127.0.0.1:5184 y Pública en http://127.0.0.1:5185/la-terraza-simulacion. API local: http://127.0.0.1:3151/docs. La primera carga compila ambas apps antes de abrir los servidores.
 
