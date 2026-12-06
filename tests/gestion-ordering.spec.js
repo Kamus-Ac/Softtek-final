@@ -226,13 +226,20 @@ const options = {
     },
   ],
 };
-async function prepare(request, configured = true) {
-  const session = await (
-    await request.post(API + '/api/auth/login', {
+let setupAccessToken;
+async function fixtureHeaders(request) {
+  if (!setupAccessToken) {
+    const response = await request.post(API + '/api/auth/login', {
       data: { email: 'plataforma@demo.local', password: 'demo1234' },
-    })
-  ).json();
-  const headers = { authorization: 'Bearer ' + session.accessToken };
+    });
+    expect(response.ok()).toBe(true);
+    setupAccessToken = (await response.json()).accessToken;
+  }
+  return { authorization: 'Bearer ' + setupAccessToken };
+}
+
+async function prepare(request, configured = true) {
+  const headers = await fixtureHeaders(request);
   const slug = 'pedidos-qa-' + crypto.randomUUID().slice(0, 8);
   const r = await (
     await request.post(API + '/api/restaurants', {

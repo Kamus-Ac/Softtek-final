@@ -8,6 +8,18 @@ const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 const path = API + '/api/restaurants/demo';
 
+let setupAccessToken;
+async function fixtureHeaders(request) {
+  if (!setupAccessToken) {
+    const response = await request.post(API + '/api/auth/login', {
+      data: { email: 'admin@demo.local', password: 'demo1234' },
+    });
+    expect(response.ok()).toBe(true);
+    setupAccessToken = (await response.json()).accessToken;
+  }
+  return { authorization: 'Bearer ' + setupAccessToken };
+}
+
 async function login(page) {
   await page.goto(GESTION);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -21,12 +33,7 @@ async function login(page) {
   await expect(page.locator('.tables .table')).toHaveCount(6);
 }
 async function saveLayout(request) {
-  const session = await (
-    await request.post(API + '/api/auth/login', {
-      data: { email: 'admin@demo.local', password: 'demo1234' },
-    })
-  ).json();
-  const headers = { authorization: 'Bearer ' + session.accessToken };
+  const headers = await fixtureHeaders(request);
   const current = await (
     await request.get(path + '/floor-layout', { headers })
   ).json();
@@ -412,12 +419,7 @@ test('bloqueo, limpieza y asignación se guardan sin cerrar la ficha ni ocupar l
 
 async function prepare3D(request) {
   await saveLayout(request);
-  const session = await (
-    await request.post(API + '/api/auth/login', {
-      data: { email: 'admin@demo.local', password: 'demo1234' },
-    })
-  ).json();
-  const headers = { authorization: 'Bearer ' + session.accessToken };
+  const headers = await fixtureHeaders(request);
   let state = await (
     await request.get(path + '/floor-state', { headers })
   ).json();

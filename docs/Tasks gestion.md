@@ -150,7 +150,11 @@ Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
 
   Comprobada (2026-12-06): confirmaciones de llegada/cancelación y reprogramación de fecha/hora/personas/mesa solo para confirmadas. Precondición de estado congelada, lectura vigente bajo bloqueo, capacidad/horario/mesa lista comprobados de nuevo; no sobrescribe otro cambio ni reenvía respuestas inciertas. Llegada abre visita con conteo de origen reserva; reprogramar conserva enlace y genera aviso demo. Sin migración SQL. 139 Python, 37 Node, nueve E2E de Reservas, cuatro contratos y builds/tipos correctos; siete regresiones adicionales de ficha/beta pasan. Continúa T04.
 
-- [ ] G05-T04 Probar reserva pública, consulta en Gestión, llegada y cancelación, incluyendo intentos simultáneos y mesas bloqueadas.
+- [x] G05-T04 Probar reserva pública, consulta en Gestión, llegada y cancelación, incluyendo intentos simultáneos y mesas bloqueadas.
+
+  Comprobada (2026-12-06): dos E2E nuevas correctas: reserva real desde Pública, reprogramación/recepción en Gestión, conteo de origen reserva en la ficha y cierre de visita; concurrencia Pública/Gestión con un ganador, bloqueo y cancelación coherente sin ocupar la mesa. Se reutilizan sesiones de preparación en Mesas/Pedidos conservando los logins de navegador y el límite real. Regresión general de 86 E2E en curso; el cierre de la fase permanece pendiente hasta conocer ese resultado.
+
+Publicación anticipada solicitada por Brandon (2026-12-06): guardar commits, hacer push y actualizar el PR existente antes de agotar la sesión, mientras continúa la regresión general. Se publican las tareas comprobadas; no se declara todavía cerrada la fase05 ni se avanza a la fase06.
 
 Cierre: Gestión y Pública muestran estados compatibles y no asignan capacidad duplicada.
 

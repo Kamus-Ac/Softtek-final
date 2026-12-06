@@ -464,6 +464,249 @@ test('llegada rechaza una fecha lejana y conserva el contexto de la reserva', as
   await expect(page.locator('#entity-' + row.id)).toContainText('Confirmada');
 });
 
+test('reserva en Pública, reprograma y recibe en Gestión, consulta ficha y cierra visita sin duplicar', async ({
+  page,
+  request,
+  context,
+}) => {
+  const ctx = await setup(request);
+  expect(
+    (
+      await request.patch(ctx.base, {
+        headers: ctx.headers,
+        data: { openingTime: '00:00', closingTime: '23:59' },
+      })
+    ).ok(),
+  ).toBe(true);
+  expect(
+    (
+      await request.put(ctx.base + '/page', {
+        headers: ctx.headers,
+        data: { projectData: {}, html: '<h2>Reservas QA</h2>', css: '' },
+      })
+    ).ok(),
+  ).toBe(true);
+  expect(
+    (
+      await request.post(ctx.base + '/page/publish', { headers: ctx.headers })
+    ).ok(),
+  ).toBe(true);
+  const visitor = await context.newPage();
+  await visitor.goto(PUBLIC + '/' + ctx.r.slug);
+  await visitor.getByLabel('Fecha', { exact: true }).fill(ctx.date);
+  await visitor.getByLabel('Hora', { exact: true }).fill('14:00');
+  await visitor
+    .getByRole('button', { name: 'Consultar disponibilidad', exact: true })
+    .click();
+  await visitor.locator('[name=tableId]').selectOption(ctx.table.id);
+  await visitor
+    .getByLabel('Tu nombre', { exact: true })
+    .fill('Recepción pública QA');
+  await visitor
+    .getByLabel('Correo de confirmación', { exact: true })
+    .fill('recepcion@reservas.test');
+  await visitor.getByRole('checkbox').check();
+  const createdResponse = visitor.waitForResponse(
+    (r) =>
+      r.url().endsWith('/public/restaurants/' + ctx.r.slug + '/reservations') &&
+      r.request().method() === 'POST',
+  );
+  await visitor
+    .getByRole('button', { name: 'Confirmar reserva', exact: true })
+    .click();
+  const created = await (await createdResponse).json();
+  await expect(
+    visitor.getByRole('heading', { name: 'Reserva confirmada', exact: true }),
+  ).toBeVisible();
+  await login(page, ctx);
+  const card = page.locator('#entity-' + created.id);
+  await expect(card).toContainText('Recepción pública QA');
+  // Move the same public reservation close to server time, including the end-of-day window.
+  const floor = await (
+    await request.get(ctx.base + '/floor-state', { headers: ctx.headers })
+  ).json();
+  const now = new Date(floor.serverNow);
+  const timeOf = (instant) =>
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Mexico_City',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(instant);
+  const dayOf = (instant) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Mexico_City',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(instant);
+  const [hour, minute] = timeOf(now).split(':').map(Number),
+    minutes = hour * 60 + minute;
+  const next = minutes >= 1350 ? 0 : Math.min(minutes + 5, 1349);
+  const near = {
+    date:
+      minutes >= 1350
+        ? dayOf(new Date(now.getTime() + 2 * 3600000))
+        : dayOf(now),
+    time:
+      String(Math.floor(next / 60)).padStart(2, '0') +
+      ':' +
+      String(next % 60).padStart(2, '0'),
+  };
+  await card
+    .getByRole('button', { name: 'Cambiar horario o mesa', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Fecha', { exact: true }).fill(near.date);
+  await dialog.getByLabel('Hora', { exact: true }).fill(near.time);
+  await dialog
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await dialog
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  await dialog
+    .getByRole('button', { name: 'Guardar cambios de reserva', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await card
+    .getByRole('button', { name: 'Marcar llegada', exact: true })
+    .click();
+  await dialog
+    .getByRole('button', { name: 'Confirmar llegada', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toContainText('Llegada registrada');
+  await nav(page, 'Mesas');
+  await page.locator('#entity-' + ctx.table.id).click();
+  await expect(dialog.locator('.visit-stats')).toContainText(
+    'Reserva declarada',
+  );
+  await expect(
+    dialog.getByLabel('Comensales presentes', { exact: true }),
+  ).toHaveValue('2');
+  const before = await (
+    await request.get(ctx.base + '/floor-state', { headers: ctx.headers })
+  ).json();
+  const active = before.tables.find((t) => t.id === ctx.table.id).activeVisit;
+  expect(active.guestCount).toBe(2);
+  expect(active.guestSource).toBe('reservation');
+  await dialog.getByRole('tab', { name: 'Cuenta', exact: true }).click();
+  await dialog
+    .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await nav(page, 'Reservas');
+  await expect(card).toContainText('Completada');
+  const after = await (
+    await request.get(ctx.base + '/floor-state', { headers: ctx.headers })
+  ).json();
+  expect(after.tables.find((t) => t.id === ctx.table.id).activeVisit).toBe(
+    null,
+  );
+  expect(
+    await (
+      await request.get(ctx.base + '/reservations', { headers: ctx.headers })
+    ).json(),
+  ).toHaveLength(1);
+  await visitor.reload();
+  await expect(
+    visitor.getByRole('button', { name: 'Cancelar mi reserva', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('Pública y Gestión compiten por una mesa y excluyen las bloqueadas, luego cancelan sin ocupar', async ({
+  page,
+  request,
+  context,
+}) => {
+  const ctx = await setup(request);
+  const second = await (
+    await request.post(ctx.base + '/tables', {
+      headers: ctx.headers,
+      data: { label: 'Mesa bloqueada QA', seats: 4 },
+    })
+  ).json();
+  expect(
+    (
+      await request.patch(
+        ctx.base + '/floor-tables/' + second.id + '/control',
+        {
+          headers: ctx.headers,
+          data: {
+            expectedRevision: 0,
+            availability: 'blocked',
+            reason: 'Mobiliario en revisión',
+          },
+        },
+      )
+    ).ok(),
+  ).toBe(true);
+  const query = { date: ctx.date, time: '14:00', guests: 2 };
+  for (const path of [
+    ctx.base + '/reservation-availability',
+    API + '/public/restaurants/' + ctx.r.slug + '/availability',
+  ]) {
+    const available = await (
+      await request.get(path, { headers: ctx.headers, params: query })
+    ).json();
+    expect(available.map((t) => t.id)).toEqual([ctx.table.id]);
+  }
+  const data = {
+    ...query,
+    tableId: ctx.table.id,
+    name: 'Concurrencia pública QA',
+    email: 'race@reservas.test',
+    consent: true,
+  };
+  const results = await Promise.all([
+    request.post(ctx.base + '/reservations', { headers: ctx.headers, data }),
+    request.post(API + '/public/restaurants/' + ctx.r.slug + '/reservations', {
+      data,
+    }),
+  ]);
+  expect(results.map((r) => r.status()).sort()).toEqual([201, 409]);
+  const winner = await results.find((r) => r.status() === 201).json();
+  expect(
+    (
+      await request.post(ctx.base + '/reservations', {
+        headers: ctx.headers,
+        data: { ...data, tableId: second.id },
+      })
+    ).status(),
+  ).toBe(409);
+  await login(page, ctx);
+  const card = page.locator('#entity-' + winner.id);
+  await card
+    .getByRole('button', { name: 'Cancelar reserva', exact: true })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Confirmar cancelación', exact: true })
+    .click();
+  await expect(card).toContainText('Cancelada');
+  const visitor = await context.newPage();
+  await visitor.goto(winner.confirmationUrl);
+  await expect(
+    visitor.getByRole('heading', { name: 'Reserva cancelada', exact: true }),
+  ).toBeVisible();
+  const floor = await (
+    await request.get(ctx.base + '/floor-state', { headers: ctx.headers })
+  ).json();
+  expect(floor.tables.find((t) => t.id === ctx.table.id).status).toBe('free');
+  expect(floor.tables.find((t) => t.id === ctx.table.id).activeVisit).toBe(
+    null,
+  );
+  expect(floor.tables.find((t) => t.id === second.id).availability).toBe(
+    'blocked',
+  );
+  const rows = await (
+    await request.get(ctx.base + '/reservations', { headers: ctx.headers })
+  ).json();
+  expect(rows).toHaveLength(1);
+  expect(rows[0].status).toBe('cancelled');
+});
+
 for (const width of [360, 768, 1440])
   test(
     'agenda de reservas accesible a ' + width + ' px',
