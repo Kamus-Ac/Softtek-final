@@ -57,10 +57,21 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
   await visitor.getByLabel('Tu nombre').fill('Ana Beta');
   await visitor.getByLabel('Correo de confirmación').fill('ana@demo.local');
   await visitor.getByRole('checkbox').check();
+  const confirmationRequest = visitor.waitForRequest(
+    (request) =>
+      request.method() === 'GET' &&
+      new URL(request.url()).pathname.startsWith('/public/reservations/'),
+  );
   await visitor.getByRole('button', { name: 'Confirmar reserva' }).click();
   await expect(
     visitor.getByRole('heading', { name: 'Reserva confirmada', exact: true }),
   ).toBeVisible();
+  const confirmation = await confirmationRequest;
+  expect(new URL(confirmation.url()).search).toBe('');
+  expect(Boolean(confirmation.headers()['x-reservation-token'])).toBe(true);
+  const privateLink = new URL(visitor.url());
+  expect(privateLink.search).toBe('');
+  expect(privateLink.hash.startsWith('#token=')).toBe(true);
   await nav(page, 'Reservas');
   await expect(page.locator('#reservation-list')).toContainText('Ana Beta');
   await nav(page, 'Correos demo');

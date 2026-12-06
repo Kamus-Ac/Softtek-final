@@ -12,7 +12,7 @@ class Database:
             url = "postgresql+psycopg://" + url.removeprefix("postgres://")
         elif url.startswith("postgresql://"):
             url = "postgresql+psycopg://" + url.removeprefix("postgresql://")
-        options = {"pool_pre_ping": True}
+        options = {"pool_pre_ping": True, "hide_parameters": True}
         if production and url.startswith("postgresql+psycopg://"):
             options.update(connect_args={"connect_timeout": 3}, pool_timeout=2)
         if url.startswith("sqlite"):

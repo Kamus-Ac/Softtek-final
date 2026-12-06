@@ -16,9 +16,29 @@ from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError, IntegrityError, SQLAlchemyError
 from sqlalchemy.schema import CreateSchema, DropSchema
+from starlette.websockets import WebSocketDisconnect
 from test_catalog import test_platform_and_team_boundaries as test_platform_and_team_boundaries
 from test_catalog import (
     test_retiring_a_table_preserves_order_and_reservation_history as test_retiring_a_table_preserves_order_and_reservation_history,
+)
+from test_provisioning import run_cli as run_cli
+from test_provisioning import (
+    test_admin_bootstrap_hash_login_and_duplicate_protection as test_admin_bootstrap_hash_login_and_duplicate_protection,
+)
+from test_provisioning import (
+    test_bootstrap_never_promotes_an_existing_customer as test_bootstrap_never_promotes_an_existing_customer,
+)
+from test_provisioning import (
+    test_bootstrap_rejects_invalid_credentials as test_bootstrap_rejects_invalid_credentials,
+)
+from test_provisioning import (
+    test_market_demo_guards_request_size_rate_and_auth_cache as test_market_demo_guards_request_size_rate_and_auth_cache,
+)
+from test_provisioning import (
+    test_public_demo_is_explicit_public_and_non_destructive as test_public_demo_is_explicit_public_and_non_destructive,
+)
+from test_provisioning import (
+    test_reservation_token_is_private_and_legacy_queries_still_work as test_reservation_token_is_private_and_legacy_queries_still_work,
 )
 from test_vision_device import (
     test_ingest_open_dedup_conflict_close_and_stale_protection as test_ingest_open_dedup_conflict_close_and_stale_protection,
@@ -39,6 +59,7 @@ from test_workflows import (
     test_reservation_conflict_mail_and_cancel as test_reservation_conflict_mail_and_cancel,
 )
 
+from restaurant_backend import cli
 from restaurant_backend.api.main import create_app
 from restaurant_backend.core.config import SERVICES_ROOT, Settings
 from restaurant_backend.core.errors import DomainError
@@ -89,7 +110,7 @@ def postgres_test_database():
 
 
 @pytest.fixture
-def client(postgres_test_database, monkeypatch):
+def empty_client(postgres_test_database, monkeypatch):
     url, engine = postgres_test_database
     schema = f"dep03_{uuid4().hex}"
     with engine.begin() as connection:
@@ -109,11 +130,43 @@ def client(postgres_test_database, monkeypatch):
             assert test_client.get("/ready").status_code == 200
             with app.state.database.sessions.begin() as db:
                 assert db.scalar(select(func.count()).select_from(Table)) == 0
-                seed_demo(db)
             yield test_client
     finally:
         with engine.begin() as connection:
             connection.execute(DropSchema(schema, cascade=True))
+
+
+@pytest.fixture
+def client(empty_client):
+    with empty_client.app.state.database.sessions.begin() as db:
+        seed_demo(db)
+    return empty_client
+
+
+def test_production_keeps_legacy_seed_disabled_and_allows_explicit_public_demo(
+    empty_client, run_cli, monkeypatch
+):
+    settings = Settings(
+        _env_file=None,
+        environment="production",
+        gemini_api_key=None,
+        initialize_test_database=False,
+        database_url=empty_client.app.state.settings.database_url,
+        public_origin="https://publica.example.org",
+        cors_origins=["https://gestion.example.org"],
+    )
+    monkeypatch.setattr(cli, "Settings", lambda: settings)
+    with TestClient(create_app(settings)) as production:
+        assert production.get("/ready").status_code == 200
+        assert production.get("/public/restaurants").json() == []
+        with pytest.raises(WebSocketDisconnect) as exc:
+            with production.websocket_connect("/ws") as socket:
+                socket.receive_json()
+        assert exc.value.code == 1008
+        with pytest.raises(SystemExit, match="fuera de desarrollo/pruebas"):
+            run_cli("seed-demo")
+        run_cli("seed-public-demo", "--confirm-demo")
+        assert len(production.get("/public/restaurants").json()) == 2
 
 
 @pytest.mark.parametrize(

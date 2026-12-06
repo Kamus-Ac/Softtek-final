@@ -121,6 +121,27 @@ Configura el primer comando como build y el segundo como start, con `services/` 
 
 El arranque de producción solo inicia la API. Las migraciones y los seeds se ejecutarán por separado en un proceso controlado. Alembic comparte `Settings`. Si el trabajo de migración usa `ENVIRONMENT=production`, también debe proporcionar los orígenes requeridos y su propio `DATABASE_URL`. El productor de visión es independiente y se ejecuta localmente cuando se necesita.
 
+### Provisionar una instalación de demostración
+
+Desde `services/`, confirma que `DATABASE_URL` apunta al destino previsto y que Alembic ya preparó el esquema. Los dos comandos exigen un `DATABASE_URL` explícito. En producción se aplican también las validaciones de entorno y orígenes de esta guía.
+
+```powershell
+uv run --locked --no-sync python -m restaurant_backend.cli bootstrap-admin --name 'Administrador Zomak' --email 'operador@example.org'
+uv run --locked --no-sync python -m restaurant_backend.cli seed-public-demo --confirm-demo
+```
+
+Sustituye el nombre y el correo por los del operador. Genera y guarda en un gestor una contraseña aleatoria y exclusiva, de 16 a 256 caracteres. El CLI la pide dos veces en una terminal sin eco. Evita espacios al principio o al final. Si el correo ya existe o hay un administrador de plataforma, el comando falla sin cambiar ninguna cuenta. Es una operación única por instalación. Usa el correo y la contraseña elegidos para entrar a Gestión después de crear los restaurantes demo.
+
+`seed-public-demo --confirm-demo` autoriza crear dos restaurantes ficticios con horarios, mesas, zonas, menús y páginas publicadas. Las páginas usan estilos locales y el directorio no depende de imágenes externas. Los restaurantes se reconocen por su ID estable aunque después cambie su nombre o slug. Si ya existen, la repetición informa cero altas y conserva sus cambios. Si el slug de un fixture pertenece a otro registro, la transacción falla. Verifica en Pública el directorio, una ficha y su disponibilidad. Haz las reservas de prueba solo con datos ficticios. No se crean cuentas, reservas iniciales ni dispositivos. Correo y cobro siguen siendo simulados.
+
+Reserva `seed-demo` y `seed-simulation` para bases locales aisladas de desarrollo y pruebas. Un build normal de producción deja vacíos los campos de autenticación. Las ayudas y credenciales de fixtures solo se habilitan con Next en desarrollo o en los perfiles locales de simulación y E2E. Vercel los deshabilita a nivel de configuración. No actives los perfiles locales en builds destinados a publicación. Guarda las URLs de base y las claves de servidor en variables privadas del proveedor o en los `.env` ignorados por Git para desarrollo local. Los dos comandos de provisionamiento se ejecutan fuera del arranque y fuera de los despliegues ordinarios.
+
+### Protección de reservas y sesiones de la demo
+
+- **En el código.** Los enlaces nuevos llevan el token en un fragmento de navegador. Pública lo envía a la API por encabezado en la consulta y por cuerpo al cancelar. La consulta admite enlaces heredados y Pública pasa su token al fragmento una vez cargada la página. Los flujos públicos de reserva omiten el correo de sus respuestas y la bandeja demo no muestra tokens. Las respuestas sensibles se marcan `no-store` y la confirmación usa `no-referrer`. FastAPI limita el cuerpo recibido a 2 MB y aplica límites por acción e IP en memoria. WebSocket exige un origen configurado en producción y autentica la sesión y el restaurante.
+- **En el hosting.** Activa HTTPS/WSS, conserva los orígenes exactos y comprueba que CDN, logs y analítica excluyan cuerpos, encabezados de autorización y de reserva y query strings de enlaces heredados. Mantén un límite de cuerpo y de conexiones en el proxy. Los límites de la API son por proceso y se reinician con él. Si la IP del proxy se comparte, los usuarios pueden compartir cuota. Configura IPs confiables solo cuando el proveedor garantice el saneamiento de encabezados.
+- **Riesgos residuales.** Las sesiones Bearer siguen en `localStorage`. Un script ejecutado en el mismo origen podría leerlas. Los tokens de reserva todavía se guardan en SQL y un enlace compartido concede acceso al titular del token. Las solicitudes iniciales con enlaces heredados aún pueden llevar el token en el query. Mantén la demo con datos ficticios, evita etiquetas de analítica en rutas privadas y restringe Gestión durante la publicación. La evaluación de cookies `HttpOnly`, caducidad y rotación de tokens, cuotas distribuidas y políticas adicionales de contenido queda para antes de una operación comercial.
+
 ## Health checks, proxy y proveedores
 
 - **`GET /health` — liveness.** Conserva la respuesta existente y no consulta la base. Los lanzadores locales pueden seguir usándolo.

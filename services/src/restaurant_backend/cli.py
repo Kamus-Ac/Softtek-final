@@ -1,6 +1,8 @@
 import argparse
 import json
 import os
+import warnings
+from getpass import GetPassWarning, getpass
 from ipaddress import ip_network
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -10,8 +12,11 @@ from alembic import command
 from alembic.config import Config
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
+from sqlalchemy.exc import SQLAlchemyError
 
 from restaurant_backend.core.config import SERVICES_ROOT, Settings
+from restaurant_backend.core.errors import DomainError
+from restaurant_backend.database.provisioning import InitialAdmin, bootstrap_admin, seed_public_demo
 from restaurant_backend.database.seed import seed_demo
 from restaurant_backend.database.session import Database
 
@@ -46,11 +51,25 @@ def production_server_options(parser, args):
 def main():
     parser = argparse.ArgumentParser(description="Backend y visión de Restaurant Platform")
     parser.add_argument(
-        "command", choices=["serve", "migrate", "seed-demo", "seed-simulation", "vision-demo"]
+        "command",
+        choices=[
+            "serve",
+            "migrate",
+            "seed-demo",
+            "seed-simulation",
+            "vision-demo",
+            "bootstrap-admin",
+            "seed-public-demo",
+        ],
     )
     parser.add_argument("--port", type=int, help="Puerto local (por defecto: 3150)")
     parser.add_argument("--reload", action="store_true")
     parser.add_argument("--api", default="http://127.0.0.1:3150")
+    parser.add_argument("--name", help="Nombre del administrador inicial")
+    parser.add_argument("--email", help="Correo del administrador inicial")
+    parser.add_argument(
+        "--confirm-demo", action="store_true", help="Autoriza cargar datos ficticios en esta base"
+    )
     args = parser.parse_args()
     try:
         settings = Settings()
@@ -75,6 +94,47 @@ def main():
     elif args.command == "migrate":
         config = Config(str(SERVICES_ROOT / "alembic.ini"))
         command.upgrade(config, "head")
+    elif args.command in {"bootstrap-admin", "seed-public-demo"}:
+        if "database_url" not in settings.model_fields_set:
+            parser.error("Configura explícitamente DATABASE_URL para el provisionamiento")
+        if args.command == "bootstrap-admin":
+            if not args.name or not args.email:
+                parser.error("bootstrap-admin requiere --name y --email")
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", GetPassWarning)
+                    password = getpass("Contraseña del administrador: ")
+                    confirmation = getpass("Confirma la contraseña: ")
+            except (GetPassWarning, EOFError, KeyboardInterrupt):
+                parser.error("Usa una terminal interactiva con entrada de contraseña oculta")
+            if password != confirmation or password != password.strip():
+                parser.error("Las contraseñas deben coincidir y no tener espacios al principio o al final")
+            try:
+                admin = InitialAdmin(name=args.name, email=args.email, password=password)
+            except ValidationError:
+                parser.error("Indica nombre y correo válidos y una contraseña de 16 a 256 caracteres")
+        elif not args.confirm_demo:
+            parser.error("Usa --confirm-demo para autorizar la carga de datos ficticios en DATABASE_URL")
+
+        try:
+            database = Database(settings.database_url)
+            try:
+                with database.sessions.begin() as db:
+                    if args.command == "bootstrap-admin":
+                        bootstrap_admin(db, admin)
+                    else:
+                        created = seed_public_demo(db, settings)
+            finally:
+                database.engine.dispose()
+        except DomainError as error:
+            parser.error(str(error))
+        except (SQLAlchemyError, ValueError):
+            parser.error("No se completó el provisionamiento. Comprueba la conexión y el esquema de la base.")
+        print(
+            "Administrador de plataforma creado."
+            if args.command == "bootstrap-admin"
+            else f"Restaurantes ficticios nuevos: {created}."
+        )
     elif args.command == "seed-demo":
         if settings.environment not in {"development", "test"}:
             raise SystemExit("La carga demo está deshabilitada fuera de desarrollo/pruebas")
@@ -82,7 +142,7 @@ def main():
         with database.sessions.begin() as db:
             seed_demo(db)
         database.engine.dispose()
-        print("Datos demo disponibles. Contraseña de prueba: demo1234")
+        print("Datos demo locales disponibles.")
     elif args.command == "seed-simulation":
         from restaurant_backend.modules.simulation.seed import seed_simulation, validate_target
 

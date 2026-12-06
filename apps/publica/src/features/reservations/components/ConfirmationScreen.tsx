@@ -1,30 +1,34 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCustomerApi } from '@/features/auth/components/CustomerSession';
 import type { Reservation } from '@/types/domain';
 import { when, errorMessage } from '@/lib/format';
 
-export function ConfirmationScreen({
-  id,
-  token,
-}: {
-  id: string;
-  token: string;
-}) {
+export function ConfirmationScreen({ id }: { id: string }) {
   const api = useCustomerApi();
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const token = useRef('');
+  const path = '/public/reservations/' + encodeURIComponent(id);
   useEffect(() => {
+    const address = new URL(window.location.href);
+    token.current =
+      new URLSearchParams(address.hash.slice(1)).get('token') ||
+      address.searchParams.get('token') ||
+      '';
+    if (address.searchParams.has('token')) {
+      address.searchParams.delete('token');
+      if (token.current)
+        address.hash = new URLSearchParams({ token: token.current }).toString();
+      window.history.replaceState(window.history.state, '', address);
+    }
     let active = true;
     api
-      .request<Reservation>(
-        '/public/reservations/' +
-          encodeURIComponent(id) +
-          '?token=' +
-          encodeURIComponent(token),
-      )
+      .request<Reservation>(path, {
+        headers: { 'X-Reservation-Token': token.current },
+      })
       .then((result) => {
         if (active) setReservation(result);
       })
@@ -34,22 +38,16 @@ export function ConfirmationScreen({
     return () => {
       active = false;
     };
-  }, [api, id, token]);
+  }, [api, path]);
   async function cancel() {
     setBusy(true);
     setError('');
     try {
-      await api.post(
-        '/public/reservations/' + encodeURIComponent(id) + '/cancel',
-        { token },
-      );
+      await api.post(path + '/cancel', { token: token.current });
       setReservation(
-        await api.request<Reservation>(
-          '/public/reservations/' +
-            encodeURIComponent(id) +
-            '?token=' +
-            encodeURIComponent(token),
-        ),
+        await api.request<Reservation>(path, {
+          headers: { 'X-Reservation-Token': token.current },
+        }),
       );
     } catch (error) {
       setError(errorMessage(error));

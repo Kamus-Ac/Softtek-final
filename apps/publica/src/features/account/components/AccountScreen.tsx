@@ -10,6 +10,10 @@ import {
 import type { Session, Reservation } from '@/types/domain';
 import { errorMessage, privateReservationPath, when } from '@/lib/format';
 
+const simulation = process.env.ZOMAK_FIXTURE_PROFILE === 'simulation';
+const fixtureLogins = Boolean(process.env.ZOMAK_FIXTURE_PROFILE);
+const fixturePassword = process.env.ZOMAK_FIXTURE_LOGIN_HINT || '';
+
 export function AccountScreen() {
   const { session, ready, save } = useCustomer();
   const api = useCustomerApi();
@@ -83,9 +87,10 @@ export function AccountScreen() {
     return (
       <>
         <h1>Tu cuenta de cliente</h1>
-        {process.env.NEXT_PUBLIC_SIMULATION === '1' && (
+        {simulation && (
           <p className="notice">
-            SIMULACIÓN · Datos ficticios. Contraseña de prueba: simula1234.
+            SIMULACIÓN · Datos ficticios. Contraseña de prueba:{' '}
+            {fixturePassword}.
           </p>
         )}
         <p className="form-error" role="alert">
@@ -100,9 +105,11 @@ export function AccountScreen() {
                 name="email"
                 type="email"
                 defaultValue={
-                  process.env.NEXT_PUBLIC_SIMULATION === '1'
-                    ? 'cliente@simulation.test'
-                    : 'cliente@demo.local'
+                  fixtureLogins
+                    ? simulation
+                      ? 'cliente@simulation.test'
+                      : 'cliente@demo.local'
+                    : ''
                 }
                 required
               />
@@ -110,11 +117,7 @@ export function AccountScreen() {
                 label="Contraseña"
                 name="password"
                 type="password"
-                defaultValue={
-                  process.env.NEXT_PUBLIC_SIMULATION === '1'
-                    ? 'simula1234'
-                    : 'demo1234'
-                }
+                defaultValue={fixturePassword}
                 required
               />
               <button disabled={busy}>Entrar</button>
@@ -166,7 +169,10 @@ export function AccountScreen() {
                   {when(r.startsAt)} · {r.guests} personas · {r.status}
                 </p>
               </div>
-              <Link href={privateReservationPath(r.confirmationUrl!)}>
+              <Link
+                href={privateReservationPath(r.confirmationUrl!)}
+                prefetch={false}
+              >
                 Consultar reserva
               </Link>
               {r.status === 'confirmed' && (

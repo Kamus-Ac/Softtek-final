@@ -5,7 +5,8 @@ import { tabsFor } from '@/config/navigation';
 import type { Tab } from '@/types/domain';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 
-export const simulationEnabled = process.env.NEXT_PUBLIC_SIMULATION === '1';
+export const simulationEnabled =
+  process.env.ZOMAK_FIXTURE_PROFILE === 'simulation';
 
 export function SimulationGuide({ c }: { c?: Workspace }) {
   const details = useRef<HTMLDetailsElement>(null);
@@ -23,8 +24,8 @@ export function SimulationGuide({ c }: { c?: Workspace }) {
       <details ref={details}>
         <summary>{recorrido.title}</summary>
         <p>
-          Contraseña de prueba: simula1234. No usar estas cuentas fuera de la
-          simulación.
+          Contraseña de prueba: {process.env.ZOMAK_FIXTURE_LOGIN_HINT}. No usar
+          estas cuentas fuera de la simulación.
         </p>
         <p>
           Gerencia: admin@simulation.test · Mesero: mesero@simulation.test ·

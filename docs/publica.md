@@ -18,10 +18,10 @@ El directorio, las fichas, sus menús y el sitemap se generan en servidor desde 
 - /: directorio y filtros.
 - /{slug}: ficha, página publicada y reserva del restaurante.
 - /cuenta: registro, acceso y reservas propias.
-- /reserva/{id}?token=...: consulta privada y cancelación de una reserva.
+- `/reserva/{id}#token=…` permite consultar o cancelar una reserva mediante un enlace privado.
 - /sitemap.xml y /robots.txt: indexación; cuenta y confirmaciones no se indexan.
 
-Los enlaces privados de reserva conservan el formato beta anterior. No los publiques, registres en analítica ni compartas capturas con el token visible.
+Pública envía el token nuevo por encabezado al consultar y por cuerpo al cancelar. Los enlaces beta con `?token=…` siguen funcionando y la página traslada el token al fragmento al cargar. Mantén estos enlaces fuera de publicaciones, registros de analítica y capturas compartidas.
 
 ## Configuración y comprobaciones
 

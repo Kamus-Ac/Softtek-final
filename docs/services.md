@@ -15,6 +15,10 @@ La carga seed-demo es explícita e idempotente, y está deshabilitada fuera de d
 
 Para configurar el arranque de producción y los health checks, consulta la [guía de despliegue](deployment.md).
 
+## Provisionamiento administrativo y demo pública
+
+Con el esquema migrado y un `DATABASE_URL` explícito, ejecuta `bootstrap-admin --name "Nombre" --email "operador@example.org"` mediante el CLI desde `services/`. Introduce la contraseña en la terminal cuando se solicite. El comando usa Argon2 y crea únicamente el primer `platform_admin`. Repetirlo o reutilizar el correo de otra cuenta falla sin modificar usuarios ni privilegios. Ejecuta `seed-public-demo --confirm-demo` para cargar el catálogo ficticio y las páginas publicadas. La carga no crea cuentas ni reemplaza cambios y puede repetirse para verificar que informa cero altas. Usa `seed-demo` y `seed-simulation` solo en los flujos locales previstos. [Comandos completos, secretos y controles de la demo](deployment.md#provisionar-una-instalación-de-demostración)
+
 ## Persistencia
 
 En desarrollo se usa `services/data/beta.sqlite` cuando no se configura `DATABASE_URL`. PostgreSQL local es optativo. Sigue la [guía de Docker Compose](deployment.md#postgresql-local-con-docker-compose) para levantar la base en `127.0.0.1:5433`. El `.env` de la raíz configura el contenedor. El backend lee `DATABASE_URL` de `services/.env` o del entorno del proceso.
@@ -62,6 +66,8 @@ Remove-Item Env:ZOMAK_TEST_POSTGRES_URL
 ```
 
 La fixture admite solo una URL de loopback con driver `psycopg`, puerto explícito, base `zomak_test_*` y sin parámetros de conexión. Comprueba el destino y que `public` esté vacío. Por cada prueba crea un esquema único, aplica Alembic en él, carga datos ficticios y al final elimina únicamente el esquema creado. El resto de las pruebas sigue usando SQLite temporal. Para ensayar un respaldo en otra base desechable, consulta la [guía de respaldo y restauración](deployment.md#respaldo-y-restauración-local).
+
+Las pruebas de provisionamiento comienzan con el esquema vacío y ejecutan los comandos explícitamente. La suite comprueba hash y acceso del administrador, preservación de cuentas y roles existentes y la repetición del catálogo ficticio. Nunca apunta a `zomak_dev`.
 
 ## Visión
 
