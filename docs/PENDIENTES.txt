@@ -41,13 +41,14 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
   G05-T03 comprobada: confirmaciones y reprogramacion con precondicion del
   estado, conflictos sin borrar borrador y llegada con conteo de origen reserva.
   139 Python, 37 Node, nueve E2E de Reservas y cuatro contratos pasan.
-  G05-T04: dos E2E nuevas pasan (Publica-recepcion-cierre y carrera/bloqueo/
-  cancelacion). Regresion completa de86 E2E en curso; cierre fase05 pendiente.
-  Brandon solicita publicar ahora los avances y actualizar PR#7; no se avanza
-  a fase06 antes de comprobar el cierre. Fases06-21 pendientes.
+  G05-T04 comprobada: Publica-recepcion-cierre y carrera/bloqueo/cancelacion.
+  Regresion correcta: 86 E2E, seis simulacion, 139 Python, 37 Node y4 contratos.
+  Fase05 cerrada y publicada hasta 4acb72a3 en PWA/propuesta; PR#7 actualizado
+  en borrador. Sigue fase06 Alertas. Fases06-21 pendientes.
 - G02-T07: ficha de mesa simplificada en Servicio/Cuenta/Administracion,
   comensales con +/- y responsable correcto al cargar; guardar no la cierra.
-  Cuatro E2E nuevas y otras34 regresiones pasan. Publicar junto con fase05.
+  Cuatro E2E nuevas y otras34 regresiones pasan; incluidas en las86 finales.
+  Publicada con fase05. Rama de infraestructura sincronizada hasta bd6030ab.
 - Git usa el helper instalado de Brand solo en .git/config del repo;
   la configuracion global sigue intacta.
 - Nueva solicitud: sincronizar todo el original. upstream configurado y todas

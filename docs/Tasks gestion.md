@@ -18,7 +18,7 @@ Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este arch
 
 El estado de las fases en este archivo refleja tareas verificadas localmente. La publicación se comprueba después del push comparando el último commit local con la rama remota; un fallo de red deja pendiente la publicación, no borra trabajo válido.
 
-Continuidad (2026-12-06): resuelta la autenticación local y verificado el push hasta 072c3dce en origin/feat/PWA-improvement. Incluye los cierres de las fases 03 y 04 y la integración de upstream/main. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) creado en borrador hacia PWA-impruvement; no se fusionó.
+Continuidad (2026-12-06): fichas y fase05 Reservas publicadas hasta 4acb72a3 en origin/feat/PWA-improvement y la rama de propuesta de ambos repositorios. Regresión completa: 86 E2E, 139 Python, 37 Node y cuatro contratos correctos. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) actualizado y abierto en borrador hacia PWA-impruvement; no se fusionó. Sigue fase06 Alertas.
 
 Sincronización solicitada por Brandon (2026-12-06): se permite adelantar las ramas del fork que sean ancestros de las del original, incluido main, exclusivamente a sus commits ya publicados. El desarrollo propio permanece en feat/PWA-improvement. Descargar todas las ramas no equivale a fusionar propuestas independientes entre sí.
 
@@ -39,7 +39,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | 02   | Mesas y plano 2D y 3D              | Completada localmente        |
 | 03   | Pedidos y cuentas                  | Completada localmente        |
 | 04   | Cocina                             | Completada y publicada       |
-| 05   | Reservas                           | En curso                     |
+| 05   | Reservas                           | Completada y publicada       |
 | 06   | Alertas                            | Pendiente                    |
 | 07   | Menú                               | Pendiente                    |
 | 08   | Visión y zonas                     | Pendiente                    |
@@ -84,7 +84,7 @@ Cierre: indicadores coinciden con la API y se puede navegar desde celular sin de
 
 - [x] G02-T07 Simplificar la ficha de mesa y la captura de información, solicitado por Brandon después del cierre original de Mesas.
 
-  Comprobada (2026-12-06): ficha dedicada con Servicio/Cuenta/Administración, captura de comensales mediante campo y +/−, responsable visible, confirmación local sin cerrar y retiro explícito. Cabecera/acciones siempre visibles, pestañas por teclado y borradores conservados entre pestañas/desconexión. Corregida la selección inicial del mesero al cargar Equipo. Cuatro E2E nuevas correctas en 360/768/1440 y desconexión/conflicto; las 34 regresiones seleccionadas de Mesas/Pedidos/beta y seis de simulación también pasan. Capturas revisadas; tipos/builds/lint/formato correctos. Ampliación de UX sin cambios SQL/API; se publicará con el cierre de la fase05.
+  Comprobada (2026-12-06): ficha dedicada con Servicio/Cuenta/Administración, captura de comensales mediante campo y +/−, responsable visible, confirmación local sin cerrar y retiro explícito. Cabecera/acciones siempre visibles, pestañas por teclado y borradores conservados entre pestañas/desconexión. Corregida la selección inicial del mesero al cargar Equipo. Cuatro E2E nuevas correctas en 360/768/1440 y desconexión/conflicto; las 34 regresiones seleccionadas de Mesas/Pedidos/beta y seis de simulación también pasan. Capturas revisadas; tipos/builds/lint/formato correctos. Ampliación de UX sin cambios SQL/API; publicada con la fase05.
 
 Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera pedidos ni libera mesas automáticamente.
 
@@ -152,9 +152,9 @@ Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
 
 - [x] G05-T04 Probar reserva pública, consulta en Gestión, llegada y cancelación, incluyendo intentos simultáneos y mesas bloqueadas.
 
-  Comprobada (2026-12-06): dos E2E nuevas correctas: reserva real desde Pública, reprogramación/recepción en Gestión, conteo de origen reserva en la ficha y cierre de visita; concurrencia Pública/Gestión con un ganador, bloqueo y cancelación coherente sin ocupar la mesa. Se reutilizan sesiones de preparación en Mesas/Pedidos conservando los logins de navegador y el límite real. Regresión general de 86 E2E en curso; el cierre de la fase permanece pendiente hasta conocer ese resultado.
+  Comprobada (2026-12-06): dos E2E nuevas correctas: reserva real desde Pública, reprogramación/recepción en Gestión, conteo de origen reserva en la ficha y cierre de visita; concurrencia Pública/Gestión con un ganador, bloqueo y cancelación coherente sin ocupar la mesa. Se reutilizan sesiones de preparación en Mesas/Pedidos conservando los logins de navegador y el límite real. Regresión general completa: 86/86 E2E correctas, seis de simulación, 139 Python, 37 Node y cuatro contratos; tipos/builds/lint correctos. Las pruebas conservan separadas la base y la compilación de la simulación manual.
 
-Publicación anticipada solicitada por Brandon (2026-12-06): guardar commits, hacer push y actualizar el PR existente antes de agotar la sesión, mientras continúa la regresión general. Se publican las tareas comprobadas; no se declara todavía cerrada la fase05 ni se avanza a la fase06.
+Publicación solicitada por Brandon (2026-12-06): commits subidos y verificados hasta 4acb72a3 en origin/feat/PWA-improvement y la rama de propuesta de ambos repositorios. El PR #7 sigue abierto en borrador hacia PWA-impruvement e incluye fichas y Reservas. La regresión general terminó después de esa publicación: 86/86 correctas. Fase05 cerrada; siguiente fase06 Alertas. La rama independiente feature/deployment-infrastructure del original se adelantó en el fork hasta bd6030ab sin mezclarla en PWA.
 
 Cierre: Gestión y Pública muestran estados compatibles y no asignan capacidad duplicada.
 
@@ -353,7 +353,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Continúa G05-T04 Reservas, aceptación del recorrido público/recepción/cancelación. G05-T01/T02/T03 están comprobadas en local; publicar el cierre cuando se complete la fase05. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las demás tareas de las fases 05 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Continúa la fase06 Alertas. La fase05 Reservas y la mejora G02-T07 de fichas están cerradas y publicadas hasta 4acb72a3; las 86 E2E generales pasan. Se conserva la integración de upstream/main en e789928b y las ramas independientes del original en el fork; infraestructura avanzó hasta bd6030ab. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde bdiaz/gestion-pwa-sync-072c3dce en ambos repositorios. Las fases06–21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
