@@ -188,7 +188,9 @@ La **Agenda de reservas** agrupa por día de CDMX y ordena cronológicamente. Co
 
 Ante error se conserva la última consulta y se pausan acciones; la fecha de consulta corresponde al reloj del equipo y se identifica como tal. No hay persistencia offline de reservas personales. Las fechas de inicio/fin suministradas por la API son instantes UTC; la agenda las muestra en CDMX. En SQLite, el servicio interpreta el horario local que Slot almacena sin offset, evitando que una reserva de 14:00 aparezca a las 08:00 después de recargar. Esta corrección no migra filas ni altera las fechas de otros módulos. La consulta pública y la ventana de llegada usan el mismo instante.
 
-El formulario de disponibilidad y las confirmaciones de cambios continúan en G05-T02/T03; la agenda por sí sola no certifica esas tareas.
+**+ Reserva** consulta las mesas disponibles mediante la API privada y aplica las mismas reglas de horario, capacidad, bloqueos y solapamiento que Pública. Cada cambio de fecha/hora/personas invalida la consulta anterior; hay que seleccionar una mesa expresamente. Guardar vuelve a comprobarla bajo el bloqueo del restaurante: si otra reserva la ganó, conserva el borrador y pide consultar otra vez. No se reduce la capacidad de una mesa por debajo de una reserva pendiente. El correo queda en la bandeja demo.
+
+El formulario conserva sus datos ante desconexión y exige nueva consulta al reconectar. Si se pierde la respuesta al guardar, bloquea otro envío y permite cerrar para revisar la agenda; no reintenta automáticamente. Este control pertenece al formulario abierto, no es una garantía de idempotencia entre dispositivos. Las confirmaciones de llegada/cancelación y los cambios permitidos continúan en G05-T03.
 
 ## Pruebas generales sin interferir con desarrollo
 

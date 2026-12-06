@@ -5,7 +5,12 @@ import { dateTime, localDate } from '@/lib/format';
 import { agenda, dayLabel, reservationTime, shifts } from '../agenda';
 
 export function ReservationsScreen({ c }: { c: Workspace }) {
-  return <ReservationsAgenda key={c.base + '/' + c.session!.user.id} c={c} />;
+  return (
+    <ReservationsAgenda
+      key={c.base + '/' + c.session!.user.id + '/' + (c.targetId || '')}
+      c={c}
+    />
+  );
 }
 function ReservationsAgenda({ c }: { c: Workspace }) {
   const [date, setDate] = useState(''),

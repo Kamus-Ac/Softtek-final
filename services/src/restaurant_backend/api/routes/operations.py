@@ -1,10 +1,14 @@
+from datetime import date as Date
+from datetime import time as Time
+
 from fastapi import APIRouter, Request
 from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.database.models import MailOutbox
+from restaurant_backend.modules.booking.schemas import AvailableTable
 from restaurant_backend.modules.ordering.schemas import OrderTransition
-from restaurant_backend.schemas.inputs import Booking, OrderInput, Transition
+from restaurant_backend.schemas.inputs import Booking, OrderInput, Slot, Transition
 from restaurant_backend.services import auth, orders, reports, reservations
 from restaurant_backend.services.serialization import serialize
 
@@ -41,6 +45,16 @@ async def table_action(rid: str, tid: str, action: str, request: Request, db: DB
     result = orders.table_action(db, rid, tid, action, user)
     await commit(request, db, rid, "tables")
     return result
+
+
+@router.get("/reservation-availability", response_model=list[AvailableTable])
+def reservation_availability(rid: str, date: Date, time: Time, guests: int, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.SERVICE)
+    data = Slot(date=date, time=time, guests=guests)
+    return [
+        {"id": row.id, "label": row.label, "seats": row.seats}
+        for row in reservations.available(db, rid, data)
+    ]
 
 
 @router.get("/reservations")

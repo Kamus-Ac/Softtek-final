@@ -1,6 +1,59 @@
 .reservations-screen {
   min-width: 0;
 }
+.reservation-dialog {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.25rem;
+}
+.reservation-dialog form {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+}
+.reservation-dialog fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  border: 1px solid #bdcfc3;
+  border-radius: 0.7rem;
+  padding: 0.8rem;
+}
+.reservation-dialog input,
+.reservation-dialog select {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+}
+.reservation-dialog button {
+  min-height: 44px;
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  background: #235638;
+  color: white;
+}
+.reservation-dialog button.secondary {
+  background: #edf3ef;
+  color: #235638;
+}
+.reservation-dialog .actions {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.reservation-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.reservation-dialog .reservation-consent input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  flex-shrink: 0;
+}
 .reservations-screen .panel-head {
   align-items: flex-start;
 }

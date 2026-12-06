@@ -86,7 +86,7 @@ class Transition(Input):
 class Slot(Input):
     date: date
     time: time
-    guests: int = Field(ge=1, le=30)
+    guests: int = Field(ge=1, le=30, strict=True)
 
 
 class Booking(Slot):

@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Workspace } from '../hooks/use-workspace';
-import type { Table, Restaurant } from '@/types/domain';
+import type { Restaurant } from '@/types/domain';
 import { Modal } from '@/components/ui/Modal';
 import { Field, Status } from '@/components/ui/Controls';
 import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
 import { manager, service, labels } from '@/config/navigation';
-import { localDate, money, errorMessage } from '@/lib/format';
+import { money, errorMessage } from '@/lib/format';
 import { TableVisitPanel } from '@/features/floor/components/TableVisitPanel';
 import { OrderComposer } from '@/features/orders/components/OrderComposer';
 import { TableBalance } from '@/features/orders/components/TableBalance';
+import { ReservationComposer } from '@/features/reservations/components/ReservationComposer';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
   const [error, setError] = useState('');
-  const [available, setAvailable] = useState<Table[]>([]);
   const [balanceReady, setBalanceReady] = useState(false);
   const close = () => c.setModal(null);
   const titles = {
@@ -50,15 +50,6 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               active: true,
             },
           );
-        if (m.kind === 'reservation') {
-          if (!input.tableId)
-            throw new Error('Consulta y selecciona una mesa disponible');
-          await c.mutate('/reservations', 'POST', {
-            ...input,
-            guests: Number(input.guests),
-            consent: input.consent === 'on',
-          });
-        }
         if (m.kind === 'user') await c.mutate('/users', 'POST', input);
         if (m.kind === 'restaurant') {
           const r = await c.mutate<Restaurant>('/api/restaurants', 'POST', {
@@ -80,26 +71,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
       }
     });
   }
-  async function availability(form: HTMLFormElement) {
-    const input = Object.fromEntries(new FormData(form));
-    setError('');
-    try {
-      setAvailable(
-        await c.api.request<Table[]>(
-          '/public/restaurants/' +
-            c.restaurant!.slug +
-            '/availability?' +
-            new URLSearchParams({
-              date: String(input.date),
-              time: String(input.time),
-              guests: String(input.guests),
-            }),
-        ),
-      );
-    } catch (error) {
-      setError(errorMessage(error));
-    }
-  }
+  if (m.kind === 'reservation') return <ReservationComposer c={c} />;
   if (m.kind === 'order') return <OrderComposer c={c} draft={m} />;
   if (m.kind === 'table-detail')
     return (
@@ -196,20 +168,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
     );
   return (
     <Modal title={titles[m.kind]} close={close}>
-      <form
-        onSubmit={(event) => void submit(event)}
-        onChange={(event) => {
-          if (
-            ['date', 'time', 'guests'].includes(
-              event.target instanceof HTMLInputElement ||
-                event.target instanceof HTMLSelectElement
-                ? event.target.name
-                : '',
-            )
-          )
-            setAvailable([]);
-        }}
-      >
+      <form onSubmit={(event) => void submit(event)}>
         {m.kind === 'table' && (
           <>
             <Field
@@ -257,64 +216,6 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               step="0.01"
               required
             />
-          </>
-        )}
-        {m.kind === 'reservation' && (
-          <>
-            <Field
-              label="Fecha"
-              name="date"
-              type="date"
-              defaultValue={localDate()}
-              required
-            />
-            <Field
-              label="Hora"
-              name="time"
-              type="time"
-              defaultValue="14:00"
-              required
-            />
-            <Field
-              label="Personas"
-              name="guests"
-              type="number"
-              defaultValue="2"
-              min="1"
-              max="30"
-              required
-            />
-            <button
-              type="button"
-              onClick={(event) => void availability(event.currentTarget.form!)}
-            >
-              Consultar mesas
-            </button>
-            <label>
-              Mesa disponible
-              <select name="tableId" required>
-                {available.length ? (
-                  available.map((t) => (
-                    <option value={t.id} key={t.id}>
-                      {t.label} · {t.seats} personas
-                    </option>
-                  ))
-                ) : (
-                  <option value="">Primero consulta disponibilidad</option>
-                )}
-              </select>
-            </label>
-            <Field label="Nombre del cliente" name="name" required />
-            <Field
-              label="Correo de confirmación"
-              name="email"
-              type="email"
-              required
-            />
-            <label>
-              <input name="consent" type="checkbox" required /> El cliente
-              acepta usar sus datos para gestionar esta reserva.
-            </label>
           </>
         )}
         {m.kind === 'user' && (

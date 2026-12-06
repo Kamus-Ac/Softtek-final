@@ -3939,6 +3939,79 @@
           }
         }
       }
+    },
+    "/api/restaurants/{restaurantId}/reservation-availability": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Consultar mesas para una reserva con las mismas reglas de P?blica",
+        "description": "Personal de servicio. Horario CDMX, duraci?n 90 minutos, horizonte de 90 d?as. Respeta capacidad, reservas superpuestas, bloqueo/limpieza y ocupaci?n inmediata; se revalida bajo bloqueo al registrar.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Hora local CDMX, HH:mm"
+          },
+          {
+            "name": "guests",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mesas elegibles en esta consulta; una lista vac?a significa ninguna disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationAvailableTable"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fuera del horario u horizonte"
+          },
+          "401": {
+            "description": "Sesi?n requerida"
+          },
+          "403": {
+            "description": "Rol o restaurante fuera de alcance"
+          },
+          "422": {
+            "description": "Fecha, hora o personas inv?lidas"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6260,6 +6333,31 @@
             }
           }
         ]
+      },
+      "ReservationAvailableTable": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "seats": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Seats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "seats"
+        ],
+        "title": "AvailableTable",
+        "type": "object"
       }
     }
   }

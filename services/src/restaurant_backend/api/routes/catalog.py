@@ -63,7 +63,24 @@ async def create_table(rid: str, data: TableInput, request: Request, db: DB, use
 @router.patch("/{rid}/tables/{tid}")
 async def update_table(rid: str, tid: str, data: TableInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
     row = catalog.table(db, rid, tid)
+    oversized = db.scalar(
+        select(Reservation.guests)
+        .where(
+            Reservation.restaurant_id == rid,
+            Reservation.table_id == tid,
+            Reservation.status.in_(["confirmed", "arrived"]),
+            Reservation.ends_at > reservations.booking_now(),
+            Reservation.guests > data.seats,
+        )
+        .limit(1)
+    )
+    require(
+        oversized is None,
+        "Hay una reserva pendiente que supera esa capacidad. Reasigna la reserva antes de reducirla.",
+        409,
+    )
     row.label, row.seats = data.label, data.seats
     await commit(request, db, rid, "tables")
     return serialize(row, exclude=("restaurant_id", "active"))

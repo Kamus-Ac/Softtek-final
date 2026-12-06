@@ -138,7 +138,10 @@ Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
 
   Comprobada (2026-12-06): agenda cronológica agrupada por día CDMX, búsqueda sin acentos por cliente/correo/mesa/referencia y filtros combinados de fecha, estado y franjas horarias explícitas. Conserva datos consultados ante error y no presenta cero antes de consultar. Corregido desfase de seis horas al releer reservas en SQLite. 37 Node, 23 Python focalizadas y cuatro E2E de agenda correctas; las otras 19 regresiones seleccionadas también pasan. Continúa T02.
 
-- [ ] G05-T02 Integrar disponibilidad, capacidad y asignación de mesa con las mismas reglas que Pública.
+- [x] G05-T02 Integrar disponibilidad, capacidad y asignación de mesa con las mismas reglas que Pública.
+
+  Comprobada (2026-12-06): consulta privada autorizada que reutiliza las reglas de Pública; formulario con capacidad, mesa explícita y nueva consulta al cambiar fecha/hora/personas o reconectar. El servidor vuelve a validar al guardar y conserva un único ganador ante reservas simultáneas. No permite reducir capacidad por debajo de una reserva pendiente. 134 Python, 37 Node y seis E2E de Reservas correctas; cuatro validaciones de contrato, tipos y lint pasan. Continúa T03.
+
 - [ ] G05-T03 Mejorar llegada, cancelación y cambios permitidos con mensajes de conflicto claros.
 - [ ] G05-T04 Probar reserva pública, consulta en Gestión, llegada y cancelación, incluyendo intentos simultáneos y mesas bloqueadas.
 
@@ -339,7 +342,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Continúa G05-T02 Reservas, disponibilidad/capacidad y asignación de mesa. G05-T01 está comprobada en local; publicar el cierre cuando se complete la fase05. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las demás tareas de las fases 05 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Continúa G05-T03 Reservas, llegada/cancelación y cambios permitidos. G05-T01/T02 están comprobadas en local; publicar el cierre cuando se complete la fase05. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las demás tareas de las fases 05 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 

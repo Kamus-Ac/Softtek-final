@@ -151,6 +151,154 @@ test('agenda agrupa cronológicamente y combina fecha, turno, estado y búsqueda
     cards.first().getByRole('button', { name: 'Marcar llegada', exact: true }),
   ).toBeEnabled();
 });
+test('crear reserva reconsulta capacidad y conserva el borrador si Pública gana la mesa', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 1000 });
+  const ctx = await setup(request);
+  await login(page, ctx);
+  await page.getByRole('button', { name: '+ Reserva', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Fecha', { exact: true }).fill(ctx.date);
+  await form.getByLabel('Hora', { exact: true }).fill('14:00');
+  await form
+    .getByLabel('Nombre del cliente', { exact: true })
+    .fill('Creación Gestión');
+  await form
+    .getByLabel('Correo de confirmación', { exact: true })
+    .fill('gestion@reservas.test');
+  await form.getByRole('checkbox').check();
+  const confirm = form.getByRole('button', {
+    name: 'Confirmar reserva',
+    exact: true,
+  });
+  await expect(confirm).toBeDisabled();
+  await form
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await form
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  await expect(confirm).toBeEnabled();
+  await form.getByLabel('Personas', { exact: true }).fill('5');
+  await expect(confirm).toBeDisabled();
+  await form
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await expect(form).toContainText('No hay mesas disponibles');
+  await form.getByLabel('Personas', { exact: true }).fill('2');
+  await form
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await form
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  expect(
+    await form.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+  await form.screenshot({
+    path: test.info().outputPath('crear-reserva-360.png'),
+  });
+  const publicBooking = await request.post(
+    API + '/public/restaurants/' + ctx.r.slug + '/reservations',
+    {
+      data: {
+        date: ctx.date,
+        time: '14:00',
+        guests: 2,
+        name: 'Llegó desde Pública',
+        email: 'publica@reservas.test',
+        tableId: ctx.table.id,
+        consent: true,
+      },
+    },
+  );
+  expect(publicBooking.status()).toBe(201);
+  await confirm.click();
+  await expect(form.getByRole('alert')).toContainText('ya no está disponible');
+  await expect(
+    form.getByLabel('Nombre del cliente', { exact: true }),
+  ).toHaveValue('Creación Gestión');
+  await expect(confirm).toBeDisabled();
+  await form
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await expect(form).toContainText('No hay mesas disponibles');
+  await form.getByLabel('Hora', { exact: true }).fill('16:00');
+  await form
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await form
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  await confirm.click();
+  await expect(form).toHaveCount(0);
+  const rows = await (
+    await request.get(ctx.base + '/reservations', { headers: ctx.headers })
+  ).json();
+  expect(rows).toHaveLength(2);
+  const saved = rows.find((row) => row.name === 'Creación Gestión');
+  await expect(page.locator('#entity-' + saved.id)).toContainText(
+    '16:00–17:30',
+  );
+  await expect(page.locator('#entity-' + saved.id)).toBeFocused();
+});
+
+test('crear con respuesta perdida bloquea otro envío y permite revisar la agenda', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request);
+  await login(page, ctx);
+  await page.getByRole('button', { name: '+ Reserva', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Fecha', { exact: true }).fill(ctx.date);
+  await form.getByLabel('Hora', { exact: true }).fill('14:00');
+  await form
+    .getByLabel('Nombre del cliente', { exact: true })
+    .fill('Respuesta incierta');
+  await form
+    .getByLabel('Correo de confirmación', { exact: true })
+    .fill('incierta@reservas.test');
+  await form.getByRole('checkbox').check();
+  await form
+    .getByRole('button', { name: 'Consultar mesas', exact: true })
+    .click();
+  await form
+    .getByLabel('Mesa disponible', { exact: true })
+    .selectOption(ctx.table.id);
+  const handler = async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    expect(response.status()).toBe(201);
+    await route.abort('failed');
+  };
+  await page.route(ctx.base + '/reservations', handler);
+  await form
+    .getByRole('button', { name: 'Confirmar reserva', exact: true })
+    .click();
+  await expect(form).toContainText('No se confirmó el resultado');
+  await expect(
+    form.getByRole('button', { name: 'Confirmar reserva', exact: true }),
+  ).toBeDisabled();
+  await expect(
+    form.getByLabel('Nombre del cliente', { exact: true }),
+  ).toHaveValue('Respuesta incierta');
+  const rows = await (
+    await request.get(ctx.base + '/reservations', { headers: ctx.headers })
+  ).json();
+  expect(rows).toHaveLength(1);
+  await page.unroute(ctx.base + '/reservations', handler);
+  await form
+    .getByRole('button', { name: 'Cerrar reserva', exact: true })
+    .click();
+  await expect(page.locator('.reservation-card')).toHaveCount(1);
+  await expect(page.locator('.reservation-card')).toContainText(
+    'Respuesta incierta',
+  );
+});
+
 for (const width of [360, 768, 1440])
   test(
     'agenda de reservas accesible a ' + width + ' px',
@@ -172,10 +320,8 @@ for (const width of [360, 768, 1440])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page
-        .locator('.reservations-screen')
-        .screenshot({
-          path: test.info().outputPath('reservas-' + width + '.png'),
-        });
+      await page.locator('.reservations-screen').screenshot({
+        path: test.info().outputPath('reservas-' + width + '.png'),
+      });
     },
   );
