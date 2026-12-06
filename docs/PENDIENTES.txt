@@ -14,8 +14,9 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
 - Fase 03 completada localmente: 79 Python, 32 Node, 50 E2E normales,
   6 E2E de simulacion y 4 validaciones de contrato correctas; tipos/lint pasan.
   Formato de archivos de la fase correcto; el global tiene 125 avisos previos.
-- Push verificado hasta e7b7054 en origin/feat/PWA-improvement: incluye fase03
-  y G04-T01/T02. La sesion GitHub local funciona. El error de git push del
+- Push verificado hasta 072c3dce en origin/feat/PWA-improvement: incluye fases
+  03/04 y la integracion de upstream/main. La sesion GitHub local funciona.
+  El error de git push del
   usuario correspondia a la carpeta padre, no a este repositorio.
 - G04-T01 comprobada: tablero tactil y ficha de Cocina con declaraciones
   capturadas al vender (kitchen_0012). 82 Python, 32 Node, 4 contratos y las
@@ -30,7 +31,8 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
 - G04-T04 comprobada: columnas por estacion, cantidades parciales en Mesas,
   recuperacion tras reconexion y borradores conservados. Fase04 cerrada en local:
   129 Python, 34 Node y 71 E2E normales correctas; contratos/builds/lint pasan.
-  Seis E2E de simulacion correctas. Publicar/verificar el cierre antes de G05-T01.
+  Seis E2E de simulacion correctas. Cierre publicado en 072c3dce y verificado.
+  Siguiente tarea: G05-T01 Reservas; fases05-21 permanecen pendientes.
 - Git usa el helper instalado de Brand solo en .git/config del repo;
   la configuracion global sigue intacta.
 - Nueva solicitud: sincronizar todo el original. upstream configurado y todas
@@ -43,8 +45,14 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
   repeticion completa pasa 71/71. No hay tags del original por sincronizar.
 - No se migro ninguna base manual ni se publico main. ordering_0010/0011
   requieren revisar URL/respaldo antes del uso con datos existentes.
-- PR nuevo pendiente: GitHub conector devuelve 403 al intentar crearlo hacia
-  Kamus-Ac/Softtek-final:PWA-impruvement. No afirmar que existe un PR nuevo.
+- PR #7 creado en borrador: https://github.com/Kamus-Ac/Softtek-final/pull/7
+  Destino Kamus-Ac/Softtek-final:PWA-impruvement. Origen de propuesta:
+  bdiaz/gestion-pwa-sync-072c3dce, conservada en ambos repositorios.
+  El conector devuelve 403, pero la sesion local bdiazsofttek-oss permitio
+  crear el PR. GitHub registra los repos como copias independientes, no forks
+  relacionados: fue necesaria una rama nueva en el original. No se fusiono
+  ni se cambio la rama destino. Las actualizaciones documentales se publican
+  tambien en esa propuesta; no compartir credenciales.
 - El bloque del 4 de diciembre siguiente conserva el contexto del corte previo;
   su pendiente contractual G03-T02 queda sustituido por esta actualizacion.
 

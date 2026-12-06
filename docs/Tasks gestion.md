@@ -18,7 +18,7 @@ Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este arch
 
 El estado de las fases en este archivo refleja tareas verificadas localmente. La publicación se comprueba después del push comparando el último commit local con la rama remota; un fallo de red deja pendiente la publicación, no borra trabajo válido.
 
-Continuidad (2026-12-06): resuelta la autenticación local y verificado el push hasta e7b7054 en origin/feat/PWA-improvement. Incluye el cierre de la fase 03 y G04-T01/T02. La fase 04 continúa con commits por tarea; su publicación final se comprobará al cerrarla. El PR al original sigue pendiente; no fusionar main.
+Continuidad (2026-12-06): resuelta la autenticación local y verificado el push hasta 072c3dce en origin/feat/PWA-improvement. Incluye los cierres de las fases 03 y 04 y la integración de upstream/main. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) creado en borrador hacia PWA-impruvement; no se fusionó.
 
 Sincronización solicitada por Brandon (2026-12-06): se permite adelantar las ramas del fork que sean ancestros de las del original, incluido main, exclusivamente a sus commits ya publicados. El desarrollo propio permanece en feat/PWA-improvement. Descargar todas las ramas no equivale a fusionar propuestas independientes entre sí.
 
@@ -38,7 +38,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | 01   | Resumen y base responsiva          | Completada localmente        |
 | 02   | Mesas y plano 2D y 3D              | Completada localmente        |
 | 03   | Pedidos y cuentas                  | Completada localmente        |
-| 04   | Cocina                             | Completada localmente        |
+| 04   | Cocina                             | Completada y publicada       |
 | 05   | Reservas                           | Pendiente                    |
 | 06   | Alertas                            | Pendiente                    |
 | 07   | Menú                               | Pendiente                    |
@@ -336,7 +336,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Fase 04 comprobada localmente e integración de upstream/main guardada en e789928b; las seis E2E de simulación también pasan. Publicar el cierre en origin/feat/PWA-improvement y verificar el hash remoto; después continúa G05-T01 Reservas. Las 16 ramas del original están disponibles en el fork; se conserva master y el avance propio de PWA. El PR a PWA-impruvement sigue pendiente hasta publicarlo. Las fases 05 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Continúa G05-T01 Reservas. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las fases 05 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
@@ -518,3 +518,9 @@ Con filtro de estación, la columna del ticket deriva de sus preparaciones selec
 WebSocket consulta el estado al reconectar incluso sin eventos posteriores. Conserva una actualización pendiente mientras hay campos o confirmaciones en edición y la aplica al terminar; la recarga pasiva no borra errores de operación. No reenvía escrituras. Se verifican dos estaciones usando una revisión simultánea (un éxito/un 409), reintento explícito, autor capturado aunque cambie su nombre, estación filtrada, entrega parcial desde Mesas y respuesta perdida/reconexión con borrador intacto.
 
 Evidencia: 129 Python, 34 Node, las 71 E2E normales y seis de simulación correctas. Incluye permisos, migraciones, cobro/cierre con saldo coherente, impresión, página pública, editor Zomak y piloto de visión; contratos/builds/lint/formato de cambios correctos. Capturas 360/1440 de Cocina revisadas y comprobación automática de 360/768/1440 sin desbordamiento. La primera prueba nueva de backend intentaba pagar con una transición no permitida; se corrigió para usar checkout y las cinco pruebas focalizadas pasaron, sin cambiar las reglas de negocio. No se migraron bases manuales ni se certificaron PostgreSQL, proveedor bancario o hardware físico.
+
+## Publicación y PR de integración · 2026-12-06
+
+G04-T04 quedó en 072c3dce5699a2a20245ea0a5f46ad4fa012947f; se verificó el mismo SHA en origin/feat/PWA-improvement después del push. El árbol de trabajo quedó limpio y el historial contiene upstream/main y upstream/PWA-impruvement.
+
+El conector de GitHub rechazó crear el PR con 403 Resource not accessible by integration. La sesión local, verificada como bdiazsofttek-oss sin exponer la credencial, permitió usar la API. GitHub registra ambos repositorios como independientes (fork=false, sin parent); rechazó el head entre repositorios con 422. Con el permiso de colaboración existente se publicó una rama nueva de propuesta, bdiaz/gestion-pwa-sync-072c3dce, conservada también en el fork, y se creó [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement. No se modificó la rama destino ni se fusionó el PR. Las actualizaciones de documentación posteriores se publican también en esa propuesta.
