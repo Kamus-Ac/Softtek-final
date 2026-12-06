@@ -3700,6 +3700,115 @@
           }
         }
       }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/production/{itemId}": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "itemId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Preparar/listar unidades por componente; Servicio entrega y Cocina cambia estacion con motivo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitchenProductionAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pedido con revision y cantidades actualizadas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol no autorizado para esta accion"
+          },
+          "404": {
+            "description": "Preparacion ajena o inexistente"
+          },
+          "409": {
+            "description": "Revision, cantidad o visita cambiaron"
+          },
+          "422": {
+            "description": "Cuerpo invalido"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/production-history": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Auditoria por preparacion con autor, revision y cantidades antes/despues",
+        "responses": {
+          "200": {
+            "description": "Movimientos registrados; no reconstruye eventos antiguos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KitchenProductionEvent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4681,6 +4790,14 @@
                 "priceDeltaCents": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "variant",
+                    "extra"
+                  ],
+                  "description": "Tipo capturado al vender; opcional para snapshots anteriores."
                 }
               }
             }
@@ -4762,6 +4879,17 @@
           "replayed": {
             "type": "boolean",
             "description": "Solo presente en una respuesta de reintento recuperado."
+          },
+          "production": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KitchenProductionSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preparaciones fisicas (platillo y extras tipados). No modifica cantidades/importes comerciales; opciones antiguas sin tipo permanecen con el platillo."
           }
         }
       },
@@ -5500,6 +5628,294 @@
           "profileRevision"
         ],
         "title": "KitchenSnapshot",
+        "type": "object"
+      },
+      "KitchenProductionAction": {
+        "properties": {
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "componentId": {
+            "default": "base",
+            "pattern": "^[a-z0-9-]{1,50}$",
+            "title": "Componentid",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "prepare",
+              "ready",
+              "serve",
+              "station"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 99,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "action"
+        ],
+        "title": "ProductionAction",
+        "type": "object"
+      },
+      "KitchenProductionLine": {
+        "properties": {
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "componentId": {
+            "title": "Componentid",
+            "type": "string"
+          },
+          "componentName": {
+            "title": "Componentname",
+            "type": "string"
+          },
+          "componentKind": {
+            "enum": [
+              "dish",
+              "extra"
+            ],
+            "title": "Componentkind",
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "pending": {
+            "minimum": 0,
+            "title": "Pending",
+            "type": "integer"
+          },
+          "preparing": {
+            "minimum": 0,
+            "title": "Preparing",
+            "type": "integer"
+          },
+          "ready": {
+            "minimum": 0,
+            "title": "Ready",
+            "type": "integer"
+          },
+          "served": {
+            "minimum": 0,
+            "title": "Served",
+            "type": "integer"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stationlabel"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          }
+        },
+        "required": [
+          "itemId",
+          "componentId",
+          "componentName",
+          "componentKind",
+          "quantity",
+          "pending",
+          "preparing",
+          "ready",
+          "served",
+          "stationLabel",
+          "startedAt"
+        ],
+        "title": "ProductionLine",
+        "type": "object"
+      },
+      "KitchenProductionSummary": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/KitchenProductionLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "tracked": {
+            "title": "Tracked",
+            "type": "boolean"
+          },
+          "hasLegacyOptions": {
+            "title": "Haslegacyoptions",
+            "type": "boolean"
+          },
+          "soldQuantity": {
+            "minimum": 1,
+            "title": "Soldquantity",
+            "type": "integer"
+          },
+          "quantity": {
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "pending": {
+            "minimum": 0,
+            "title": "Pending",
+            "type": "integer"
+          },
+          "preparing": {
+            "minimum": 0,
+            "title": "Preparing",
+            "type": "integer"
+          },
+          "ready": {
+            "minimum": 0,
+            "title": "Ready",
+            "type": "integer"
+          },
+          "served": {
+            "minimum": 0,
+            "title": "Served",
+            "type": "integer"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          }
+        },
+        "required": [
+          "lines",
+          "tracked",
+          "hasLegacyOptions",
+          "soldQuantity",
+          "quantity",
+          "pending",
+          "preparing",
+          "ready",
+          "served",
+          "startedAt"
+        ],
+        "title": "ProductionSummary",
+        "type": "object"
+      },
+      "KitchenProductionEvent": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "componentId": {
+            "title": "Componentid",
+            "type": "string"
+          },
+          "orderRevision": {
+            "minimum": 1,
+            "title": "Orderrevision",
+            "type": "integer"
+          },
+          "actorId": {
+            "title": "Actorid",
+            "type": "string"
+          },
+          "actorName": {
+            "title": "Actorname",
+            "type": "string"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "title": "Occurredat",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/KitchenProductionLine"
+          },
+          "after": {
+            "$ref": "#/components/schemas/KitchenProductionLine"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "componentId",
+          "orderRevision",
+          "actorId",
+          "actorName",
+          "action",
+          "quantity",
+          "reason",
+          "occurredAt",
+          "before",
+          "after"
+        ],
+        "title": "ProductionEvent",
         "type": "object"
       }
     }

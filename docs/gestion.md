@@ -154,9 +154,19 @@ El tablero separa **Pendientes**, **En preparación** y **Listos**, con búsqued
 
 Gerencia abre **Menú → Ficha de Cocina** para declarar alérgenos, estación y minutos estimados de preparación. Guardar comprueba la revisión; ante conflicto se conserva el formulario y **Descartar y consultar ficha** obtiene la versión actual. La declaración se captura en cada línea de pedidos nuevos y no cambia retroactivamente al editar el catálogo. Debe incluir las opciones que correspondan; no hay un cálculo automático de alérgenos por ingrediente.
 
-Las acciones completas mantienen sus permisos: Cocina prepara y marca listo; Servicio entrega. Preparación y entrega se pausan ante error de consulta o desconexión. Las cancelaciones de Servicio conservan confirmación, motivo y revisión. La entrega parcial por unidades se sigue en G04-T02; esta primera tarea no la certifica.
+Las acciones completas mantienen sus permisos: Cocina prepara y marca listo; Servicio entrega. Preparación y entrega se pausan ante error de consulta o desconexión. Las cancelaciones de Servicio conservan confirmación, motivo y revisión; no se admite cancelar el pedido completo si ya tiene alguna preparación entregada.
 
 Requiere la migración aditiva kitchen_0012. Las pruebas utilizan bases temporales; antes de migrar datos existentes, revisar URL y respaldo. La declaración solo se administra y consulta en Gestión; no se presenta como integración terminada del catálogo público.
+
+### Estaciones y entregas por unidades
+
+En Cocina o Pedidos, **Preparación por unidades** distingue unidades vendidas de preparaciones físicas: dos platillos con un extra seleccionado producen dos platillos y dos extras, conservando una sola línea de venta y su precio. Las variantes forman parte del platillo. Los pedidos anteriores sin tipo de opción conservan las opciones juntas; no se reconstruyen extras a partir del catálogo actual.
+
+Usa **Preparar unidades**, **Marcar unidades listas** o **Entregar unidades**, captura la cantidad y confirma. Cocina no entrega; Servicio no prepara ni cambia estación. **Cambiar estación** requiere motivo y conserva cantidades. Con un filtro de estación, las acciones del pedido completo quedan deshabilitadas y las acciones por preparación siguen disponibles. Sin filtro, los controles anteriores actúan sobre lo que falte del pedido.
+
+El **Historial de preparaciones** muestra autor, motivo, revisión y estado anterior/posterior. Si se pierde una respuesta, la confirmación conserva tu intención aunque el ticket cambie de columna. Consulta el resultado antes de repetir: el reintento con la revisión anterior se rechaza y no mueve unidades otra vez. Cierra la confirmación y revisa el ticket para iniciar una intención nueva. No hay reenvíos automáticos ni escritura offline.
+
+Una preparación lista puede entregarse aunque otras sigan pendientes. El pedido se considera entregado cuando lo están todos sus componentes; el cobro mantiene esa condición y el saldo correspondiente. Requiere kitchen_0013. API: POST orders/{id}/production/{itemId}, con componente/cantidad/revisión; GET orders/{id}/production-history para su bitácora, dentro del restaurante autorizado.
 
 ## Pruebas generales sin interferir con desarrollo
 

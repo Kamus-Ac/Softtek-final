@@ -12,6 +12,7 @@ from restaurant_backend.database.models import (
     VisionState,
 )
 from restaurant_backend.modules.floor.availability import require_ready
+from restaurant_backend.modules.kitchen import production
 from restaurant_backend.modules.ordering import history
 from restaurant_backend.modules.ordering import service as ordering
 from restaurant_backend.modules.ordering.models import OrderState
@@ -79,8 +80,12 @@ def order_view(db, order, context=None):
             )
         )
     )
+    lines = list(lines)
     return {
         **serialize(order, exclude=("restaurant_id",)),
+        "production": production.view(
+            db, order, lines, details, context.get("production") if context else None
+        ),
         "tableLabel": table.label,
         "revision": state.revision if state else 0,
         "visitId": state.visit_id if state else None,
@@ -112,6 +117,7 @@ def orders(db, rid):
         },
         "details": ordering.line_details(db, rid),
         "items": items,
+        "production": production.states(db, rid),
     }
     return [order_view(db, row, context) for row in rows]
 
@@ -190,9 +196,14 @@ def transition(db, rid, oid, status, user, expected_revision=None, reason=""):
         from restaurant_backend.modules.ordering.payments import guard_changes
 
         require(bool(reason.strip()), "Indica el motivo de cancelación")
+        require(
+            not production.has_served(db, row), "No se puede cancelar un pedido con entregas parciales", 409
+        )
         state = db.get(OrderState, oid)
         guard_changes(db, rid, state.visit_id if state else None)
     old_status = row.status
+    if status in {"preparing", "ready", "served"}:
+        production.bulk(db, row, status, user)
     row.status, row.updated_at = status, utcnow()
     history.record(db, row, old_status, user, reason.strip())
     if status == "served":

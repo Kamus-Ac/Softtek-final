@@ -21,7 +21,11 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
   el pendiente de push/PR y los commits por tarea. Ver Tasks gestion.md.
 - G04-T01 comprobada: tablero tactil y ficha de Cocina con declaraciones
   capturadas al vender (kitchen_0012). 82 Python, 32 Node, 4 contratos y las
-  27 E2E afectadas repetidas con exito. Continua G04-T02; fase 04 abierta.
+  27 E2E afectadas repetidas con exito. Commit f16d2e5.
+- G04-T02 comprobada: preparaciones por platillo/extra, estaciones y entregas
+  parciales con auditoria (kitchen_0013), sin cambiar cantidades/importes
+  vendidos. 86 Python/32 Node en regresion y 10 Python focalizadas posteriores;
+  30 E2E afectadas repetidas con exito. Continua G04-T03; fase 04 abierta.
 - Push intentado pero bloqueado por autenticacion local: el helper global
   apunta a C:/Users/nancy. Existe el gestor de Brand en PortableGit/ucrt64/bin,
   pero tampoco tiene una sesion guardada. Se probo como override temporal,

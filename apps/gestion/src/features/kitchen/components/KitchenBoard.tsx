@@ -1,12 +1,13 @@
 'use client';
 import { useId, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
-import type { Order } from '@/types/domain';
+import type { Order, OrderItem } from '@/types/domain';
 import { kitchen, service } from '@/config/navigation';
 import { dateTime } from '@/lib/format';
 import { OrderHistory } from '@/features/orders/components/OrderHistory';
 import { OrderDocuments } from '@/features/orders/components/OrderDocuments';
 import { CancelOrder } from '@/features/orders/components/CancelOrder';
+import { OrderProduction } from './OrderProduction';
 
 const lanes = [
   ['new', 'Pendientes'],
@@ -29,13 +30,18 @@ export function KitchenBoard({
     ['new', 'preparing', 'ready'].includes(order.status),
   );
   const stations = [
-    ...new Set(
-      orders.flatMap((order) =>
-        (order.items || []).map(
-          (line) => line.kitchen?.stationLabel || 'Sin estación',
-        ),
+    ...new Set([
+      ...orders.flatMap((order) =>
+        order.production
+          ? order.production.lines.map(
+              (line) => line.stationLabel || 'Sin estación',
+            )
+          : (order.items || []).map(
+              (line) => line.kitchen?.stationLabel || 'Sin estación',
+            ),
       ),
-    ),
+      ...(station ? [station] : []),
+    ]),
   ].sort();
   const matches = (order: Order) => {
     const text = [
@@ -53,20 +59,34 @@ export function KitchenBoard({
     return (
       text.includes(query.trim().toLocaleLowerCase('es')) &&
       (!station ||
-        (order.items || []).some(
-          (line) => (line.kitchen?.stationLabel || 'Sin estación') === station,
-        ))
+        (order.production
+          ? order.production.lines.some(
+              (line) => (line.stationLabel || 'Sin estación') === station,
+            )
+          : (order.items || []).some(
+              (line) =>
+                (line.kitchen?.stationLabel || 'Sin estación') === station,
+            )))
     );
   };
   const paused = c.busy || c.offline || !!c.error || c.loading;
+  const currentStation = (order: Order, item: OrderItem) => {
+    const saved = order.production?.lines.find(
+      (line) => line.itemId === item.id && line.componentId === 'base',
+    );
+    return (
+      (saved ? saved.stationLabel : item.kitchen?.stationLabel) ||
+      'Sin estación'
+    );
+  };
   return (
     <section className="kitchen-screen" aria-label="Tablero de Cocina">
       <div className="kitchen-heading">
         <div>
           <h2>Tickets de preparación</h2>
           <p>
-            Notas y opciones junto a cada platillo. Las acciones actuales
-            afectan al pedido completo.
+            Prepara y entrega unidades de platillos y extras. El ticket conserva
+            sus notas y cantidades vendidas.
           </p>
         </div>
         <button disabled={c.loading || c.offline} onClick={c.refresh}>
@@ -169,9 +189,7 @@ export function KitchenBoard({
                             <strong>
                               {line.quantity} × {line.name}
                             </strong>
-                            <span>
-                              {line.kitchen?.stationLabel || 'Sin estación'}
-                            </span>
+                            <span>{currentStation(order, line)}</span>
                           </div>
                           {!!line.choices.length && (
                             <p>
@@ -210,7 +228,7 @@ export function KitchenBoard({
                     )}
                     {kitchen(role) && status === 'new' && (
                       <button
-                        disabled={paused}
+                        disabled={paused || !!station}
                         onClick={() => transition(order, 'preparing')}
                       >
                         Preparar
@@ -218,7 +236,7 @@ export function KitchenBoard({
                     )}
                     {kitchen(role) && status === 'preparing' && (
                       <button
-                        disabled={paused}
+                        disabled={paused || !!station}
                         onClick={() => transition(order, 'ready')}
                       >
                         Listo para entregar
@@ -226,13 +244,25 @@ export function KitchenBoard({
                     )}
                     {service(role) && status === 'ready' && (
                       <button
-                        disabled={paused}
+                        disabled={paused || !!station}
                         onClick={() => transition(order, 'served')}
                       >
                         Marcar entregado
                       </button>
                     )}
                   </div>
+                  {station && (
+                    <p className="kitchen-scope">
+                      Con filtro de estación, usa las acciones por preparación.
+                      Las acciones del pedido completo requieren mostrar todas
+                      las estaciones.
+                    </p>
+                  )}
+                  <OrderProduction
+                    c={c}
+                    order={order}
+                    stationFilter={station}
+                  />
                   <OrderHistory
                     c={c}
                     orderId={order.id}

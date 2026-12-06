@@ -57,7 +57,9 @@ Los **abonos y devoluciones demo** están en [payments.py](../../services/src/re
 
 La **cancelación con motivo** se confirma en [CancelOrder.tsx](../../apps/gestion/src/features/orders/components/CancelOrder.tsx). [AccountAuditDetails.tsx](../../apps/gestion/src/features/orders/components/AccountAuditDetails.tsx) presenta los snapshots sensibles del historial y [TableBalance.tsx](../../apps/gestion/src/features/orders/components/TableBalance.tsx) consulta saldo neto desde la ficha de Mesas. Las regresiones de motivo, permisos, concurrencia y precios históricos están en [test_order_audit.py](../../services/tests/test_order_audit.py).
 
-El **tablero de Cocina** es [KitchenBoard.tsx](../../apps/gestion/src/features/kitchen/components/KitchenBoard.tsx). Gerencia declara alérgenos/estación/estimación con [ProductKitchenEditor.tsx](../../apps/gestion/src/features/kitchen/components/ProductKitchenEditor.tsx) y [kitchen/profiles.py](../../services/src/restaurant_backend/modules/kitchen/profiles.py); [0012_kitchen_profiles.py](../../services/migrations/versions/0012_kitchen_profiles.py) crea la tabla aditiva. Ordering captura esa declaración en el snapshot de cada línea vendida. Se comprueba en [test_kitchen_profiles.py](../../services/tests/test_kitchen_profiles.py) y [gestion-kitchen.spec.js](../../tests/gestion-kitchen.spec.js). Las entregas parciales todavía corresponden a G04-T02.
+El **tablero de Cocina** es [KitchenBoard.tsx](../../apps/gestion/src/features/kitchen/components/KitchenBoard.tsx). Gerencia declara alérgenos/estación/estimación con [ProductKitchenEditor.tsx](../../apps/gestion/src/features/kitchen/components/ProductKitchenEditor.tsx) y [kitchen/profiles.py](../../services/src/restaurant_backend/modules/kitchen/profiles.py); [0012_kitchen_profiles.py](../../services/migrations/versions/0012_kitchen_profiles.py) crea la tabla aditiva. Ordering captura esa declaración en el snapshot de cada línea vendida. Se comprueba en [test_kitchen_profiles.py](../../services/tests/test_kitchen_profiles.py) y [gestion-kitchen.spec.js](../../tests/gestion-kitchen.spec.js).
+
+Las **entregas parciales de platillos/extras** están en [kitchen/production.py](../../services/src/restaurant_backend/modules/kitchen/production.py), con estados/bitácora en [production_models.py](../../services/src/restaurant_backend/modules/kitchen/production_models.py) y migración [0013_kitchen_units.py](../../services/migrations/versions/0013_kitchen_units.py). [OrderProduction.tsx](../../apps/gestion/src/features/kitchen/components/OrderProduction.tsx) presenta cantidades e historial; [ProductionActions.tsx](../../apps/gestion/src/features/kitchen/components/ProductionActions.tsx) mantiene la confirmación estable al mover tickets de columna. Las cantidades de preparación se separan de las líneas/importes comerciales y cada acción comprueba la revisión del pedido. Pruebas: [test_kitchen_production.py](../../services/tests/test_kitchen_production.py).
 
 <a id="2-arbol-general-y-comunicacion"></a>
 
@@ -224,6 +226,8 @@ Reglas importantes:
                             '-- 0009_ordering_history.py  ordering_0009    Revisiones, eventos y recibos
                                 '-- 0010_ordering_accounts.py  ordering_0010    Cuentas y traslados
                                     '-- 0011_ordering_payments.py  ordering_0011    Libro de pagos demo
+                                        '-- 0012_kitchen_profiles.py  kitchen_0012    Declaraciones de preparación
+                                            '-- 0013_kitchen_units.py  kitchen_0013    Unidades, estaciones y bitácora
 ```
 
 [cli.py](../../services/src/restaurant_backend/cli.py) ejecuta `alembic upgrade head` con el comando:
@@ -695,7 +699,7 @@ No interpretar este mapa como una declaración de que toda la aplicación está 
 - Inventario y las ampliaciones de fases 03–21 siguen en [Tasks gestion.md](<../Tasks gestion.md>).
 - Cobros y correo son demo; no hay garantía de pago real ni envío por un proveedor externo.
 - El conteo/avance de comida del diorama es declarado; SAM/DINO no está identificando automáticamente platos, emociones o la distribución física del restaurante.
-- Captura en vivo, reconocimiento automático de roles, reconstrucción del salón y entrega parcial comercial por línea siguen pendientes.
+- Captura en vivo, reconocimiento automático de roles y reconstrucción del salón siguen pendientes. La entrega por unidades de platillo/extra se registra manualmente desde Cocina/Pedidos; no se deduce de la cámara.
 - PostgreSQL real y las plataformas finales de despliegue no se consideran validados por la beta local.
 - La validación automatizada del 3D no certifica FPS en hardware físico ni aceptación estética o ahorro de tiempo con usuarios reales.
 

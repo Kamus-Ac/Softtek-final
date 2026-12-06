@@ -126,6 +126,7 @@ def resolve_lines(db, rid, lines):
                     "id": choice.id,
                     "groupId": group.id,
                     "groupName": group.name,
+                    "kind": group.kind,
                     "name": choice.name,
                     "priceDeltaCents": choice.price_delta_cents,
                 }

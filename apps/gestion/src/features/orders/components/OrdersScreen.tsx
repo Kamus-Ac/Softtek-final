@@ -8,7 +8,16 @@ import { OrderDocuments } from './OrderDocuments';
 import { OrderAccounts } from './OrderAccounts';
 import { CancelOrder } from './CancelOrder';
 import { KitchenBoard } from '@/features/kitchen/components/KitchenBoard';
+import { OrderProduction } from '@/features/kitchen/components/OrderProduction';
+import { ProductionProvider } from '@/features/kitchen/components/ProductionActions';
 export function OrdersScreen({ c }: { c: Workspace }) {
+  return (
+    <ProductionProvider key={c.base + '/' + c.session!.user.id} c={c}>
+      <OrdersContent c={c} />
+    </ProductionProvider>
+  );
+}
+function OrdersContent({ c }: { c: Workspace }) {
   const role = c.session!.user.role;
   const transition = (order: Order, status: string) =>
     void c.run(async () => {
@@ -61,6 +70,7 @@ export function OrdersScreen({ c }: { c: Workspace }) {
         {dateTime(o.updatedAt || o.createdAt)}
       </small>
       <OrderHistory c={c} orderId={o.id} revision={o.revision ?? 0} />
+      <OrderProduction c={c} order={o} />
       <OrderDocuments c={c} order={o} />
       <OrderAccounts c={c} order={o} />
       <div className="actions">

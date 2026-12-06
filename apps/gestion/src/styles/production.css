@@ -1,0 +1,67 @@
+.production-tracker {
+  min-width: 0;
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #c2d4c8;
+  border-radius: 10px;
+  background: #f7faf7;
+  overflow-wrap: anywhere;
+}
+.production-lines {
+  list-style: none;
+  padding: 0;
+}
+.production-lines > li {
+  border-top: 1px solid #cfddd3;
+  padding: 14px 0;
+}
+.production-lines h5 {
+  font-size: 1rem;
+  margin: 0 0 9px;
+}
+.production-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.production-counts > div {
+  background: #fff;
+  border: 1px solid #cfddd3;
+  border-radius: 7px;
+  padding: 8px;
+}
+.production-counts dt {
+  font-size: 0.85rem;
+}
+.production-counts dd {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.production-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.production-actions button {
+  flex: 1 1 130px;
+  min-height: 48px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.production-tracker summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.production-history {
+  padding-left: 20px;
+}
+.production-history li {
+  margin: 12px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #cfddd3;
+}
+.production-history p {
+  font-size: 0.875rem;
+}

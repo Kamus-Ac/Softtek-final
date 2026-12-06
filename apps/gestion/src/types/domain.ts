@@ -75,6 +75,7 @@ export interface OrderItem {
   priceCents: number;
   notes: string;
   choices: {
+    kind?: 'variant' | 'extra';
     id: string;
     groupId: string;
     groupName: string;
@@ -83,6 +84,7 @@ export interface OrderItem {
   }[];
 }
 export interface Order {
+  production?: ProductionSummary | null;
   id: string;
   revision?: number;
   visitId?: string | null;
@@ -95,6 +97,31 @@ export interface Order {
   createdAt: string;
   updatedAt?: string;
   items?: OrderItem[];
+}
+export interface ProductionLine {
+  itemId: string;
+  componentId: string;
+  componentName: string;
+  componentKind: 'dish' | 'extra';
+  quantity: number;
+  pending: number;
+  preparing: number;
+  ready: number;
+  served: number;
+  stationLabel: string | null;
+  startedAt: string | null;
+}
+export interface ProductionSummary {
+  lines: ProductionLine[];
+  tracked: boolean;
+  hasLegacyOptions: boolean;
+  soldQuantity: number;
+  quantity: number;
+  pending: number;
+  preparing: number;
+  ready: number;
+  served: number;
+  startedAt: string | null;
 }
 export interface Reservation {
   id: string;

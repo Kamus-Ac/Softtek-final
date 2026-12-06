@@ -116,7 +116,10 @@ Cierre: un recorrido de pedido hasta liberar la mesa conserva saldos correctos y
 
   Comprobada (2026-12-06): tablero propio adaptable, búsqueda/filtro, notas y opciones junto a cantidades; ficha de Cocina revisable por gerencia con alérgenos/estación/estimación capturados al vender. 82 Python, 32 Node y cuatro validaciones de contrato correctas. Las 27 E2E afectadas pasan tras corregir cinco fallos de la primera corrida de 54; los otros 49 recorridos de esa corrida pasaron. Capturas 360/768/1440 revisadas. Estaciones por unidad y entregas parciales siguen en T02.
 
-- [ ] G04-T02 Integrar estaciones, líneas y entregas parciales según el contrato acordado, sin tratar todo el pedido como una sola línea. A14.
+- [x] G04-T02 Integrar estaciones, líneas y entregas parciales según el contrato acordado, sin tratar todo el pedido como una sola línea. A14.
+
+  Comprobada (2026-12-06): platillos y extras tipados se preparan/listan/entregan por cantidades independientes y se reasignan con motivo. Se conservan líneas e importes vendidos; el cierre exige terminar todas las preparaciones. 86 Python y 32 Node en regresión completa; diez Python focalizadas tras ajustar auditoría (incluyen una prueba nueva), contratos/roles/migraciones correctos. Las 30 E2E afectadas pasan tras corregir los dos fallos de la primera corrida de 57. No se reconstruyen extras antiguos desde el catálogo actual.
+
 - [ ] G04-T03 Mostrar tiempo real y estimado diferenciados, avisos opcionales y recuperación autorizada de tickets marcados por error. A14.
 - [ ] G04-T04 Probar actualizaciones simultáneas, cambios de estación, reconexión y entrega; mantener intactos los permisos de cocina y mesero.
 
@@ -326,7 +329,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Fase 03 comprobada localmente en 0700cb7; el push al fork sigue pendiente de iniciar sesión en GitHub. Por la excepción de continuidad de esta entrega se cerró G04-T01 localmente y continúa G04-T02, estaciones y entregas parciales por preparación. Las fases 04 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Fase 03 comprobada localmente en 0700cb7; el push al fork sigue pendiente de iniciar sesión en GitHub. Por la excepción de continuidad de esta entrega se cerraron G04-T01 y T02 localmente y continúa G04-T03, tiempos/avisos y recuperación autorizada. Las fases 04 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
@@ -472,3 +475,13 @@ Se retoma por la nueva indicación de intentar todas las tareas posibles, con la
 Evidencia: 82 Python, 32 Node y cuatro validaciones de contrato correctas; tipos/lint de Gestión, Ruff y builds E2E de ambas apps correctos. La primera corrida normal tuvo 49 éxitos y cinco fallos: encabezado duplicado, selector sin etiqueta exacta en tres anchos y cancelación de Servicio ausente en Cocina. Se corrigió la interfaz conservando las pruebas; las 27 E2E de las suites afectadas se repitieron con éxito, incluidos esos cinco casos. Capturas a 360/768/1440 revisadas sin desbordamiento y botones de al menos 44 px. Los enlaces del mapa se verificaron otra vez.
 
 Migración aditiva kitchen_0012 probada en los recorridos de upgrade/downgrade SQLite. Ninguna base manual fue migrada ni reiniciada; PostgreSQL real sigue pendiente. La ficha prepara estación y minutos estimados, pero no implementa aún seguimiento por unidad, entrega parcial, reloj ni recuperación de tickets. T02 a T04 siguen abiertas. Commit propio G04-T01; la fase 04 continúa en curso.
+
+## Fase 04 · G04-T02 · 2026-12-06
+
+G04-T01 está en f16d2e5. Se agregan estados por preparación y una bitácora SQL aditiva kitchen_0013: cantidades pendientes, preparando, listas y entregadas; estación, primer inicio y autor/revisión de cada operación. Cada platillo vendido mantiene su cantidad/precio originales. Los extras con tipo capturado al vender se producen por separado; las variantes acompañan al platillo. Para opciones antiguas sin tipo se conserva la preparación conjunta, sin consultar el catálogo actual para reconstruirlas.
+
+Cocina prepara/lista y cambia estación con motivo; Servicio entrega. La revisión del pedido serializa todas las acciones y no permite cantidades negativas, superiores a lo disponible, componentes ajenos o acciones sobre pedidos cerrados. Las acciones completas de clientes anteriores actualizan las preparaciones restantes; su auditoría cuenta solo unidades realmente movidas. Cambiar estación mueve cero unidades. Entregas parciales bloquean cancelaciones completas y el cierre sigue exigiendo todos los componentes entregados, sin duplicar el importe comercial.
+
+La confirmación vive fuera de las columnas: una respuesta perdida puede mover el ticket sin borrar cantidad/motivo ni cambiar la revisión de la intención. El mismo reintento obsoleto recibe 409. El filtro de estación muestra las preparaciones correspondientes y deshabilita acciones del pedido completo para evitar afectar otras estaciones. Historial visible con autor, motivo y cantidades/estaciones antes y después.
+
+Evidencia: regresión de 86 Python y 32 Node correcta; las diez Python focalizadas posteriores pasan (incluyen la nueva prueba de cantidades auditadas), con migraciones y DTO/contrato. Primera E2E conjunta: 55/57 correctas; detectó un auxiliar de prueba mal declarado y pérdida de confirmación al cambiar de columna. Corregidos y repetidas las 30 E2E afectadas con éxito. Tipos/builds E2E de ambas apps, lint/Ruff y cuatro validaciones OpenAPI correctos. Capturas de tablero y confirmación móvil revisadas. No se modificó una base manual. T03/T04 siguen abiertas y no hay publicación nueva.

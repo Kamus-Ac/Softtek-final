@@ -44,18 +44,18 @@ async function setup(request) {
   ).json();
   return { r, headers, base, table, product };
 }
-async function login(page, ctx) {
+async function login(page, ctx, email = 'plataforma@demo.local') {
   await page.goto(GESTION);
-  await page
-    .getByLabel('Correo', { exact: true })
-    .fill('plataforma@demo.local');
+  await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
   const menu = page.getByRole('button', { name: 'Abrir menú', exact: true });
   if (await menu.isVisible()) await menu.click();
-  await page
-    .getByRole('combobox', { name: 'Restaurante', exact: true })
-    .selectOption(ctx.r.id);
+  const restaurant = page.getByRole('combobox', {
+    name: 'Restaurante',
+    exact: true,
+  });
+  if (await restaurant.count()) await restaurant.selectOption(ctx.r.id);
 }
 async function create(request, ctx) {
   const response = await request.post(ctx.base + '/orders', {
@@ -133,6 +133,283 @@ test('ficha declarada en Menú conserva notas y alérgenos vendidos en Cocina', 
   expect(orders[0].items).toEqual(saved.items);
   expect(orders[0].status).toBe('served');
 });
+async function moveUnits(page, preparation, action, quantity) {
+  await preparation.getByRole('button', { name: action, exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByLabel('Unidades a mover', { exact: true })
+    .fill(String(quantity));
+  await dialog
+    .getByRole('button', { name: 'Confirmar movimiento', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+}
+
+test('platillos y extras cambian de estación y se entregan por unidades sin duplicar la cuenta', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request);
+  expect(
+    (
+      await request.put(ctx.base + '/products/' + ctx.product.id + '/options', {
+        headers: ctx.headers,
+        data: {
+          expectedRevision: 0,
+          groups: [
+            {
+              id: 'extras',
+              name: 'Extras',
+              kind: 'extra',
+              minSelections: 0,
+              maxSelections: 1,
+              choices: [
+                { id: 'cheese', name: 'Queso extra', priceDeltaCents: 2000 },
+              ],
+            },
+          ],
+        },
+      })
+    ).ok(),
+  ).toBe(true);
+  const saved = await (
+    await request.post(ctx.base + '/orders', {
+      headers: ctx.headers,
+      data: {
+        tableId: ctx.table.id,
+        items: [
+          {
+            productId: ctx.product.id,
+            quantity: 2,
+            choices: ['cheese'],
+            notes: 'Preparaciones independientes',
+          },
+        ],
+      },
+    })
+  ).json();
+  await login(page, ctx);
+  await nav(page, 'Cocina');
+  const ticket = page.locator('.kitchen-ticket');
+  const dish = ticket.locator('[data-component="base"]');
+  const extra = ticket.locator('[data-component="extra-cheese"]');
+  await expect(extra).toContainText('Queso extra');
+  await extra
+    .getByRole('button', { name: 'Cambiar estación', exact: true })
+    .click();
+  const assignment = page.getByRole('dialog');
+  await assignment.getByLabel('Nueva estación', { exact: true }).fill('Barra');
+  await assignment
+    .getByLabel('Motivo del cambio de estación', { exact: true })
+    .fill('Extra preparado por otra estación');
+  await assignment
+    .getByRole('button', { name: 'Confirmar movimiento', exact: true })
+    .click();
+  await expect(assignment).toHaveCount(0);
+  await page.getByLabel('Estación', { exact: true }).selectOption('Barra');
+  await expect(ticket.locator('.production-lines > li')).toHaveCount(1);
+  await expect(
+    ticket.getByRole('button', { name: 'Preparar', exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel('Estación', { exact: true }).selectOption('');
+  await moveUnits(page, dish, 'Preparar unidades', 1);
+  await moveUnits(page, dish, 'Marcar unidades listas', 1);
+  await moveUnits(page, dish, 'Entregar unidades', 1);
+  let current = (
+    await (
+      await request.get(ctx.base + '/orders', { headers: ctx.headers })
+    ).json()
+  )[0];
+  expect(current.status).toBe('preparing');
+  expect(current.production.served).toBe(1);
+  expect(
+    (
+      await request.post(ctx.base + '/tables/' + ctx.table.id + '/checkout', {
+        headers: ctx.headers,
+      })
+    ).status(),
+  ).toBe(409);
+  expect(
+    (
+      await request.patch(ctx.base + '/orders/' + current.id, {
+        headers: ctx.headers,
+        data: { expectedRevision: current.revision, status: 'ready' },
+      })
+    ).ok(),
+  ).toBe(true);
+  await page
+    .getByRole('button', { name: 'Actualizar Cocina', exact: true })
+    .click();
+  await moveUnits(page, extra, 'Entregar unidades', 1);
+  await moveUnits(page, dish, 'Entregar unidades', 1);
+  await moveUnits(page, extra, 'Entregar unidades', 1);
+  await expect(ticket).toHaveCount(0);
+  current = (
+    await (
+      await request.get(ctx.base + '/orders', { headers: ctx.headers })
+    ).json()
+  )[0];
+  expect(current.items).toEqual(saved.items);
+  expect(current.totalCents).toBe(28000);
+  expect(current.production.quantity).toBe(4);
+  expect(current.production.served).toBe(4);
+  const unitHistory = await (
+    await request.get(
+      ctx.base + '/orders/' + saved.id + '/production-history',
+      { headers: ctx.headers },
+    )
+  ).json();
+  expect(
+    Object.fromEntries(
+      unitHistory
+        .filter((entry) => entry.action === 'bulk-ready')
+        .map((entry) => [entry.componentId, entry.quantity]),
+    ),
+  ).toEqual({ base: 1, 'extra-cheese': 2 });
+  const bill = await (
+    await request.get(
+      ctx.base + '/floor-visits/' + saved.visitId + '/accounts',
+      { headers: ctx.headers },
+    )
+  ).json();
+  expect(bill.totalCents).toBe(28000);
+  expect(bill.lines[0].quantity).toBe(2);
+  expect(
+    (
+      await request.post(ctx.base + '/tables/' + ctx.table.id + '/checkout', {
+        headers: ctx.headers,
+      })
+    ).status(),
+  ).toBe(200);
+});
+
+test('una respuesta perdida por unidad conserva la intención y no prepara dos veces', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  const ctx = await setup(request);
+  const saved = await create(request, ctx);
+  await login(page, ctx);
+  await nav(page, 'Cocina');
+  let dropped = false;
+  await page.route('**/orders/' + saved.id + '/production/*', async (route) => {
+    if (!dropped && route.request().method() === 'POST') {
+      dropped = true;
+      await route.fetch();
+      await route.abort('failed');
+    } else await route.continue();
+  });
+  const dish = page.locator('[data-component="base"]');
+  await dish
+    .getByRole('button', { name: 'Preparar unidades', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Unidades a mover', { exact: true }).fill('1');
+  await dialog
+    .getByLabel('Nota del movimiento (opcional)', { exact: true })
+    .fill('Primera unidad');
+  await dialog
+    .getByRole('button', { name: 'Confirmar movimiento', exact: true })
+    .click();
+  await expect(dialog.getByRole('alert')).toContainText('Consulta el ticket');
+  await expect(
+    dialog.getByLabel('Unidades a mover', { exact: true }),
+  ).toHaveValue('1');
+  await expect(
+    dialog.getByLabel('Nota del movimiento (opcional)', { exact: true }),
+  ).toHaveValue('Primera unidad');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await dialog.screenshot({
+    path: test.info().outputPath('produccion-conflicto-360.png'),
+  });
+  await dialog
+    .getByRole('button', { name: 'Confirmar movimiento', exact: true })
+    .click();
+  await expect(dialog.getByRole('alert')).toContainText('El pedido cambió');
+  await dialog
+    .getByRole('button', { name: 'Cerrar movimiento', exact: true })
+    .click();
+  const rows = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  expect(rows[0].production.preparing).toBe(1);
+  expect(rows[0].production.pending).toBe(1);
+  expect(rows[0].items).toEqual(saved.items);
+  const history = await (
+    await request.get(
+      ctx.base + '/orders/' + saved.id + '/production-history',
+      { headers: ctx.headers },
+    )
+  ).json();
+  expect(history).toHaveLength(1);
+  await page.getByText('Historial de preparaciones', { exact: true }).click();
+  await expect(page.locator('.production-history')).toContainText(
+    'Primera unidad',
+  );
+  await expect(page.locator('.production-history')).toContainText(
+    'Antes: 2 pendientes',
+  );
+});
+
+test('Cocina no entrega unidades y Servicio no prepara ni cambia estaciones', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request);
+  let saved = await create(request, ctx);
+  for (const status of ['preparing', 'ready']) {
+    const changed = await request.patch(ctx.base + '/orders/' + saved.id, {
+      headers: ctx.headers,
+      data: { status, expectedRevision: saved.revision },
+    });
+    expect(changed.ok()).toBe(true);
+    saved = await changed.json();
+  }
+  const accounts = {};
+  for (const role of ['cocina', 'mesero']) {
+    const email = role + '-' + ctx.r.slug + '@qa.test';
+    accounts[role] = email;
+    expect(
+      (
+        await request.post(ctx.base + '/users', {
+          headers: ctx.headers,
+          data: { name: 'QA ' + role, email, password: 'demo1234', role },
+        })
+      ).status(),
+    ).toBe(201);
+  }
+  await login(page, ctx, accounts.cocina);
+  await nav(page, 'Cocina');
+  await expect(page.locator('.production-tracker')).toContainText(
+    'Listas para entregar: 2',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Entregar unidades', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Cancelar pedido', exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Cerrar sesión', exact: true })
+    .click();
+  await login(page, ctx, accounts.mesero);
+  await nav(page, 'Pedidos');
+  await expect(
+    page.getByRole('button', { name: 'Entregar unidades', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Preparar unidades', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Cambiar estación', exact: true }),
+  ).toHaveCount(0);
+});
+
 for (const width of [360, 768, 1440])
   test(
     'tablero de Cocina accesible y adaptable a ' + width + ' px',
@@ -152,9 +429,10 @@ for (const width of [360, 768, 1440])
         .getByLabel('Estación', { exact: true })
         .selectOption('Sin estación');
       const prepare = ticket.getByRole('button', {
-        name: 'Preparar',
+        name: 'Preparar unidades',
         exact: true,
       });
+      await expect(prepare).toBeEnabled();
       await prepare.focus();
       await expect(prepare).toBeFocused();
       expect((await prepare.boundingBox()).height).toBeGreaterThanOrEqual(44);
@@ -163,10 +441,8 @@ for (const width of [360, 768, 1440])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page
-        .locator('.kitchen-screen')
-        .screenshot({
-          path: test.info().outputPath('cocina-' + width + '.png'),
-        });
+      await page.locator('.kitchen-screen').screenshot({
+        path: test.info().outputPath('cocina-' + width + '.png'),
+      });
     },
   );
