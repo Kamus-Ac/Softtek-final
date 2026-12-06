@@ -12,7 +12,7 @@ El repositorio contiene tres proyectos independientes:
 
 ## Inicio local conjunto
 
-Requisitos: Node.js 24+, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Desde la raíz de **Softtek-final**, en la rama **Beta**:
+Requisitos: Node.js 24+, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Desde la raíz de **Softtek-final**, en la rama que vayas a probar (la rama de trabajo de Gestión es feat/PWA-improvement):
 
     npm run setup
     npm start
@@ -27,15 +27,17 @@ npm start compila las apps y ejecuta Next y FastAPI. npm run dev inicia desarrol
 
 Los accesos y el recorrido están en [beta.md](beta.md). Los puertos de pruebas de navegador son distintos: 13150/15174/15175.
 
-Para futuros arranques desde PowerShell en esta máquina usa (ajusta la ruta del intérprete en otros equipos):
+Para arrancar desde PowerShell con un intérprete administrado por uv ya instalado, usa:
 
 ```powershell
-$env:RESTAURANT_PYTHON="C:\Users\user\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe"
+$env:RESTAURANT_PYTHON=(uv python find --managed-python --system 3.12).Trim()
 $env:PYTHONPATH="$PWD\services\src;$PWD\services\.venv\Lib\site-packages"
-npm run dev
+npm.cmd run dev
 ```
 
-Para recorrer Gestión con un restaurante precargado y una base separada: **npm run simulation**. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
+`npm.cmd` evita que PowerShell intente ejecutar npm.ps1 cuando la política del equipo bloquea scripts. La ruta de Python se consulta en este equipo y no queda ligada al nombre de usuario de otra computadora. Ctrl+C detiene los servicios iniciados por el comando.
+
+Para recorrer Gestión con un restaurante precargado y una base separada: **npm.cmd run simulation** en PowerShell. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
 
 ## Trabajo independiente
 
