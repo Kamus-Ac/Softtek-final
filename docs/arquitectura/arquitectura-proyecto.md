@@ -55,6 +55,8 @@ Para **cuentas y traslados**, consulta [OrderAccounts.tsx](../../apps/gestion/sr
 
 Los **abonos y devoluciones demo** están en [payments.py](../../services/src/restaurant_backend/modules/ordering/payments.py), con libro SQL en [payments_models.py](../../services/src/restaurant_backend/modules/ordering/payments_models.py), rutas en [payments_router.py](../../services/src/restaurant_backend/modules/ordering/payments_router.py) y migración [0011_ordering_payments.py](../../services/migrations/versions/0011_ordering_payments.py). La UI es [AccountPayments.tsx](../../apps/gestion/src/features/orders/components/AccountPayments.tsx); sus pruebas están en [test_payments.py](../../services/tests/test_payments.py). Los recibos UUID protegen reintentos; no existe proveedor bancario. Reportes descuenta las devoluciones posteriores al cierre de las ventas registradas.
 
+La **cancelación con motivo** se confirma en [CancelOrder.tsx](../../apps/gestion/src/features/orders/components/CancelOrder.tsx). [AccountAuditDetails.tsx](../../apps/gestion/src/features/orders/components/AccountAuditDetails.tsx) presenta los snapshots sensibles del historial y [TableBalance.tsx](../../apps/gestion/src/features/orders/components/TableBalance.tsx) consulta saldo neto desde la ficha de Mesas. Las regresiones de motivo, permisos, concurrencia y precios históricos están en [test_order_audit.py](../../services/tests/test_order_audit.py).
+
 <a id="2-arbol-general-y-comunicacion"></a>
 
 ## 2. Árbol general y comunicación
@@ -177,7 +179,7 @@ Relaciones principales, simplificadas:
 
 La extensión de Pedidos está en [modules/ordering/models.py](../../services/src/restaurant_backend/modules/ordering/models.py). `ordering_product_options` guarda grupos/opciones con revisión por producto; `ordering_line_details` referencia `order_items` y conserva posición, notas y selecciones capturadas. No duplica las tablas generales ni cambia importes de pedidos anteriores.
 
-El avance G03-T02 añade `ordering_order_state` (revisión y visita conocida), `ordering_order_events` (transiciones con autor capturado) y `ordering_requests` (recibos por restaurante/UUID/usuario). La lógica está en [ordering/history.py](../../services/src/restaurant_backend/modules/ordering/history.py), las rutas/DTO en el mismo módulo y la consulta visual en [OrderHistory.tsx](../../apps/gestion/src/features/orders/components/OrderHistory.tsx). Los pedidos antiguos conservan su falta de historial, sin reconstrucciones ficticias. La tarea y la actualización del contrato beta siguen en revisión.
+G03-T02 añade `ordering_order_state` (revisión y visita conocida), `ordering_order_events` (transiciones con autor capturado) y `ordering_requests` (recibos por restaurante/UUID/usuario). La lógica está en [ordering/history.py](../../services/src/restaurant_backend/modules/ordering/history.py), las rutas/DTO en el mismo módulo y la consulta visual en [OrderHistory.tsx](../../apps/gestion/src/features/orders/components/OrderHistory.tsx). Los pedidos antiguos conservan su falta de historial, sin reconstrucciones ficticias. El contrato beta quedó contrastado con los DTO y las respuestas reales.
 
 ```text
 restaurants
@@ -218,6 +220,8 @@ Reglas importantes:
                     '-- 0007_floor_places.py     floor_0007    Observación por lugar
                         '-- 0008_ordering_options.py  ordering_0008    Opciones y notas por línea
                             '-- 0009_ordering_history.py  ordering_0009    Revisiones, eventos y recibos
+                                '-- 0010_ordering_accounts.py  ordering_0010    Cuentas y traslados
+                                    '-- 0011_ordering_payments.py  ordering_0011    Libro de pagos demo
 ```
 
 [cli.py](../../services/src/restaurant_backend/cli.py) ejecuta `alembic upgrade head` con el comando:
@@ -362,6 +366,10 @@ apps/gestion/src/features/
 |-- orders/
 |   |-- components/OrdersScreen.tsx          Tarjetas de Pedidos y Cocina
 |   |-- components/OrderComposer.tsx         Catálogo, carrito y envío
+|   |-- components/OrderAccounts.tsx         Distribución, pagos e historial de visita
+|   |-- components/CancelOrder.tsx           Motivo y revisión de cancelación
+|   |-- components/OrderDocuments.tsx        Comanda, precuenta y comprobante demo
+|   |-- components/TableBalance.tsx          Saldo neto consultado desde Mesas
 |   '-- draft.ts                             Validación/estimación del borrador
 '-- products/components/ProductOptionsEditor.tsx   Configuración desde Menú
 
@@ -369,12 +377,15 @@ services/src/restaurant_backend/modules/ordering/
 |-- router.py                  /ordering-menu y /products/{pid}/options
 |-- schemas.py                 Grupos, opciones, mínimos/máximos y revisión
 |-- models.py                  Tablas adicionales
+|-- history.py                 Revisiones, eventos y recibos de pedidos
+|-- accounts.py                Distribución y traslados auditados
+|-- payments.py                Abonos, devoluciones y recibos UUID demo
 '-- service.py                 Cotización real y snapshots por línea
 ```
 
 El compositor se abre desde `WorkspaceModal`; utiliza `styles/orders.css` con alcance limitado. Consulta un catálogo para servicio, conserva preparaciones distintas y envía notas/opciones por línea. `services/orders.py` reutiliza la validación del módulo, crea las líneas y captura sus metadatos. El servidor valida revisiones/precios y no toma un importe libre del cliente.
 
-Los grupos se gestionan con revisión en Menú y se filtran por restaurante. Una opción retirada o un precio cambiado rechaza el pedido sin crear líneas. El borrador permite actualizar catálogo conservando cantidades/notas; los datos comerciales solo se confirman al guardar. La deduplicación de servidor/historial de transiciones corresponde a G03-T02; no se presupone por existir un carrito.
+Los grupos se gestionan con revisión en Menú y se filtran por restaurante. Una opción retirada o un precio cambiado rechaza el pedido sin crear líneas. El borrador permite actualizar catálogo conservando cantidades/notas; los datos comerciales solo se confirman al guardar. La deduplicación e historial de G03-T02 se validan en servidor; cuentas, pagos y cancelaciones agregan revisiones, motivos y snapshots sin duplicar las líneas comerciales.
 
 <a id="5-web-publica"></a>
 

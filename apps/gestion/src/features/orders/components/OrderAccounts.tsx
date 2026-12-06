@@ -6,6 +6,7 @@ import { manager, service } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, errorMessage, money } from '@/lib/format';
 import { AccountPayments } from './AccountPayments';
+import { AccountAuditDetails } from './AccountAuditDetails';
 import type { Order, Table } from '@/types/domain';
 import {
   accountTotal,
@@ -87,6 +88,7 @@ function AccountEditor({
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const [financialBusy, setFinancialBusy] = useState(false);
+  const reasonId = useId();
   const path = c.base + '/floor-visits/' + visitId + '/accounts';
   const api = c.api;
   useEffect(() => {
@@ -311,16 +313,15 @@ function AccountEditor({
                   </li>
                 ))}
               </ul>
-              <label>
-                Motivo de organización
-                <textarea
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  required
-                  minLength={1}
-                  maxLength={500}
-                />
-              </label>
+              <label htmlFor={reasonId}>Motivo de organización</label>
+              <textarea
+                id={reasonId}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                required
+                minLength={1}
+                maxLength={500}
+              />
               <button
                 type="submit"
                 disabled={!!accountsError(draft, data.lines) || !reason.trim()}
@@ -355,6 +356,7 @@ function AccountEditor({
                   }[event.kind] || event.kind}{' '}
                   · {event.actorName} · {dateTime(event.occurredAt)} ·{' '}
                   {event.reason}
+                  <AccountAuditDetails event={event} />
                 </li>
               ))}
             </ol>

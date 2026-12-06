@@ -57,6 +57,17 @@
   padding: 12px 0;
   border-bottom: 1px solid #b8cdbd;
 }
+.account-audit-detail {
+  overflow-wrap: anywhere;
+}
+.account-audit-detail summary {
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.account-audit-detail dd {
+  margin: 4px 0 12px;
+}
 .order-document-dialog {
   width: min(760px, 95vw);
   box-sizing: border-box;

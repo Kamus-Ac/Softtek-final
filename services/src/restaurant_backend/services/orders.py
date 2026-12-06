@@ -189,11 +189,12 @@ def transition(db, rid, oid, status, user, expected_revision=None, reason=""):
     if status == "cancelled":
         from restaurant_backend.modules.ordering.payments import guard_changes
 
+        require(bool(reason.strip()), "Indica el motivo de cancelación")
         state = db.get(OrderState, oid)
         guard_changes(db, rid, state.visit_id if state else None)
     old_status = row.status
     row.status, row.updated_at = status, utcnow()
-    history.record(db, row, old_status, user, reason)
+    history.record(db, row, old_status, user, reason.strip())
     if status == "served":
         attended(db, rid, row.table_id)
     db.flush()
@@ -227,7 +228,7 @@ def table_action(db, rid, tid, action, actor=None):
         for order in unpaid:
             old_status = order.status
             order.status, order.updated_at = "paid", utcnow()
-            history.record(db, order, old_status, actor)
+            history.record(db, order, old_status, actor, "Liquidación demo de la mesa " + row.label)
         row.status, row.occupied_at, row.last_service_at = "free", None, None
         for visit in db.scalars(
             select(TableVisit).where(

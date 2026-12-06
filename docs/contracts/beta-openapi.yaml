@@ -1582,7 +1582,7 @@
             }
           }
         },
-        "description": "Transiciones: new → preparing/cancelled; preparing → ready/cancelled; ready → served. paid se registra mediante checkout demo. Cocina prepara/marca listo; servicio entrega/cancela. expectedRevision desactualizada produce 409 sin mutación."
+        "description": "Transiciones: new → preparing/cancelled; preparing → ready/cancelled; ready → served. paid se registra mediante checkout demo. Cocina prepara/marca listo; servicio entrega/cancela. expectedRevision desactualizada produce 409 sin mutación. Cancelar requiere motivo no vacio (400 si se omite), tambien para clientes anteriores sin expectedRevision."
       }
     },
     "/api/restaurants/{restaurantId}/reservations": {
@@ -4928,7 +4928,8 @@
                 "actorId",
                 "actorName",
                 "reason",
-                "occurredAt"
+                "occurredAt",
+                "details"
               ],
               "properties": {
                 "id": {
@@ -4952,6 +4953,77 @@
                 "occurredAt": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "details": {
+                  "type": "object",
+                  "description": "Snapshot inmutable de la operacion: distribucion antes/despues y precios vendidos, origen/destino de traslado o referencias de movimientos demo.",
+                  "properties": {
+                    "before": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderingAccount"
+                      }
+                    },
+                    "after": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderingAccount"
+                      }
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderLineSnapshot"
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderLineSnapshot"
+                      }
+                    },
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "fromTableId": {
+                      "type": "string"
+                    },
+                    "fromTableLabel": {
+                      "type": "string"
+                    },
+                    "fromVisitId": {
+                      "type": "string"
+                    },
+                    "toTableId": {
+                      "type": "string"
+                    },
+                    "toTableLabel": {
+                      "type": "string"
+                    },
+                    "toVisitId": {
+                      "type": "string"
+                    },
+                    "totalCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "amountCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "entryIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "entryId": {
+                      "type": "string"
+                    },
+                    "originalEntryId": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }

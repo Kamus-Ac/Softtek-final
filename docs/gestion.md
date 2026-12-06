@@ -112,6 +112,8 @@ El carrito conserva un `clientRequestId` UUID mientras está abierto. Repetir el
 
 Las transiciones de Pedidos/Cocina y la entrega rápida de Mesas envían `expectedRevision`. Ante conflicto se pide actualizar; no se reaplica una intención antigua automáticamente. Ambos campos siguen siendo opcionales para clientes anteriores, que no obtienen esa protección si no los envían.
 
+**Cancelar** abre una confirmación con motivo obligatorio. Conserva la revisión del pedido al abrirla: si otra sesión lo cambió, el servidor rechaza la intención anterior y el motivo queda visible para revisarlo. El historial conserva autor, fecha y motivo; Cocina no obtiene permiso de cancelación. Esta obligación también se aplica a clientes anteriores de la API.
+
 Requiere la migración aditiva `ordering_0009` en `services/migrations/versions/0009_ordering_history.py`. GET `/api/restaurants/{rid}/orders/{oid}/history` consulta el historial autorizado; GET `/api/restaurants/{rid}/order-requests/{request_id}` solo devuelve el recibo al usuario que registró ese envío. Los esquemas y respuestas se documentan en `docs/contracts/beta-openapi.yaml` y se contrastan con los DTO en las pruebas. G03-T02 quedó comprobada el 5 de diciembre de 2026. No se certifica PostgreSQL real.
 
 ### Comandas, precuenta y comprobantes
@@ -124,6 +126,8 @@ Cada tarjeta de Pedidos/Cocina ofrece **Comanda**. Servicio puede abrir **Precue
 
 **Organizar cuentas** abre la visita del pedido: añade cuentas con nombres, distribuye las unidades vendidas y guarda con motivo. La suma de cada platillo debe coincidir exactamente con su cantidad; su precio es el vendido. **Unir en una cuenta** prepara la unión; pulsa Guardar para persistirla. La precuenta incluye las agrupaciones guardadas. Nuevos pedidos entran a la primera cuenta; vuelve a consultar si se cancela o traslada un pedido. Un conflicto conserva tu borrador; **Descartar borrador y consultar** recupera el último estado. El historial registra autor, fecha y motivo.
 
+En **Detalle del cambio**, la organización muestra las cuentas anteriores y posteriores con sus unidades y precios vendidos. Los traslados muestran mesas/visitas de origen y destino; abonos y devoluciones conservan sus referencias. Cambiar el catálogo después no reescribe estos snapshots.
+
 **Trasladar pedido**, reservado a gerencia, mueve el pedido completo a otra mesa lista del mismo restaurante. Conserva estado, cantidades/precios e historial. La visita de origen queda abierta y los comensales no se trasladan automáticamente: revisa los conteos en Mesas. No admite pedidos pagados/cancelados, mesas bloqueadas o pedidos anteriores sin visita identificada.
 
 Esta entrega organiza unidades por cuenta; los pagos por importes se explican abajo. No equivale a una entrega parcial en Cocina. Migración aditiva `ordering_0010`; revisar destino/respaldo antes de usarla con una base existente. Las pruebas utilizan otras bases.
@@ -135,6 +139,8 @@ Guarda primero la distribución. En **Organizar cuentas → Abonos y pagos mixto
 Si una respuesta se pierde, se consulta el recibo. Si no se confirma, **Reintentar mismo envío** conserva los importes y el identificador. Recargar y abrir de nuevo esa visita en la misma pestaña recupera el envío incierto. No registrar otro suponiendo que falló. Los movimientos muestran autor, fecha, método y motivo.
 
 **Cerrar visita con saldo liquidado** exige saldo cero y pedidos entregados. Abonar no entrega ni libera la mesa. Para reorganizar/trasladar/cancelar con abonos netos se requiere su devolución previa. Una devolución posterior al cierre reduce las ventas registradas sin reabrir la visita ni generar deuda nueva. El comprobante del pedido conserva el total vendido; el libro de la visita muestra sus devoluciones.
+
+La ficha de **Mesas** consulta total vendido, abonos netos y saldo pendiente de la visita. **Abrir pedidos y cuentas** lleva al detalle para completarlo. Una consulta fallida o sin conexión bloquea el cierre; con movimientos del libro se exige saldo cero. Sin movimientos se conserva el cobro conjunto demo anterior. El servidor vuelve a comprobar saldo y entrega al cerrar.
 
 Los cobros anteriores sin libro se identifican como tales y no obtienen devoluciones inventadas. Requiere la migración aditiva `ordering_0011`, revisando destino/respaldo. No se ha certificado PostgreSQL real ni un proveedor bancario.
 

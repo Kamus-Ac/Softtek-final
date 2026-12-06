@@ -42,6 +42,23 @@ export interface Accounts {
     actorName: string;
     reason: string;
     occurredAt: string;
+    details?: {
+      before?: Account[];
+      after?: Account[];
+      lines?: OrderItem[];
+      orderId?: string;
+      fromTableId?: string;
+      fromTableLabel?: string;
+      fromVisitId?: string;
+      toTableId?: string;
+      toTableLabel?: string;
+      toVisitId?: string;
+      totalCents?: number;
+      amountCents?: number;
+      entryIds?: string[];
+      entryId?: string;
+      originalEntryId?: string;
+    };
   }[];
 }
 

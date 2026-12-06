@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { manager } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { ApiError } from '@/lib/api-client';
@@ -64,6 +64,7 @@ export function AccountPayments({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const reasonId = useId();
   const pending = !!operation?.payload;
   const open = !!operation;
   useEffect(() => {
@@ -261,16 +262,15 @@ export function AccountPayments({
                 />
               </label>
             )}
-            <label>
-              Motivo del movimiento
-              <textarea
-                name="reason"
-                minLength={1}
-                maxLength={500}
-                required
-                defaultValue={operation.payload?.reason || ''}
-              />
-            </label>
+            <label htmlFor={reasonId}>Motivo del movimiento</label>
+            <textarea
+              id={reasonId}
+              name="reason"
+              minLength={1}
+              maxLength={500}
+              required
+              defaultValue={operation.payload?.reason || ''}
+            />
           </fieldset>
           <div className="actions">
             <button type="submit" disabled={busy || c.offline}>

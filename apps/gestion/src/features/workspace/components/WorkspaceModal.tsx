@@ -9,11 +9,13 @@ import { manager, service, labels } from '@/config/navigation';
 import { localDate, money, errorMessage } from '@/lib/format';
 import { TableVisitPanel } from '@/features/floor/components/TableVisitPanel';
 import { OrderComposer } from '@/features/orders/components/OrderComposer';
+import { TableBalance } from '@/features/orders/components/TableBalance';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
   const [error, setError] = useState('');
   const [available, setAvailable] = useState<Table[]>([]);
+  const [balanceReady, setBalanceReady] = useState(false);
   const close = () => c.setModal(null);
   const titles = {
     'table-detail': 'Mesa',
@@ -105,10 +107,14 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
         <p>
           <Status value={m.table.status} /> · {m.table.seats} personas
         </p>
-        <p>
-          Total pendiente:{' '}
-          {money(m.orders.reduce((n, o) => n + o.totalCents, 0))}
-        </p>
+        {service(c.session!.user.role) ? (
+          <TableBalance c={c} tableId={m.table.id} onReady={setBalanceReady} />
+        ) : (
+          <p>
+            Importe de pedidos:{' '}
+            {money(m.orders.reduce((n, o) => n + o.totalCents, 0))}
+          </p>
+        )}
         <TableVisitPanel c={c} tableId={m.table.id} />
         {m.orders.map((o) => (
           <p key={o.id}>
@@ -129,6 +135,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
                   key={action}
                   disabled={
                     c.busy ||
+                    (action === 'checkout' && !balanceReady) ||
                     (action === 'occupy' &&
                       !!m.table.availability &&
                       m.table.availability !== 'ready')

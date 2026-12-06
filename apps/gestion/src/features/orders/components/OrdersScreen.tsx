@@ -6,6 +6,7 @@ import { money, dateTime } from '@/lib/format';
 import { OrderHistory } from './OrderHistory';
 import { OrderDocuments } from './OrderDocuments';
 import { OrderAccounts } from './OrderAccounts';
+import { CancelOrder } from './CancelOrder';
 export function OrdersScreen({ c }: { c: Workspace }) {
   const role = c.session!.user.role;
   const transition = (order: Order, status: string) =>
@@ -78,9 +79,7 @@ export function OrdersScreen({ c }: { c: Workspace }) {
           </button>
         )}
         {service(role) && ['new', 'preparing'].includes(o.status) && (
-          <button disabled={c.busy} onClick={() => transition(o, 'cancelled')}>
-            Cancelar pedido
-          </button>
+          <CancelOrder c={c} order={o} />
         )}
       </div>
     </article>

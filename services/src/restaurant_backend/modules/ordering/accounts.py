@@ -103,7 +103,13 @@ def view(db, rid, vid):
         "lines": list(lines.values()),
         "accounts": projected,
         "totalCents": total,
-        "events": [serialize(event, exclude=("restaurant_id", "document_json")) for event in events],
+        "events": [
+            {
+                **serialize(event, exclude=("restaurant_id", "document_json")),
+                "details": json.loads(event.document_json),
+            }
+            for event in events
+        ],
         **balances(db, rid, vid, projected, current.closed_at is not None),
     }
 
@@ -220,8 +226,10 @@ def transfer(db, rid, oid, data, actor):
     snapshot = {
         "orderId": oid,
         "fromTableId": original.id,
+        "fromTableLabel": original.label,
         "fromVisitId": source.id,
         "toTableId": target.id,
+        "toTableLabel": target.label,
         "toVisitId": destination.id,
         "items": before["items"],
         "totalCents": before["totalCents"],

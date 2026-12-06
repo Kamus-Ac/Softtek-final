@@ -109,7 +109,14 @@ def seed_simulation(db, settings, *, now=None, visual=False):
             "cancelled": ["cancelled"],
         }
         for status in stages[entry["status"]]:
-            orders.transition(db, rid, row.id, status, manager)
+            orders.transition(
+                db,
+                rid,
+                row.id,
+                status,
+                manager,
+                reason="Cancelación ficticia del escenario" if status == "cancelled" else "",
+            )
         if entry["status"] in {"paid", "cancelled"}:
             orders.table_action(db, rid, entry["tableId"], "checkout")
         created = now - timedelta(minutes=entry["minutesAgo"])

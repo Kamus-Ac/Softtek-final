@@ -135,7 +135,11 @@ def test_changes_require_refunding_net_deposits_and_preclose_refunds_do_not_redu
     current = client.get(account_url, headers=auth).json()
     response = client.post(pay_url, headers=auth, json=body(current, 10000)).json()
     assert (
-        client.patch(BASE + "/orders/" + order["id"], headers=auth, json={"status": "cancelled"}).status_code
+        client.patch(
+            BASE + "/orders/" + order["id"],
+            headers=auth,
+            json={"status": "cancelled", "reason": "Cancelar con abonos"},
+        ).status_code
         == 409
     )
     assert (

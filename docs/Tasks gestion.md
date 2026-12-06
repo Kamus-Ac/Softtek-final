@@ -2,7 +2,7 @@
 
 Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este archivo convierte el [plan de Gestión](plan-gestion-brandon.md) en tareas verificables; se actualizará durante el desarrollo, no solo al final.
 
-Última actualización: 2026-12-04. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
+Última actualización: 2026-12-06. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
 
 ## Reglas de avance y Git
 
@@ -33,7 +33,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | 00   | Plan y seguimiento                 | Completada localmente        |
 | 01   | Resumen y base responsiva          | Completada localmente        |
 | 02   | Mesas y plano 2D y 3D              | Completada localmente        |
-| 03   | Pedidos y cuentas                  | En curso                     |
+| 03   | Pedidos y cuentas                  | Completada localmente        |
 | 04   | Cocina                             | Pendiente                    |
 | 05   | Reservas                           | Pendiente                    |
 | 06   | Alertas                            | Pendiente                    |
@@ -98,7 +98,10 @@ Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera 
 
   Comprobada (2026-12-05): libro aditivo de abonos/devoluciones demo por cuenta, métodos mixtos, recibos UUID recuperables tras recarga y cierre condicionado a saldo cero/entrega. 76 Python y 19 E2E de Pedidos correctas; tipos/lint/builds de ambas apps comprobados. Las ventas descuentan devoluciones posteriores al cierre. Cobros anteriores sin libro conservan el flujo previo y se identifican como legado.
 
-- [ ] G03-T05 Añadir la trazabilidad visible de cambios sensibles y sus motivos; comprobar roles y coherencia entre dos sesiones. A08.
+- [x] G03-T05 Añadir la trazabilidad visible de cambios sensibles y sus motivos; comprobar roles y coherencia entre dos sesiones. A08.
+
+  Comprobada (2026-12-06): cancelación con motivo obligatorio, revisión congelada y autor capturado; detalle visible antes/después de cuentas, traslados y referencias de movimientos. Concurrencia/permisos y snapshots históricos comprobados. La ficha de Mesas consulta saldo neto y bloquea cierres incompletos. Regresión conjunta: 79 Python, 32 Node, 50 E2E normales y cuatro validaciones de contrato correctas.
+
 - [x] G03-T06 Preparar comandas, precuenta y comprobante imprimible/PDF; comprobar reimpresión sin duplicar pedido, flujo de cocina, entrega y cobro. A09.
 
   Comprobada (2026-12-05): documentos desde los snapshots SQL consultados, precuenta por visita y comprobante por pedido pagado en demo; impresión/PDF del navegador, referencias de revisión y marca de reimpresión de esta pestaña. Cuatro E2E nuevas correctas, PDF generado y capturas 360/768/1440 comprobadas. La impresión no ejecuta escrituras; el recorrido conserva líneas e historial new → preparing → ready → served → paid.
@@ -318,7 +321,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Fase 01 publicada y verificada en origin/feat/PWA-improvement: 72f3107dcf6387b22315c5b279c332d5f71c2ff2. Fase 02 publicada y verificada: 8b7f62698a9f3d707b25b88f75fa05089db5d9d5. Tras la carga de simulación solicitada por Brandon, continúa G03-T01 (selección de platillos, cantidades, notas, variantes y extras). Las fases 03 a 21 conservan sus pendientes; no se considera terminada toda la aplicación.
+Fase 03 comprobada localmente el 6 de diciembre de 2026; publicar su cierre en origin/feat/PWA-improvement y verificar el hash remoto antes de avanzar. La siguiente tarea es G04-T01, tablero táctil de Cocina con notas y alérgenos declarados. Las fases 04 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
@@ -442,3 +445,17 @@ Libro SQL por cuenta/visita: efectivo, tarjeta y transferencia demo combinados; 
 UUID obligatorio vinculado a autor/contenido y recibo recuperable; la UI conserva envíos inciertos en sessionStorage de esta pestaña. Sobrepagos y devoluciones excesivas se rechazan bajo bloqueo transaccional. Se deben devolver abonos netos antes de reorganizar, trasladar o cancelar. Las devoluciones posteriores al cierre reducen ventas registradas; las anteriores no se descuentan dos veces. No se inventan movimientos de cobros antiguos sin libro.
 
 Evidencia: 76 Python correctas (incluidos upgrade/downgrade, concurrencia, permisos y ventas netas), 19/19 E2E de Pedidos correctas. Respuesta perdida, recarga/reintento del mismo UUID, pago mixto, liquidación/entrega/cierre y devolución conservan un pedido y sus snapshots. Tipos/lint, Ruff y builds E2E correctos. Conversión exacta de pesos a centavos comprobada. Migración ordering_0011 solo sobre bases de prueba; PostgreSQL real sigue sin certificar. Commit propio G03-T04. Queda G03-T05 y la regresión conjunta antes de publicar la fase.
+
+## Fase 03 · G03-T05 y cierre · 2026-12-06
+
+Cancelar exige un motivo no vacío en servidor y UI, comprueba revisión y captura autor/fecha. La confirmación conserva la intención original; un conflicto no borra el motivo ni reaplica una cancelación antigua. El historial de cuentas despliega distribución anterior/posterior con precios vendidos, mesas/visitas de traslados y referencias de abonos/devoluciones. Las liquidaciones registran también su contexto demo. Roles y dos sesiones se comprueban con solicitudes concurrentes y recorridos de navegador.
+
+Se corrige la integración con Mesas: la ficha consulta total vendido, abonos netos y saldo pendiente; permite abrir Pedidos/Cuentas y bloquea el cierre ante consulta fallida, saldo incompleto o entrega pendiente. El servidor conserva la validación transaccional. La simulación ficticia aporta ahora motivo a sus cancelaciones, sin alterar bases manuales.
+
+Evidencia conjunta: 79/79 Python, 32/32 Node, 50/50 E2E normales, 6/6 E2E de simulación y 4/4 validaciones de contrato beta. Tipos, lint y Ruff correctos; builds de ambas aplicaciones en perfiles normal, E2E y QA correctos. Capturas de cuentas a 360/768/1440 y recuperación de abono a 360 revisadas. Los enlaces del mapa se verificaron otra vez. Prettier de todos los archivos de esta fase y Ruff format de los módulos Python modificados pasan; el comando global de formato sigue detectando 125 archivos previos ajenos a esta fase y no se reformatearon.
+
+Tareas guardadas por separado: G03-T02 b06ba77, G03-T06 c9cb09a, G03-T03 9b9aae0 y G03-T04 9ca8605. Este commit cierra G03-T05 y la fase 03 localmente; publicar en origin/feat/PWA-improvement y comprobar HEAD remoto. Ninguna base manual fue migrada, sembrada o reiniciada. Las migraciones aditivas ordering_0010/0011 requieren revisar destino y respaldo antes de usarse con datos existentes; PostgreSQL real, pagos bancarios e impresoras físicas siguen sin certificar.
+
+El PR hacia Kamus-Ac/Softtek-final:PWA-impruvement sigue pendiente: el conector GitHub rechazó su creación con 403 (Resource not accessible by integration). No hay un PR nuevo creado ni se fusionó main. La siguiente tarea tras verificar la publicación es G04-T01.
+
+Publicación intentada y aún pendiente por autenticación local: el helper global apunta a una ruta inexistente de C:/Users/nancy. Se encontró el gestor instalado de Brand y se probó mediante un override temporal, pero no dispone de sesión guardada. Se reparó después el helper únicamente en .git/config de este repositorio, conservando la configuración global. No hay credenciales de entorno disponibles y SSH tampoco está configurado para este destino. Iniciar sesión en GitHub y reintentar el push de la rama del fork; después comparar HEAD con `git ls-remote`. El fetch confirmó que el remoto no agregó commits durante esta entrega. No se avanza a Cocina mientras falte esta publicación.

@@ -1,4 +1,4 @@
-ACTUALIZACION DE CONTINUIDAD - 5 DE DICIEMBRE DE 2026
+ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
 
 - G03-T02 comprobada: contrato beta de historial/recibos/revisiones y snapshots
   actualizado y contrastado con DTO/respuestas reales. 62 Python, 27 Node,
@@ -9,9 +9,23 @@ ACTUALIZACION DE CONTINUIDAD - 5 DE DICIEMBRE DE 2026
   migracion ordering_0010; 70 Python y 31 Node. Evidencia navegador en Tasks.
 - G03-T04 comprobada: abonos/pagos mixtos/devoluciones demo y recibos UUID,
   migracion ordering_0011; 76 Python y 19 E2E de Pedidos correctas.
-- G03-T05 sigue pendiente: motivos y detalle visible de cambios sensibles.
-  No cerrar la fase hasta comprobarla y repetir la regresion conjunta.
-- La fase 03 sigue abierta. No se migro ninguna base manual ni se publico main.
+- G03-T05 comprobada: cancelacion con motivo, revision y autor; detalle de
+  cuentas antes/despues, traslados y movimientos. Mesas muestra saldo neto.
+- Fase 03 completada localmente: 79 Python, 32 Node, 50 E2E normales,
+  6 E2E de simulacion y 4 validaciones de contrato correctas; tipos/lint pasan.
+  Formato de archivos de la fase correcto; el global tiene 125 avisos previos.
+- Publicar el cierre en origin/feat/PWA-improvement y verificar el hash remoto.
+  Siguiente tarea despues de publicar: G04-T01, tablero tactil de Cocina.
+- Push intentado pero bloqueado por autenticacion local: el helper global
+  apunta a C:/Users/nancy. Existe el gestor de Brand en PortableGit/ucrt64/bin,
+  pero tampoco tiene una sesion guardada. Se probo como override temporal,
+  y se reparo despues el helper solo en .git/config de este repo, sin cambiar
+  la configuracion global. Iniciar sesion GitHub antes de reintentar;
+  no avanzar de fase ni afirmar que el cierre esta publicado.
+- No se migro ninguna base manual ni se publico main. ordering_0010/0011
+  requieren revisar URL/respaldo antes del uso con datos existentes.
+- PR nuevo pendiente: GitHub conector devuelve 403 al intentar crearlo hacia
+  Kamus-Ac/Softtek-final:PWA-impruvement. No afirmar que existe un PR nuevo.
 - El bloque del 4 de diciembre siguiente conserva el contexto del corte previo;
   su pendiente contractual G03-T02 queda sustituido por esta actualizacion.
 

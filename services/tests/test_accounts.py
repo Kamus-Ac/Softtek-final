@@ -103,7 +103,11 @@ def test_new_and_cancelled_orders_project_into_existing_accounts(client, headers
     assert current["totalCents"] == 36000
     assert current["accounts"][0]["totalCents"] == 24000
     assert (
-        client.patch(BASE + "/orders/" + first["id"], headers=auth, json={"status": "cancelled"}).status_code
+        client.patch(
+            BASE + "/orders/" + first["id"],
+            headers=auth,
+            json={"status": "cancelled", "reason": "Prueba de cancelación"},
+        ).status_code
         == 200
     )
     current = client.get(url, headers=auth).json()
@@ -134,6 +138,9 @@ def test_transfer_keeps_snapshots_visits_and_history_without_closing_source(clie
     destination = client.get(BASE + "/floor-visits/" + moved["visitId"] + "/accounts", headers=auth).json()
     assert destination["totalCents"] == order["totalCents"]
     assert destination["events"][0]["reason"] == "El grupo cambia de mesa"
+    details = destination["events"][0]["details"]
+    assert details["fromVisitId"] == order["visitId"] and details["toVisitId"] == moved["visitId"]
+    assert details["items"] == order["items"] and details["totalCents"] == order["totalCents"]
     with client.app.state.database.sessions() as db:
         assert db.scalar(select(TableVisit).where(TableVisit.id == order["visitId"])).closed_at is None
     history = client.get(BASE + "/orders/" + order["id"] + "/history", headers=auth).json()

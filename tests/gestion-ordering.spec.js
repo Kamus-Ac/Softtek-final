@@ -106,9 +106,22 @@ test('una revisión obsoleta no cancela el cambio de otra sesión', async ({
   await page
     .getByRole('button', { name: 'Cancelar pedido', exact: true })
     .click();
-  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+  const cancelDialog = page.getByRole('dialog');
+  await cancelDialog
+    .getByLabel('Motivo de cancelación', { exact: true })
+    .fill('Intención anterior');
+  await cancelDialog
+    .getByRole('button', { name: 'Confirmar cancelación', exact: true })
+    .click();
+  await expect(cancelDialog.getByRole('alert')).toContainText(
     'El pedido cambió',
   );
+  await expect(
+    cancelDialog.getByLabel('Motivo de cancelación', { exact: true }),
+  ).toHaveValue('Intención anterior');
+  await cancelDialog
+    .getByRole('button', { name: 'Cerrar cancelación', exact: true })
+    .click();
   const current = await (
     await request.get(ctx.base + '/orders', { headers: ctx.headers })
   ).json();
@@ -286,6 +299,52 @@ async function login(page, ctx) {
   ).toBeVisible();
 }
 
+test('cancelar exige motivo y conserva autor e historial sin duplicar la operación', async ({
+  page,
+  request,
+}) => {
+  const ctx = await prepare(request, false);
+  const saved = await (
+    await request.post(ctx.base + '/orders', {
+      headers: ctx.headers,
+      data: {
+        tableId: ctx.table.id,
+        items: [{ productId: ctx.product.id, quantity: 2 }],
+      },
+    })
+  ).json();
+  await login(page, ctx);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Cancelar pedido', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(
+    dialog.getByRole('button', { name: 'Confirmar cancelación', exact: true }),
+  ).toBeDisabled();
+  await dialog
+    .getByLabel('Motivo de cancelación', { exact: true })
+    .fill('Captura duplicada');
+  await dialog
+    .getByRole('button', { name: 'Confirmar cancelación', exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.order-card')).toContainText('Cancelado');
+  await page.getByText('Historial del pedido', { exact: true }).click();
+  await expect(page.locator('.order-history')).toContainText(
+    'Captura duplicada',
+  );
+  await expect(page.locator('.order-history')).toContainText(
+    'Administrador plataforma',
+  );
+  const rows = await (
+    await request.get(ctx.base + '/orders', { headers: ctx.headers })
+  ).json();
+  expect(rows).toHaveLength(1);
+  expect(rows[0].revision).toBe(2);
+  expect(rows[0].items).toEqual(saved.items);
+});
+
 test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolución demo', async ({
   page,
   request,
@@ -339,6 +398,29 @@ test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolució
     data: sent,
   });
   expect((await replay.json()).replayed).toBe(true);
+  await dialog
+    .getByRole('button', { name: 'Cerrar cuentas', exact: true })
+    .click();
+  await nav(page, 'Mesas');
+  await page.locator('#entity-' + ctx.table.id).click();
+  const tableBalance = dialog.getByRole('region', {
+    name: 'Saldo de la mesa',
+    exact: true,
+  });
+  await expect(tableBalance).toContainText('Total pendiente: $140.00');
+  await expect(tableBalance).toContainText('abonos netos: $100.00');
+  await expect(
+    dialog.getByRole('button', {
+      name: 'Registrar cobro y liberar',
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await tableBalance
+    .getByRole('button', { name: 'Abrir pedidos y cuentas', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Organizar cuentas', exact: true })
+    .click();
   await dialog
     .getByRole('button', { name: 'Abonar a Cuenta principal', exact: true })
     .click();
@@ -412,7 +494,8 @@ test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolució
 test('un abono incierto conserva el mismo envío al recargar la pestaña', async ({
   page,
   request,
-}) => {
+}, info) => {
+  await page.setViewportSize({ width: 360, height: 900 });
   const ctx = await prepare(request, false);
   const order = await (
     await request.post(ctx.base + '/orders', {
@@ -460,6 +543,10 @@ test('un abono incierto conserva el mismo envío al recargar la pestaña', async
     .getByRole('button', { name: 'Registrar abono demo', exact: true })
     .click();
   await expect(dialog.getByRole('alert')).toContainText('Envío sin confirmar');
+  expect(
+    await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+  await dialog.screenshot({ path: info.outputPath('abono-pendiente-360.png') });
   expect(
     (await (await request.get(url, { headers: ctx.headers })).json()).payments,
   ).toHaveLength(1);
@@ -522,6 +609,14 @@ test('cuentas divididas y unidas conservan cantidades, conflicto y traslado', as
     .getByRole('button', { name: 'Guardar cuentas', exact: true })
     .click();
   await expect(dialog).toContainText('revisión 1');
+  await dialog.getByText('Historial de la cuenta', { exact: true }).click();
+  await dialog.getByText('Detalle del cambio', { exact: true }).first().click();
+  await expect(
+    dialog.getByRole('heading', { name: 'Antes', exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('heading', { name: 'Después', exact: true }),
+  ).toBeVisible();
   const current = await (
     await request.get(accountsUrl, { headers: ctx.headers })
   ).json();
