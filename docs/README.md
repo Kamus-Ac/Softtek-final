@@ -37,6 +37,16 @@ npm.cmd run dev
 
 `npm.cmd` evita que PowerShell intente ejecutar npm.ps1 cuando la política del equipo bloquea scripts. La ruta de Python se consulta en este equipo y no queda ligada al nombre de usuario de otra computadora. Ctrl+C detiene los servicios iniciados por el comando.
 
+Si los servidores arrancan pero al entrar aparece `sqlite3.OperationalError: no such table: users`, falta preparar la base seleccionada. `npm.cmd run dev` inicia los procesos; no aplica migraciones ni crea usuarios. Detén el arranque con Ctrl+C y, con las variables Python del bloque anterior, prepara la base local de desarrollo una vez:
+
+```powershell
+& $env:RESTAURANT_PYTHON -m restaurant_backend.cli migrate
+& $env:RESTAURANT_PYTHON -m restaurant_backend.cli seed-demo
+npm.cmd run dev
+```
+
+La migración actualiza el esquema y la carga demo crea Casa Demo y sus accesos si no existen. Para entrar como gerente: `admin@demo.local`, contraseña `demo1234`. La base SQLite predeterminada está en `services/data/beta.sqlite`; si configuraste `DATABASE_URL`, los comandos usan esa otra base. Ejecuta esta preparación únicamente sobre tu entorno local de desarrollo. Que `/health` responda no comprueba que la base tenga tablas ni usuarios.
+
 Para recorrer Gestión con un restaurante precargado y una base separada: **npm.cmd run simulation** en PowerShell. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
 
 ## Trabajo independiente
