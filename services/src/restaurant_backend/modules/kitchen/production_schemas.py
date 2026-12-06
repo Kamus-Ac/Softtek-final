@@ -9,7 +9,8 @@ from restaurant_backend.schemas.inputs import Input
 class ProductionAction(Input):
     expected_revision: int = Field(ge=0, strict=True)
     component_id: str = Field(default="base", pattern=r"^[a-z0-9-]{1,50}$")
-    action: Literal["prepare", "ready", "serve", "station"]
+    action: Literal["prepare", "ready", "serve", "station", "recover"]
+    from_status: Literal["preparing", "ready", "served"] | None = None
     quantity: int = Field(default=1, ge=1, le=99, strict=True)
     station_label: str | None = Field(default=None, max_length=60)
     reason: str = Field(default="", max_length=500)
@@ -21,6 +22,11 @@ class ProductionAction(Input):
 
     @model_validator(mode="after")
     def intent(self):
+        if self.action == "recover":
+            if self.from_status is None or not self.reason.strip():
+                raise ValueError("La corrección requiere estado de origen y motivo")
+        elif self.from_status is not None:
+            raise ValueError("El estado de origen solo se usa al corregir")
         if self.action == "station" and (not self.reason.strip() or self.quantity != 1):
             raise ValueError("El cambio de estación requiere motivo y no mueve cantidades")
         if self.action != "station" and self.station_label is not None:
@@ -40,6 +46,8 @@ class ProductionLine(Input):
     served: int = Field(ge=0)
     station_label: str | None
     started_at: datetime | None
+    ready_at: datetime | None = None
+    served_at: datetime | None = None
 
 
 class ProductionSummary(Input):
@@ -68,3 +76,7 @@ class ProductionEvent(Input):
     occurred_at: datetime
     before: ProductionLine
     after: ProductionLine
+
+
+class ClockResponse(Input):
+    server_now: datetime

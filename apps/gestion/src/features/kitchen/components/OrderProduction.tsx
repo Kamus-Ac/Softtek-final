@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { kitchen, service } from '@/config/navigation';
+import { kitchen, service, manager } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Order, ProductionLine } from '@/types/domain';
 import { dateTime, errorMessage } from '@/lib/format';
 import { useProductionActions } from './ProductionActions';
+import { ProductionTimes } from './KitchenTime';
 
 type Audit = {
   id: string;
@@ -102,6 +103,7 @@ export function OrderProduction({
               Estación actual:{' '}
               <strong>{line.stationLabel || 'Sin estación'}</strong>
             </p>
+            <ProductionTimes order={order} line={line} />
             <dl className="production-counts">
               <div>
                 <dt>Pendientes</dt>
@@ -162,6 +164,20 @@ export function OrderProduction({
                   Cambiar estación
                 </button>
               )}
+              {manager(role) &&
+                !closed &&
+                order.visitId &&
+                line.preparing + line.ready + line.served > 0 && (
+                  <button
+                    className="secondary"
+                    disabled={paused}
+                    onClick={(event) =>
+                      actions.open(order, 'recover', line, event.currentTarget)
+                    }
+                  >
+                    Corregir registro
+                  </button>
+                )}
             </div>
           </li>
         ))}

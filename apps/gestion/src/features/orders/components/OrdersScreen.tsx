@@ -10,10 +10,16 @@ import { CancelOrder } from './CancelOrder';
 import { KitchenBoard } from '@/features/kitchen/components/KitchenBoard';
 import { OrderProduction } from '@/features/kitchen/components/OrderProduction';
 import { ProductionProvider } from '@/features/kitchen/components/ProductionActions';
+import {
+  KitchenClockProvider,
+  KitchenClockInfo,
+} from '@/features/kitchen/components/KitchenTime';
 export function OrdersScreen({ c }: { c: Workspace }) {
   return (
     <ProductionProvider key={c.base + '/' + c.session!.user.id} c={c}>
-      <OrdersContent c={c} />
+      <KitchenClockProvider c={c}>
+        <OrdersContent c={c} />
+      </KitchenClockProvider>
     </ProductionProvider>
   );
 }
@@ -112,6 +118,7 @@ function OrdersContent({ c }: { c: Workspace }) {
         </>
       }
     >
+      <KitchenClockInfo offline={c.offline} />
       {orders.map(card)}
       {!orders.length && <Empty />}
     </Panel>

@@ -1,13 +1,21 @@
 from fastapi import APIRouter, Request
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
-from restaurant_backend.services import auth
+from restaurant_backend.core.security import utcnow
+from restaurant_backend.services import auth, catalog
 
 from . import production, profiles
-from .production_schemas import ProductionAction, ProductionEvent
+from .production_schemas import ClockResponse, ProductionAction, ProductionEvent
 from .schemas import ProfileInput, ProfileResponse
 
 router = APIRouter(prefix="/api/restaurants/{rid}", tags=["kitchen"])
+
+
+@router.get("/kitchen/clock", response_model=ClockResponse)
+def kitchen_clock(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.SERVICE | auth.KITCHEN)
+    catalog.restaurant(db, rid)
+    return {"serverNow": utcnow()}
 
 
 @router.post("/orders/{oid}/production/{iid}")

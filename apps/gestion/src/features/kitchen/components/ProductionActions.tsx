@@ -14,12 +14,15 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Order, ProductionLine } from '@/types/domain';
 import { errorMessage } from '@/lib/format';
 
-export type ProductionActionKind = 'prepare' | 'ready' | 'serve' | 'station';
+export type ProductionActionKind =
+  'prepare' | 'ready' | 'serve' | 'station' | 'recover';
+type CorrectionSource = 'preparing' | 'ready' | 'served';
 const titles = {
   prepare: 'Preparar unidades',
   ready: 'Marcar unidades listas',
   serve: 'Entregar unidades',
   station: 'Cambiar estación',
+  recover: 'Corregir registro',
 };
 type Intent = {
   action: ProductionActionKind;
@@ -44,14 +47,20 @@ export function useProductionActions() {
   if (!value) throw new Error('Falta ProductionProvider');
   return value;
 }
-const available = (action: ProductionActionKind, line: ProductionLine) =>
-  action === 'prepare'
-    ? line.pending
-    : action === 'ready'
-      ? line.preparing
-      : action === 'serve'
-        ? line.ready
-        : 1;
+const available = (
+  action: ProductionActionKind,
+  line: ProductionLine,
+  fromStatus: CorrectionSource = 'preparing',
+) =>
+  action === 'recover'
+    ? line[fromStatus]
+    : action === 'prepare'
+      ? line.pending
+      : action === 'ready'
+        ? line.preparing
+        : action === 'serve'
+          ? line.ready
+          : 1;
 
 export function ProductionProvider({
   c,
@@ -64,6 +73,7 @@ export function ProductionProvider({
   const [quantity, setQuantity] = useState('1'),
     [reason, setReason] = useState(''),
     [station, setStation] = useState('');
+  const [fromStatus, setFromStatus] = useState<CorrectionSource>('preparing');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const opener = useRef<HTMLButtonElement | null>(null),
@@ -85,7 +95,10 @@ export function ProductionProvider({
       base: c.base,
       tableLabel: order.tableLabel,
     });
-    setQuantity(String(Math.min(99, available(action, line))));
+    const source: CorrectionSource =
+      line.served > 0 ? 'served' : line.ready > 0 ? 'ready' : 'preparing';
+    setFromStatus(source);
+    setQuantity(String(Math.min(99, available(action, line, source))));
     setReason('');
     setStation(line.stationLabel || '');
     setError('');
@@ -136,6 +149,8 @@ export function ProductionProvider({
                       expectedRevision: intent.revision,
                       componentId: intent.line.componentId,
                       action: intent.action,
+                      fromStatus:
+                        intent.action === 'recover' ? fromStatus : null,
                       quantity:
                         intent.action === 'station' ? 1 : Number(quantity),
                       stationLabel:
@@ -170,6 +185,41 @@ export function ProductionProvider({
                   ? 'Asignación de preparación'
                   : 'Cantidad de esta preparación'}
               </legend>
+              {intent.action === 'recover' && (
+                <>
+                  <p>
+                    El registro anterior quedará en el historial y el pedido
+                    volverá al estado que corresponda.
+                  </p>
+                  <label htmlFor={id + '-source'}>
+                    Estado marcado por error
+                  </label>
+                  <select
+                    id={id + '-source'}
+                    value={fromStatus}
+                    onChange={(event) => {
+                      setFromStatus(event.target.value as CorrectionSource);
+                      setQuantity('1');
+                    }}
+                  >
+                    {intent.line.served > 0 && (
+                      <option value="served">
+                        Entregadas a listas ({intent.line.served})
+                      </option>
+                    )}
+                    {intent.line.ready > 0 && (
+                      <option value="ready">
+                        Listas a preparando ({intent.line.ready})
+                      </option>
+                    )}
+                    {intent.line.preparing > 0 && (
+                      <option value="preparing">
+                        Preparando a pendientes ({intent.line.preparing})
+                      </option>
+                    )}
+                  </select>
+                </>
+              )}
               {intent.action === 'station' ? (
                 <>
                   <label htmlFor={id + '-station'}>Nueva estación</label>
@@ -188,7 +238,10 @@ export function ProductionProvider({
                     id={id + '-qty'}
                     type="number"
                     min={1}
-                    max={Math.min(99, available(intent.action, intent.line))}
+                    max={Math.min(
+                      99,
+                      available(intent.action, intent.line, fromStatus),
+                    )}
                     step={1}
                     required
                     value={quantity}
@@ -196,19 +249,23 @@ export function ProductionProvider({
                   />
                   <p>
                     Disponibles al consultar:{' '}
-                    {available(intent.action, intent.line)}. Las opciones y el
-                    importe vendido se conservan.
+                    {available(intent.action, intent.line, fromStatus)}. Las
+                    opciones y el importe vendido se conservan.
                   </p>
                 </>
               )}
               <label htmlFor={id + '-reason'}>
-                {intent.action === 'station'
-                  ? 'Motivo del cambio de estación'
-                  : 'Nota del movimiento (opcional)'}
+                {intent.action === 'recover'
+                  ? 'Motivo de corrección'
+                  : intent.action === 'station'
+                    ? 'Motivo del cambio de estación'
+                    : 'Nota del movimiento (opcional)'}
               </label>
               <textarea
                 id={id + '-reason'}
-                required={intent.action === 'station'}
+                required={
+                  intent.action === 'station' || intent.action === 'recover'
+                }
                 value={reason}
                 maxLength={500}
                 onChange={(event) => setReason(event.target.value)}
@@ -219,7 +276,8 @@ export function ProductionProvider({
                 disabled={
                   busy ||
                   c.offline ||
-                  (intent.action === 'station' && !reason.trim())
+                  (['station', 'recover'].includes(intent.action) &&
+                    !reason.trim())
                 }
               >
                 Confirmar movimiento

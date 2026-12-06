@@ -110,6 +110,8 @@ export interface ProductionLine {
   served: number;
   stationLabel: string | null;
   startedAt: string | null;
+  readyAt?: string | null;
+  servedAt?: string | null;
 }
 export interface ProductionSummary {
   lines: ProductionLine[];

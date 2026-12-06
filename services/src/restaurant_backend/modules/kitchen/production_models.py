@@ -25,6 +25,8 @@ class KitchenLineState(Base):
     served: Mapped[int] = mapped_column(default=0)
     station_label: Mapped[str | None] = mapped_column(String(60))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    served_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class KitchenActionEvent(Base):

@@ -6,6 +6,7 @@ from test_ordering import config
 
 from restaurant_backend.core.config import REPOSITORY_ROOT
 from restaurant_backend.modules.kitchen.production_schemas import (
+    ClockResponse,
     ProductionAction,
     ProductionEvent,
     ProductionLine,
@@ -18,7 +19,7 @@ BASE = "/api/restaurants/demo"
 
 def test_production_contract_matches_runtime_models():
     doc = json.loads((REPOSITORY_ROOT / "docs/contracts/beta-openapi.yaml").read_text(encoding="utf-8"))
-    for model in (ProductionAction, ProductionLine, ProductionSummary, ProductionEvent):
+    for model in (ClockResponse, ProductionAction, ProductionLine, ProductionSummary, ProductionEvent):
         assert normalized(doc["components"]["schemas"]["Kitchen" + model.__name__]) == normalized(
             model.model_json_schema(by_alias=True, ref_template="#/components/schemas/Kitchen{model}")
         )

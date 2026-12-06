@@ -2,12 +2,14 @@
 import { useId, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Order, OrderItem } from '@/types/domain';
-import { kitchen, service } from '@/config/navigation';
+import { kitchen, service, manager } from '@/config/navigation';
 import { dateTime } from '@/lib/format';
 import { OrderHistory } from '@/features/orders/components/OrderHistory';
 import { OrderDocuments } from '@/features/orders/components/OrderDocuments';
 import { CancelOrder } from '@/features/orders/components/CancelOrder';
 import { OrderProduction } from './OrderProduction';
+import { KitchenClockInfo, TicketAge } from './KitchenTime';
+import { KitchenSound } from './KitchenSound';
 
 const lanes = [
   ['new', 'Pendientes'],
@@ -26,9 +28,9 @@ export function KitchenBoard({
   const [station, setStation] = useState('');
   const filterId = useId();
   const role = c.session!.user.role;
-  const orders = (c.data.orders || []).filter((order) =>
-    ['new', 'preparing', 'ready'].includes(order.status),
-  );
+  const orders = (c.data.orders || [])
+    .filter((order) => ['new', 'preparing', 'ready'].includes(order.status))
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const stations = [
     ...new Set([
       ...orders.flatMap((order) =>
@@ -94,6 +96,7 @@ export function KitchenBoard({
         </button>
       </div>
       <div className="kitchen-filters">
+        <KitchenClockInfo offline={c.offline} />
         <div className="kitchen-filter-field">
           <label htmlFor={filterId + '-query'}>
             Buscar mesa, platillo o nota
@@ -137,6 +140,14 @@ export function KitchenBoard({
       )}
       {c.error && <p role="alert">No se pudo actualizar Cocina. {c.error}</p>}
       {c.loading && <p role="status">Actualizando tickets…</p>}
+      <KitchenSound
+        orders={c.data.orders}
+        paused={c.offline || c.loading || !!c.error}
+      />
+      <p className="kitchen-scope">
+        Tickets más antiguos primero. Los tiempos registrados y las referencias
+        del catálogo se muestran por separado.
+      </p>
       <div className="kitchen-board">
         {lanes.map(([status, title]) => {
           const tickets = orders.filter(
@@ -170,6 +181,7 @@ export function KitchenBoard({
                 >
                   <header>
                     <h4>{order.tableLabel}</h4>
+                    <TicketAge order={order} />
                     <small>
                       Ticket {order.id.slice(0, 8)} · revisión{' '}
                       {order.revision ?? 0}
@@ -275,6 +287,37 @@ export function KitchenBoard({
           );
         })}
       </div>
+      {manager(role) &&
+        (c.data.orders || []).some(
+          (order) => order.status === 'served' && matches(order),
+        ) && (
+          <details className="kitchen-delivered">
+            <summary>Revisar tickets entregados</summary>
+            <p>
+              Gerencia puede corregir un registro con motivo mientras la visita
+              siga abierta. El historial conserva el estado anterior.
+            </p>
+            {(c.data.orders || [])
+              .filter((order) => order.status === 'served' && matches(order))
+              .map((order) => (
+                <article
+                  className="kitchen-delivered-ticket"
+                  key={order.id}
+                  id={'entity-' + order.id}
+                  tabIndex={-1}
+                >
+                  <h3>
+                    {order.tableLabel} · ticket {order.id.slice(0, 8)}
+                  </h3>
+                  <OrderProduction
+                    c={c}
+                    order={order}
+                    stationFilter={station}
+                  />
+                </article>
+              ))}
+          </details>
+        )}
     </section>
   );
 }

@@ -3766,7 +3766,8 @@
           "422": {
             "description": "Cuerpo invalido"
           }
-        }
+        },
+        "description": "Recuperar unidades requiere gerencia, motivo, estado de origen y visita conocida abierta. Nunca recupera pagados/cancelados; conserva bitacora y no modifica pagos. Fechas de fin desconocidas permanecen null."
       }
     },
     "/api/restaurants/{restaurantId}/orders/{id}/production-history": {
@@ -3806,6 +3807,42 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/kitchen/clock": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Hora UTC del servidor para contadores de registros; no modifica pedidos",
+        "responses": {
+          "200": {
+            "description": "Hora consultada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenClockResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo personal autorizado"
+          },
+          "404": {
+            "description": "Restaurante no encontrado"
           }
         }
       }
@@ -5648,10 +5685,28 @@
               "prepare",
               "ready",
               "serve",
-              "station"
+              "station",
+              "recover"
             ],
             "title": "Action",
             "type": "string"
+          },
+          "fromStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "preparing",
+                  "ready",
+                  "served"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fromstatus"
           },
           "quantity": {
             "default": 1,
@@ -5756,6 +5811,32 @@
               }
             ],
             "title": "Startedat"
+          },
+          "readyAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Readyat"
+          },
+          "servedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Servedat"
           }
         },
         "required": [
@@ -5916,6 +5997,20 @@
           "after"
         ],
         "title": "ProductionEvent",
+        "type": "object"
+      },
+      "KitchenClockResponse": {
+        "properties": {
+          "serverNow": {
+            "format": "date-time",
+            "title": "Servernow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serverNow"
+        ],
+        "title": "ClockResponse",
         "type": "object"
       }
     }

@@ -14,24 +14,22 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
 - Fase 03 completada localmente: 79 Python, 32 Node, 50 E2E normales,
   6 E2E de simulacion y 4 validaciones de contrato correctas; tipos/lint pasan.
   Formato de archivos de la fase correcto; el global tiene 125 avisos previos.
-- Publicar el cierre en origin/feat/PWA-improvement y verificar el hash remoto.
-  Cierre local G03-T05: 0700cb7. Push reintentado sin sesion y aun pendiente.
-  Nueva indicacion de Brandon: intentar todas las tareas posibles. Se continua
-  G04 en local como excepcion temporal al orden de publicacion, conservando
-  el pendiente de push/PR y los commits por tarea. Ver Tasks gestion.md.
+- Push verificado hasta e7b7054 en origin/feat/PWA-improvement: incluye fase03
+  y G04-T01/T02. La sesion GitHub local funciona. El error de git push del
+  usuario correspondia a la carpeta padre, no a este repositorio.
 - G04-T01 comprobada: tablero tactil y ficha de Cocina con declaraciones
   capturadas al vender (kitchen_0012). 82 Python, 32 Node, 4 contratos y las
   27 E2E afectadas repetidas con exito. Commit f16d2e5.
 - G04-T02 comprobada: preparaciones por platillo/extra, estaciones y entregas
   parciales con auditoria (kitchen_0013), sin cambiar cantidades/importes
   vendidos. 86 Python/32 Node en regresion y 10 Python focalizadas posteriores;
-  30 E2E afectadas repetidas con exito. Continua G04-T03; fase 04 abierta.
-- Push intentado pero bloqueado por autenticacion local: el helper global
-  apunta a C:/Users/nancy. Existe el gestor de Brand en PortableGit/ucrt64/bin,
-  pero tampoco tiene una sesion guardada. Se probo como override temporal,
-  y se reparo despues el helper solo en .git/config de este repo, sin cambiar
-  la configuracion global. Iniciar sesion GitHub antes de reintentar;
-  no afirmar que el cierre esta publicado.
+  30 E2E afectadas repetidas con exito. Commit e7b7054.
+- G04-T03 comprobada: tiempos registrados/referencia historica separados,
+  reloj del servidor, sonido optativo y correcciones de gerencia auditadas
+  (kitchen_0014). 90 Python y nueve E2E Cocina correctas. Sigue G04-T04;
+  fase04 abierta, comprobar coherencia de Mesas y reconexion antes del cierre.
+- Git usa el helper instalado de Brand solo en .git/config del repo;
+  la configuracion global sigue intacta.
 - No se migro ninguna base manual ni se publico main. ordering_0010/0011
   requieren revisar URL/respaldo antes del uso con datos existentes.
 - PR nuevo pendiente: GitHub conector devuelve 403 al intentar crearlo hacia

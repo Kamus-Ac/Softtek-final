@@ -410,6 +410,195 @@ test('Cocina no entrega unidades y Servicio no prepara ni cambia estaciones', as
   ).toHaveCount(0);
 });
 
+test('tiempos registrados conservan referencia vendida y gerencia corrige una entrega', async ({
+  page,
+  request,
+}) => {
+  const ctx = await setup(request);
+  expect(
+    (
+      await request.put(
+        ctx.base + '/products/' + ctx.product.id + '/kitchen-profile',
+        {
+          headers: ctx.headers,
+          data: {
+            expectedRevision: 0,
+            allergens: null,
+            stationLabel: 'Caliente',
+            estimatedMinutes: 12,
+          },
+        },
+      )
+    ).ok(),
+  ).toBe(true);
+  const saved = await create(request, ctx);
+  await request.put(
+    ctx.base + '/products/' + ctx.product.id + '/kitchen-profile',
+    {
+      headers: ctx.headers,
+      data: {
+        expectedRevision: 1,
+        allergens: null,
+        stationLabel: 'Caliente',
+        estimatedMinutes: 5,
+      },
+    },
+  );
+  await login(page, ctx);
+  await nav(page, 'Cocina');
+  const ticket = page.locator('.kitchen-board .kitchen-ticket');
+  await expect(page.locator('.kitchen-clock')).toContainText(
+    'Reloj sincronizado:',
+  );
+  await expect(ticket).toContainText(
+    'Referencia del platillo completo: 12 min',
+  );
+  await expect(ticket).toContainText('Sin inicio registrado');
+  await ticket.getByRole('button', { name: 'Preparar', exact: true }).click();
+  await expect(ticket).toContainText('Transcurrido desde inicio:');
+  await expect(ticket).not.toContainText('Sin inicio registrado');
+  await ticket
+    .getByRole('button', { name: 'Listo para entregar', exact: true })
+    .click();
+  await expect(ticket).toContainText('Inicio a todas listas:');
+  await ticket
+    .getByRole('button', { name: 'Marcar entregado', exact: true })
+    .click();
+  await expect(ticket).toHaveCount(0);
+  await page.getByText('Revisar tickets entregados', { exact: true }).click();
+  const delivered = page.locator('.kitchen-delivered-ticket');
+  await expect(delivered).toContainText('Entrega completa registrada:');
+  await delivered
+    .getByRole('button', { name: 'Corregir registro', exact: true })
+    .click();
+  const correction = page.getByRole('dialog');
+  await expect(
+    correction.getByRole('button', {
+      name: 'Confirmar movimiento',
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await correction
+    .getByLabel('Estado marcado por error', { exact: true })
+    .selectOption('served');
+  await correction.getByLabel('Unidades a mover', { exact: true }).fill('1');
+  await correction
+    .getByLabel('Motivo de corrección', { exact: true })
+    .fill('Se marcó una unidad por error');
+  await correction
+    .getByRole('button', { name: 'Confirmar movimiento', exact: true })
+    .click();
+  await expect(correction).toHaveCount(0);
+  await expect(page.locator('.kitchen-ready .kitchen-ticket')).toHaveCount(1);
+  const row = (
+    await (
+      await request.get(ctx.base + '/orders', { headers: ctx.headers })
+    ).json()
+  )[0];
+  expect(row.production.served).toBe(1);
+  expect(row.production.ready).toBe(1);
+  expect(row.production.lines[0].servedAt).toBeNull();
+  expect(row.items).toEqual(saved.items);
+  await ticket.getByText('Historial de preparaciones', { exact: true }).click();
+  await expect(ticket.locator('.production-history')).toContainText(
+    'Se marcó una unidad por error',
+  );
+});
+
+test('avisos de Cocina requieren activación, no se duplican por consultar y se silencian al salir', async ({
+  page,
+  request,
+}) => {
+  await page.addInitScript(() => {
+    window.__kitchenBeeps = 0;
+    window.__audioClosed = 0;
+    window.AudioContext = class {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      async resume() {
+        this.state = 'running';
+      }
+      async suspend() {
+        this.state = 'suspended';
+      }
+      async close() {
+        this.state = 'closed';
+        window.__audioClosed++;
+      }
+      createGain() {
+        return { gain: { value: 0 }, connect() {}, disconnect() {} };
+      }
+      createOscillator() {
+        return {
+          frequency: { value: 0 },
+          connect() {},
+          disconnect() {},
+          start() {
+            window.__kitchenBeeps++;
+          },
+          stop() {},
+        };
+      }
+    };
+  });
+  const ctx = await setup(request);
+  let order = await create(request, ctx);
+  await login(page, ctx);
+  await nav(page, 'Cocina');
+  await expect(page.getByText('En vivo', { exact: true })).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Activar avisos de Cocina', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', {
+      name: 'Silenciar avisos de Cocina',
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.__kitchenBeeps)).toBe(0);
+  for (const status of ['preparing', 'ready']) {
+    const response = await request.patch(ctx.base + '/orders/' + order.id, {
+      headers: ctx.headers,
+      data: { status, expectedRevision: order.revision },
+    });
+    expect(response.ok()).toBe(true);
+    order = await response.json();
+  }
+  await expect.poll(() => page.evaluate(() => window.__kitchenBeeps)).toBe(1);
+  const refresh = page.waitForResponse(
+    (response) => response.url() === ctx.base + '/orders' && response.ok(),
+  );
+  await page
+    .getByRole('button', { name: 'Actualizar Cocina', exact: true })
+    .click();
+  await refresh;
+  await expect(
+    page.getByRole('button', { name: 'Actualizar Cocina', exact: true }),
+  ).toBeEnabled();
+  expect(await page.evaluate(() => window.__kitchenBeeps)).toBe(1);
+  await page
+    .getByRole('button', { name: 'Silenciar avisos de Cocina', exact: true })
+    .click();
+  let next = await create(request, ctx);
+  for (const status of ['preparing', 'ready']) {
+    const response = await request.patch(ctx.base + '/orders/' + next.id, {
+      headers: ctx.headers,
+      data: { status, expectedRevision: next.revision },
+    });
+    expect(response.ok()).toBe(true);
+    next = await response.json();
+  }
+  await expect(page.locator('.kitchen-ready .kitchen-ticket')).toHaveCount(2);
+  expect(await page.evaluate(() => window.__kitchenBeeps)).toBe(1);
+  await nav(page, 'Pedidos');
+  await expect.poll(() => page.evaluate(() => window.__audioClosed)).toBe(1);
+  await nav(page, 'Cocina');
+  await expect(
+    page.getByRole('button', { name: 'Activar avisos de Cocina', exact: true }),
+  ).toBeVisible();
+});
+
 for (const width of [360, 768, 1440])
   test(
     'tablero de Cocina accesible y adaptable a ' + width + ' px',

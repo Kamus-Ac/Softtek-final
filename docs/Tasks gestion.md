@@ -18,7 +18,7 @@ Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este arch
 
 El estado de las fases en este archivo refleja tareas verificadas localmente. La publicación se comprueba después del push comparando el último commit local con la rama remota; un fallo de red deja pendiente la publicación, no borra trabajo válido.
 
-Excepción de continuidad (2026-12-06): ante la nueva indicación de Brandon de intentar las tareas posibles, se continúa la fase 04 en local aunque el cierre de la 03 siga sin publicar por falta de autenticación GitHub. Se conservan commits por tarea y el pendiente de push/PR; esta excepción temporal no permite afirmar que los cambios están publicados ni fusionar main.
+Continuidad (2026-12-06): resuelta la autenticación local y verificado el push hasta e7b7054 en origin/feat/PWA-improvement. Incluye el cierre de la fase 03 y G04-T01/T02. La fase 04 continúa con commits por tarea; su publicación final se comprobará al cerrarla. El PR al original sigue pendiente; no fusionar main.
 
 ## Qué significa terminar
 
@@ -120,7 +120,10 @@ Cierre: un recorrido de pedido hasta liberar la mesa conserva saldos correctos y
 
   Comprobada (2026-12-06): platillos y extras tipados se preparan/listan/entregan por cantidades independientes y se reasignan con motivo. Se conservan líneas e importes vendidos; el cierre exige terminar todas las preparaciones. 86 Python y 32 Node en regresión completa; diez Python focalizadas tras ajustar auditoría (incluyen una prueba nueva), contratos/roles/migraciones correctos. Las 30 E2E afectadas pasan tras corregir los dos fallos de la primera corrida de 57. No se reconstruyen extras antiguos desde el catálogo actual.
 
-- [ ] G04-T03 Mostrar tiempo real y estimado diferenciados, avisos opcionales y recuperación autorizada de tickets marcados por error. A14.
+- [x] G04-T03 Mostrar tiempo real y estimado diferenciados, avisos opcionales y recuperación autorizada de tickets marcados por error. A14.
+
+  Comprobada (2026-12-06): reloj consultado al servidor, inicio/fin registrados y referencia histórica del catálogo diferenciados. Sonido optativo, sin repetir por consulta y desactivado al salir. Gerencia corrige cantidades con motivo/revisión en visitas abiertas; no reabre cobros. 90 Python y nueve E2E de Cocina correctas, incluidos roles, respuesta perdida, migraciones y anchos 360/768/1440; builds E2E correctos. Sigue G04-T04.
+
 - [ ] G04-T04 Probar actualizaciones simultáneas, cambios de estación, reconexión y entrega; mantener intactos los permisos de cocina y mesero.
 
 Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
@@ -329,7 +332,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Fase 03 comprobada localmente en 0700cb7; el push al fork sigue pendiente de iniciar sesión en GitHub. Por la excepción de continuidad de esta entrega se cerraron G04-T01 y T02 localmente y continúa G04-T03, tiempos/avisos y recuperación autorizada. Las fases 04 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Push verificado hasta e7b7054 (fase 03 y G04-T01/T02). G04-T03 comprobada localmente; continúa G04-T04, coherencia de Mesas y reconexión. Brandon pidió además sincronizar ramas/cambios del original: se configuró upstream y se descargaron todas sus referencias para revisar la integración. Las fases 04 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
@@ -484,4 +487,14 @@ Cocina prepara/lista y cambia estación con motivo; Servicio entrega. La revisi�
 
 La confirmación vive fuera de las columnas: una respuesta perdida puede mover el ticket sin borrar cantidad/motivo ni cambiar la revisión de la intención. El mismo reintento obsoleto recibe 409. El filtro de estación muestra las preparaciones correspondientes y deshabilita acciones del pedido completo para evitar afectar otras estaciones. Historial visible con autor, motivo y cantidades/estaciones antes y después.
 
-Evidencia: regresión de 86 Python y 32 Node correcta; las diez Python focalizadas posteriores pasan (incluyen la nueva prueba de cantidades auditadas), con migraciones y DTO/contrato. Primera E2E conjunta: 55/57 correctas; detectó un auxiliar de prueba mal declarado y pérdida de confirmación al cambiar de columna. Corregidos y repetidas las 30 E2E afectadas con éxito. Tipos/builds E2E de ambas apps, lint/Ruff y cuatro validaciones OpenAPI correctos. Capturas de tablero y confirmación móvil revisadas. No se modificó una base manual. T03/T04 siguen abiertas y no hay publicación nueva.
+Evidencia: regresión de 86 Python y 32 Node correcta; las diez Python focalizadas posteriores pasan (incluyen la nueva prueba de cantidades auditadas), con migraciones y DTO/contrato. Primera E2E conjunta: 55/57 correctas; detectó un auxiliar de prueba mal declarado y pérdida de confirmación al cambiar de columna. Corregidos y repetidas las 30 E2E afectadas con éxito. Tipos/builds E2E de ambas apps, lint/Ruff y cuatro validaciones OpenAPI correctos. Capturas de tablero y confirmación móvil revisadas. No se modificó una base manual. T03/T04 seguían abiertas en ese corte.
+
+## Fase 04 · G04-T03 · 2026-12-06
+
+G04-T02 está en e7b7054. El push hasta ese commit está verificado en el fork; el error de la consola del usuario correspondía a la carpeta padre. El repositorio activo ya tiene origin configurado. La sesión de GitHub local quedó operativa; el PR al original aún no está creado.
+
+Cada preparación registra su primer inicio y las fechas en que todas sus unidades quedaron listas/entregadas. El transcurrido usa hora del servidor y un reloj monotónico del navegador, con sincronización periódica; sin conexión se congela. La referencia del platillo corresponde al catálogo capturado al vender, no se recalcula ni se presenta como medición de trabajo físico. Las fechas antiguas desconocidas permanecen desconocidas. El reloj se consulta por separado y no cambia el token de las cuentas al leerlas.
+
+Los avisos requieren activación explícita en Cocina y se pueden silenciar. Solo señalan aumentos de unidades listas, no consultas repetidas; salir cierra el recurso de audio. No se certificaron altavoces físicos. Gerencia puede corregir una cantidad un paso hacia atrás (entregada → lista → preparando → pendiente), con motivo y revisión congelada, mientras la visita conocida siga abierta. Se conservan snapshots antes/después y se invalidan las fechas que ya no correspondan. Cocina y Servicio no obtienen ese permiso; pagados/cancelados no se reabren.
+
+Evidencia: 90 Python y nueve E2E de Cocina correctas; incluye corrección y replay, cantidades/importes vendidos intactos, rechazo sobre pagados, reloj autorizado, migración kitchen_0013 → kitchen_0014 → kitchen_0013 → kitchen_0014 preservando filas y auditoría antigua, sonido y responsive 360/768/1440. Ambas apps compilan en el perfil E2E. Lint, Ruff, formato, cuatro pruebas de arquitectura y cuatro validaciones OpenAPI correctos. No se migró una base manual. Continúa G04-T04 con coherencia de Mesas y reconexión.

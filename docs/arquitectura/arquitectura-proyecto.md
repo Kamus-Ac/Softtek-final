@@ -61,6 +61,8 @@ El **tablero de Cocina** es [KitchenBoard.tsx](../../apps/gestion/src/features/k
 
 Las **entregas parciales de platillos/extras** están en [kitchen/production.py](../../services/src/restaurant_backend/modules/kitchen/production.py), con estados/bitácora en [production_models.py](../../services/src/restaurant_backend/modules/kitchen/production_models.py) y migración [0013_kitchen_units.py](../../services/migrations/versions/0013_kitchen_units.py). [OrderProduction.tsx](../../apps/gestion/src/features/kitchen/components/OrderProduction.tsx) presenta cantidades e historial; [ProductionActions.tsx](../../apps/gestion/src/features/kitchen/components/ProductionActions.tsx) mantiene la confirmación estable al mover tickets de columna. Las cantidades de preparación se separan de las líneas/importes comerciales y cada acción comprueba la revisión del pedido. Pruebas: [test_kitchen_production.py](../../services/tests/test_kitchen_production.py).
 
+Los **tiempos y correcciones** se presentan en [KitchenTime.tsx](../../apps/gestion/src/features/kitchen/components/KitchenTime.tsx), con [use-kitchen-clock.ts](../../apps/gestion/src/features/kitchen/hooks/use-kitchen-clock.ts) para hora del servidor y [KitchenSound.tsx](../../apps/gestion/src/features/kitchen/components/KitchenSound.tsx) para avisos optativos. [0014_kitchen_timing.py](../../services/migrations/versions/0014_kitchen_timing.py) agrega fechas de finalización desconocidas para datos anteriores; [test_kitchen_timing.py](../../services/tests/test_kitchen_timing.py) verifica migraciones, roles, correcciones y cierre.
+
 <a id="2-arbol-general-y-comunicacion"></a>
 
 ## 2. Árbol general y comunicación
@@ -227,7 +229,8 @@ Reglas importantes:
                                 '-- 0010_ordering_accounts.py  ordering_0010    Cuentas y traslados
                                     '-- 0011_ordering_payments.py  ordering_0011    Libro de pagos demo
                                         '-- 0012_kitchen_profiles.py  kitchen_0012    Declaraciones de preparación
-                                            '-- 0013_kitchen_units.py  kitchen_0013    Unidades, estaciones y bitácora
+                                            |-- 0013_kitchen_units.py  kitchen_0013    Unidades, estaciones y bitácora
+                                            '-- 0014_kitchen_timing.py kitchen_0014    Fechas y correcciones auditadas
 ```
 
 [cli.py](../../services/src/restaurant_backend/cli.py) ejecuta `alembic upgrade head` con el comando:

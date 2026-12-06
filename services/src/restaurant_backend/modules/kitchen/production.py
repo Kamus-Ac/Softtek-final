@@ -60,6 +60,8 @@ def line_view(component, state, status, details):
         if state
         else details.get(item.id, {}).get("kitchen", {}).get("stationLabel"),
         "startedAt": timestamp(state.started_at) if state and state.started_at else None,
+        "readyAt": timestamp(state.ready_at) if state and state.ready_at else None,
+        "servedAt": timestamp(state.served_at) if state and state.served_at else None,
     }
 
 
@@ -142,6 +144,17 @@ def event(db, order, component, actor, action, quantity, reason, before, after):
     )
 
 
+def completion_times(state, before, status, quantity):
+    if (
+        status == "ready"
+        and state.ready + state.served == quantity
+        and before["ready"] + before["served"] < quantity
+    ):
+        state.ready_at = utcnow()
+    if status == "served" and state.served == quantity and before["served"] < quantity:
+        state.served_at = utcnow()
+
+
 def bulk(db, order, status, actor):
     # Older clients explicitly act on the whole remaining order.
     items = list(
@@ -165,6 +178,7 @@ def bulk(db, order, status, actor):
             state.preparing, state.ready = 0, item.quantity - state.served
         elif status == "served":
             state.preparing, state.ready, state.served = 0, 0, item.quantity
+        completion_times(state, before, status, item.quantity)
         after = line_view(unit, state, order.status, details)
         moved = after[status] - before[status]
         if moved > 0:
@@ -191,12 +205,17 @@ def change(db, rid, oid, iid, data, actor):
     catalog.restaurant(db, rid, lock=True)
     order = db.scalar(select(Order).where(Order.id == oid, Order.restaurant_id == rid))
     require(order is not None, "Pedido no encontrado", 404)
-    auth.require_role(actor, auth.SERVICE if data.action == "serve" else auth.KITCHEN)
+    auth.require_role(
+        actor,
+        auth.MANAGE if data.action == "recover" else auth.SERVICE if data.action == "serve" else auth.KITCHEN,
+    )
     history.check_revision(db, order, data.expected_revision)
     require(order.status not in {"paid", "cancelled"}, "El pedido ya está cerrado", 409)
     version = db.get(OrderState, oid)
     visit = db.get(TableVisit, version.visit_id) if version and version.visit_id else None
     require(visit is None or visit.closed_at is None, "La visita ya está cerrada", 409)
+    if data.action == "recover":
+        require(visit is not None, "La corrección requiere una visita conocida y abierta", 409)
     items, units, saved, details = initialize(db, order)
     unit = next(
         (entry for entry in units if entry["item"].id == iid and entry["id"] == data.component_id), None
@@ -205,7 +224,28 @@ def change(db, rid, oid, iid, data, actor):
     item = unit["item"]
     state = saved[(iid, data.component_id)]
     before = line_view(unit, state, order.status, details)
-    if data.action == "station":
+    if data.action == "recover":
+        source = data.from_status
+        require(data.quantity <= before[source], "La cantidad a corregir cambió. Consulta el ticket.", 409)
+        setattr(state, source, getattr(state, source) - data.quantity)
+        target = {"served": "ready", "ready": "preparing", "preparing": None}[source]
+        if target:
+            setattr(state, target, getattr(state, target) + data.quantity)
+        if state.preparing + state.ready + state.served == 0:
+            state.started_at = None
+        if state.ready + state.served < item.quantity:
+            state.ready_at = None
+        if state.served < item.quantity:
+            state.served_at = None
+        label = (
+            "Corrección de "
+            + {"served": "entrega", "ready": "listo", "preparing": "preparación"}[source]
+            + ": "
+            + str(data.quantity)
+            + " × "
+            + unit["name"]
+        )
+    elif data.action == "station":
         require(state.served < item.quantity, "La línea ya fue entregada", 409)
         require(state.station_label != data.station_label, "La estación ya tiene ese valor", 409)
         state.station_label = data.station_label
@@ -226,6 +266,7 @@ def change(db, rid, oid, iid, data, actor):
             + " × "
             + unit["name"]
         )
+    completion_times(state, before, "served" if data.action == "serve" else data.action, item.quantity)
     after = line_view(unit, state, order.status, details)
     reason = data.reason.strip() or label
     event(

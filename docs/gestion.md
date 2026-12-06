@@ -168,6 +168,16 @@ El **Historial de preparaciones** muestra autor, motivo, revisión y estado ante
 
 Una preparación lista puede entregarse aunque otras sigan pendientes. El pedido se considera entregado cuando lo están todos sus componentes; el cobro mantiene esa condición y el saldo correspondiente. Requiere kitchen_0013. API: POST orders/{id}/production/{itemId}, con componente/cantidad/revisión; GET orders/{id}/production-history para su bitácora, dentro del restaurante autorizado.
 
+### Tiempos, avisos y correcciones
+
+El ticket muestra antigüedad desde recepción y cada preparación su primer inicio registrado. **Inicio a todas listas** se congela con la fecha real del registro; mientras faltan unidades se muestra el transcurrido. La referencia en minutos es la declarada en el catálogo al pedir, para el platillo completo; los extras no heredan una estimación propia. No mide actividad física ni calcula una hora prometida de entrega. Registros antiguos sin fechas no muestran ceros inventados.
+
+El reloj se sincroniza con el servidor y se congela sin conexión. **Activar avisos de Cocina** requiere pulsación explícita: avisa al aumentar las unidades listas, sin repetirse por actualizar. **Silenciar avisos de Cocina** lo desactiva; salir de la sección cierra el audio y exige activarlo de nuevo. El navegador y el equipo deben permitir sonido.
+
+Gerencia dispone de **Corregir registro**; para tickets completamente entregados, abre **Revisar tickets entregados**. Selecciona el estado marcado por error, cantidad y motivo. Cada corrección retrocede un paso, conserva auditoría y exige revisión/visita conocida abierta; no modifica cantidades ni precios vendidos. No permite reabrir pedidos pagados/cancelados ni visitas cerradas. Un conflicto conserva la intención para revisarla antes de volver a enviar.
+
+Requiere kitchen_0014, aditiva y sin inventar fechas históricas. GET kitchen/clock suministra la hora autorizada fuera del documento del pedido. La regresión de G04-T03 comprobó 90 Python y nueve E2E de Cocina, con datos temporales.
+
 ## Pruebas generales sin interferir con desarrollo
 
 Desde la raíz, npm run test:e2e compila ambas apps en .next-e2e, usa puertos 13150/15174/15175 y una base temporal. El arranque normal sigue usando .next y 3150/5174/5175. No es necesario recompilar la app normal después de cada E2E; no ejecutar dos pruebas E2E a la vez usando los mismos puertos/directorios. Instalar dependencias todavía requiere detener los servidores que usan esos archivos en Windows.
