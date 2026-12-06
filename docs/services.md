@@ -13,6 +13,8 @@ La API queda en http://127.0.0.1:3150; Swagger en /docs, el contrato generado en
 
 La carga seed-demo es explícita e idempotente, y está deshabilitada fuera de development y test. Los datos no se crean automáticamente al importar la aplicación en producción.
 
+Para configurar el arranque de producción y los health checks, consulta la [guía de despliegue](deployment.md).
+
 ## Persistencia
 
 Por defecto se usa services/data/beta.sqlite. Para PostgreSQL/Neon configura DATABASE_URL en services/.env usando el driver postgresql+psycopg://. Aplica las mismas migraciones antes de arrancar. Nunca subas la URL real.

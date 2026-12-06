@@ -24,6 +24,8 @@ from restaurant_backend.modules.zomak_ai.service import ZomakAI
 from restaurant_backend.services.auth import authenticate, authorize
 from restaurant_backend.services.vision_live import LiveVision
 
+READINESS_TIMEOUT_SECONDS = 4
+
 
 class RateLimiter:
     def __init__(self):
@@ -43,13 +45,15 @@ class RateLimiter:
 
 def create_app(settings: Settings | None = None):
     settings = settings or Settings()
-    database = Database(settings.database_url)
     if settings.initialize_test_database:
         require(settings.environment == "test", "La inicialización automática solo está permitida en pruebas")
+    database = Database(settings.database_url, production=settings.environment == "production")
+    if settings.initialize_test_database:
         Base.metadata.create_all(database.engine)
         with database.sessions.begin() as db:
             seed_demo(db)
     hub = Hub(database)
+    readiness_task: asyncio.Task[bool] | None = None
 
     @asynccontextmanager
     async def lifespan(app):
@@ -136,6 +140,26 @@ def create_app(settings: Settings | None = None):
             "vision": "guided-demo",
             "email": "demo-outbox",
         }
+
+    @app.get("/ready", tags=["system"], responses={503: {"description": "Servicio sin disponibilidad"}})
+    async def ready():
+        nonlocal readiness_task
+        # Concurrent probes share a single connection attempt even if a caller times out.
+        if readiness_task is None or readiness_task.done():
+            readiness_task = asyncio.create_task(
+                asyncio.to_thread(database.has_schema, Base.metadata.tables.values())
+            )
+        try:
+            available = await asyncio.wait_for(
+                asyncio.shield(readiness_task), timeout=READINESS_TIMEOUT_SECONDS
+            )
+        except TimeoutError:
+            available = False
+        return JSONResponse(
+            {"status": "ready" if available else "not_ready"},
+            status_code=200 if available else 503,
+            headers={"Cache-Control": "no-store"},
+        )
 
     for router in [
         auth.router,
