@@ -48,14 +48,56 @@ Los lanzadores de pruebas pueden usar `ENVIRONMENT=test`, un `DATABASE_URL` que 
 
    `docker compose stop` conserva el contenedor y el volumen. `docker compose down` elimina el contenedor y la red de Compose y conserva el volumen nombrado `zomak_postgres_data`. **`docker compose down -v` elimina también el volumen y destruye los datos almacenados.** Usa `stop` para el trabajo habitual. Docker Desktop no vuelve a iniciar este contenedor automáticamente al arrancar. Los valores `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` inicializan un volumen vacío. Editar el `.env` después no cambia automáticamente las cuentas ni contraseñas de una base existente. [Referencia de Docker Compose](https://docs.docker.com/reference/cli/docker/compose/down/) y [documentación de la imagen oficial](https://hub.docker.com/_/postgres).
 
-6. Cuando se autorice preparar el esquema, configura FastAPI mediante `DATABASE_URL` en **`services/.env`**, o en el entorno del proceso. Usa el usuario, la base y el puerto de Compose. El `.env` de la raíz solo configura Compose y mantiene la contraseña en su forma original. La URL de FastAPI debe usar la contraseña codificada para URL. Por ejemplo, `@` se representa como `%40`, `:` como `%3A`, `/` como `%2F`, `#` como `%23` y `%` como `%25`. [Configuración del backend y vuelta a SQLite](services.md#persistencia).
+6. Configura FastAPI mediante `DATABASE_URL` en **`services/.env`** o en el entorno del proceso. Usa el usuario, la base y el puerto de Compose. El `.env` de la raíz configura Compose y mantiene la contraseña en su forma original. La URL de FastAPI debe usar la contraseña codificada para URL. Por ejemplo, `@` se representa como `%40`, `:` como `%3A`, `/` como `%2F`, `#` como `%23` y `%` como `%25`. [Configuración del backend y vuelta a SQLite](services.md#persistencia).
 
    ```dotenv
    # Ejemplo con marcadores. Sustituye USER, PASSWORD y DATABASE.
    DATABASE_URL=postgresql+psycopg://USER:PASSWORD@127.0.0.1:5433/DATABASE
    ```
 
-   DEP-02 prepara una base vacía. En esa base `psql` y `SELECT 1` funcionan, pero `/ready` devuelve `503` hasta que se prepare el esquema en DEP-03. Para volver a SQLite, quita `DATABASE_URL` de `services/.env` y del entorno del proceso, conserva `ENVIRONMENT=development` y reinicia FastAPI. PostgreSQL puede detenerse por separado y sus datos permanecen en el volumen.
+   Un volumen recién creado contiene una base vacía. En esa base `psql` y `SELECT 1` funcionan y `/ready` devuelve `503` hasta aplicar las migraciones. Para volver a SQLite, quita `DATABASE_URL` de `services/.env` y del entorno del proceso, conserva `ENVIRONMENT=development` y reinicia FastAPI. PostgreSQL puede detenerse por separado y sus datos permanecen en el volumen.
+
+### Migrar y verificar PostgreSQL local
+
+Abre una sesión de PowerShell desde la raíz. Confirma el destino antes de aplicar revisiones. Si la base ya tiene datos, respáldala y verifica su revisión antes de continuar. Estos comandos usan la configuración predeterminada de Compose. Ajusta usuario, base o puerto si los cambiaste.
+
+```powershell
+docker compose exec -T postgres psql -X -U zomak_dev -d zomak_dev -c 'SELECT current_database()'
+docker compose exec -T postgres psql -X -U zomak_dev -d zomak_dev -c '\dt public.*'
+
+$dbPassword = Read-Host 'Contraseña local de PostgreSQL' -AsSecureString
+$encodedPassword = [Uri]::EscapeDataString([System.Net.NetworkCredential]::new('', $dbPassword).Password)
+$env:DATABASE_URL = 'postgresql+psycopg://zomak_dev:{0}@127.0.0.1:5433/zomak_dev' -f $encodedPassword
+Remove-Variable dbPassword, encodedPassword
+$env:ENVIRONMENT = 'development'
+$env:INITIALIZE_TEST_DATABASE = 'false'
+
+Set-Location services
+uv run --locked --no-sync alembic heads
+uv run --locked --no-sync alembic current
+uv run --locked --no-sync alembic upgrade head
+uv run --locked --no-sync alembic current
+uv run --locked --no-sync alembic check
+uv run --locked --no-sync python -m restaurant_backend.cli serve
+```
+
+`alembic current` muestra la revisión aplicada y `alembic check` comprueba la alineación con los modelos. La revisión esperada es `0006_money_cents`. Con el esquema aplicado, verifica que `/health` y `/ready` devuelvan `200`. La creación del esquema y la carga de datos son operaciones separadas. Cierra la sesión al terminar para retirar la URL temporal. [Pruebas de integración PostgreSQL](services.md#pruebas-de-integración-con-postgresql).
+
+### Respaldo y restauración local
+
+Desde la raíz, genera el respaldo lógico con `pg_dump` en formato personalizado y cópialo fuera del repositorio. Esta forma conserva los bytes del archivo en PowerShell 5.1. Restaura primero en una base desechable nueva. El ejemplo asume que `zomak_test_restore` aún no existe. Detente si algún comando devuelve un error.
+
+```powershell
+$dumpName = 'zomak-' + [Guid]::NewGuid().ToString('N') + '.dump'
+$dumpPath = Join-Path $env:TEMP $dumpName
+docker compose exec -T postgres pg_dump -U zomak_dev -d zomak_dev --format=custom --no-owner --no-acl --file="/tmp/$dumpName"
+docker compose cp "postgres:/tmp/$dumpName" $dumpPath
+docker compose exec -T postgres createdb -U zomak_dev zomak_test_restore
+docker compose exec -T postgres pg_restore -U zomak_dev -d zomak_test_restore --exit-on-error --single-transaction --no-owner --no-acl "/tmp/$dumpName"
+docker compose exec -T postgres psql -X -U zomak_dev -d zomak_test_restore -c 'SELECT version_num FROM alembic_version'
+```
+
+Al restaurar más adelante, copia primero el archivo local al contenedor con `docker compose cp $dumpPath "postgres:/tmp/$dumpName"`. Verifica tablas, conteos y registros esperados en el destino. Conserva el archivo fuera de Git y con acceso restringido. [pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
 
 ## Producción
 
@@ -96,4 +138,4 @@ Referencias de configuración del proveedor [Railway Healthchecks](https://docs.
 2. Para comprobar el perfil de producción en local, inyecta las variables de la tabla y usa una instancia PostgreSQL desechable, preparada por separado. Ejecuta el comando de producción y comprueba ambos endpoints en el `PORT` elegido. Con la base detenida o sin tablas, `/health` debe seguir respondiendo y `/ready` devolver `503`.
 3. Deja `GEMINI_API_KEY` ausente y comprueba que el servidor responde. Desde Gestión, valida WSS con el origen permitido y vuelve a conectar tras reiniciar el backend.
 
-DEP-02 cubre la conectividad de PostgreSQL local y la persistencia del volumen. En DEP-03 queda por verificar el historial de Alembic sobre PostgreSQL y `/ready` con el esquema preparado. Para el hosting quedan TLS y el pool de Neon, interrupciones, arranques en frío, WSS y encabezados del proxy.
+DEP-03 valida el historial de Alembic en PostgreSQL local y `/ready` con el esquema preparado. Para el hosting quedan TLS y el pool de Neon, interrupciones, arranques en frío, WSS y encabezados del proxy.

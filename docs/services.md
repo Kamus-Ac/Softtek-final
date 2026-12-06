@@ -19,11 +19,15 @@ Para configurar el arranque de producción y los health checks, consulta la [gu�
 
 En desarrollo se usa `services/data/beta.sqlite` cuando no se configura `DATABASE_URL`. PostgreSQL local es optativo. Sigue la [guía de Docker Compose](deployment.md#postgresql-local-con-docker-compose) para levantar la base en `127.0.0.1:5433`. El `.env` de la raíz configura el contenedor. El backend lee `DATABASE_URL` de `services/.env` o del entorno del proceso.
 
-Para seleccionar PostgreSQL una vez preparado su esquema, usa `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5433/DATABASE` con tus valores locales. Codifica los caracteres especiales de la contraseña antes de insertarla en la URL y conserva el valor original en el `.env` de Compose. No versiones la URL real. DEP-02 deja el esquema de negocio pendiente para una tarea posterior.
+Para seleccionar PostgreSQL, usa `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5433/DATABASE` con tus valores locales. Codifica los caracteres especiales de la contraseña antes de insertarla en la URL y conserva el valor original en el `.env` de Compose. No versiones la URL real. [Migrar y verificar PostgreSQL local](deployment.md#migrar-y-verificar-postgresql-local).
 
 Para volver a SQLite, quita `DATABASE_URL` de `services/.env` y del entorno del proceso (`Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue` en PowerShell), y reinicia el backend con `ENVIRONMENT=development`. Los datos de ambos motores quedan en sus ubicaciones respectivas.
 
 Reservas y escrituras se agrupan en transacciones. SQLite usa BEGIN IMMEDIATE para evitar asignaciones concurrentes; PostgreSQL bloquea la fila del restaurante durante asignaciones/transiciones. Los precios se calculan desde los productos del servidor.
+
+Los identificadores UUID se generan en Python sin secuencias de base. El editor guarda HTML, CSS y JSON serializado como `TEXT`. Los centavos se guardan como enteros exactos. La revisión `0006_money_cents` amplía a `BIGINT` los precios y totales en PostgreSQL y conserva el `INTEGER` de 64 bits de SQLite. En PostgreSQL, reducir esas columnas a `INTEGER` fallará si existen importes fuera del rango de 32 bits. Las fechas de reserva usan horario de Ciudad de México y se devuelven en UTC. PostgreSQL almacena fechas con zona y SQLite devuelve fechas sin offset que la capa de serialización interpreta como UTC. La búsqueda usa `ilike` mediante SQLAlchemy. El orden y las coincidencias con acentos pueden depender del cotejamiento. [Rangos de enteros en PostgreSQL](https://www.postgresql.org/docs/17/datatype-numeric.html)
+
+La unicidad de `(restaurant_id, id)` en mesas se declara en el ORM con el índice que ya crea `0002`. Las revisiones históricas conservan sus identificadores y contenido. La prueba de concurrencia observa el bloqueo de PostgreSQL con dos conexiones bajo `READ COMMITTED`. [Aislamiento de PostgreSQL](https://www.postgresql.org/docs/17/transaction-iso.html#XACT-READ-COMMITTED)
 
 No se reemplaza ni se borra automáticamente una base de la beta Node anterior. El respaldo local de código/datos retirados, si existía, está en .migration-backup, ignorado por Git; migrar datos existentes requiere una importación revisada.
 
@@ -41,6 +45,23 @@ Para una evolución de modelos, crea y revisa una revisión Alembic; no cambies 
 
     uv run alembic revision --autogenerate -m descripcion
     uv run alembic upgrade head
+
+### Pruebas de integración con PostgreSQL
+
+Desde la raíz y con Compose activo, crea una base vacía reservada para pruebas. El nombre debe empezar con `zomak_test_`. Usa un nombre nuevo si ya existe.
+
+```powershell
+docker compose exec -T postgres createdb -U zomak_dev zomak_test_integration
+$dbPassword = Read-Host 'Contraseña local de PostgreSQL' -AsSecureString
+$encodedPassword = [Uri]::EscapeDataString([System.Net.NetworkCredential]::new('', $dbPassword).Password)
+$env:ZOMAK_TEST_POSTGRES_URL = 'postgresql+psycopg://zomak_dev:{0}@127.0.0.1:5433/zomak_test_integration' -f $encodedPassword
+Remove-Variable dbPassword, encodedPassword
+Set-Location services
+uv run --locked --no-sync pytest -q tests/test_postgres_integration.py
+Remove-Item Env:ZOMAK_TEST_POSTGRES_URL
+```
+
+La fixture admite solo una URL de loopback con driver `psycopg`, puerto explícito, base `zomak_test_*` y sin parámetros de conexión. Comprueba el destino y que `public` esté vacío. Por cada prueba crea un esquema único, aplica Alembic en él, carga datos ficticios y al final elimina únicamente el esquema creado. El resto de las pruebas sigue usando SQLite temporal. Para ensayar un respaldo en otra base desechable, consulta la [guía de respaldo y restauración](deployment.md#respaldo-y-restauración-local).
 
 ## Visión
 

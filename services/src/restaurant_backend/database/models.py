@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -16,6 +17,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from restaurant_backend.core.security import utcnow
+
+MONEY_CENTS = BigInteger().with_variant(Integer(), "sqlite")
 
 
 def new_id():
@@ -63,7 +66,7 @@ class Table(Base):
     __tablename__ = "restaurant_tables"
     __table_args__ = (
         CheckConstraint("seats >= 1 AND seats <= 30", name="table_seats_range"),
-        UniqueConstraint("restaurant_id", "id", name="uq_table_restaurant_id"),
+        Index("uq_table_restaurant_id", "restaurant_id", "id", unique=True),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
@@ -83,7 +86,7 @@ class Product(Base):
     name: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text, default="")
-    price_cents: Mapped[int] = mapped_column(Integer)
+    price_cents: Mapped[int] = mapped_column(MONEY_CENTS)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -96,7 +99,7 @@ class Order(Base):
     quantity: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(32), default="new")
     notes: Mapped[str] = mapped_column(String(500), default="")
-    total_cents: Mapped[int] = mapped_column(Integer)
+    total_cents: Mapped[int] = mapped_column(MONEY_CENTS)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -110,7 +113,7 @@ class OrderItem(Base):
     product_id: Mapped[str] = mapped_column(ForeignKey("products.id"))
     name: Mapped[str] = mapped_column(String(200))
     quantity: Mapped[int] = mapped_column(Integer)
-    price_cents: Mapped[int] = mapped_column(Integer)
+    price_cents: Mapped[int] = mapped_column(MONEY_CENTS)
 
 
 class Reservation(Base):
