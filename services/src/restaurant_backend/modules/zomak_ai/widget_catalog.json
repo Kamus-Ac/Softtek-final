@@ -1,0 +1,51 @@
+{
+  "restaurant-menu": {
+    "label": "Menú dinámico",
+    "fields": {
+      "menuTitle": {"initial": "Menú"},
+      "menuLayout": {"initial": "list", "options": ["list", "grid"]},
+      "showDescriptions": {"initial": true}
+    }
+  },
+  "restaurant-hours": {
+    "label": "Horarios comerciales",
+    "fields": {
+      "heading": {"initial": "Horarios comerciales"},
+      "layout": {"initial": "list", "options": ["list", "compact"]}
+    }
+  },
+  "restaurant-location": {
+    "label": "Ubicación",
+    "fields": {
+      "heading": {"initial": "Ubicación"},
+      "layout": {"initial": "list", "options": ["list", "compact"]},
+      "showCity": {"initial": true}
+    }
+  },
+  "restaurant-contact": {
+    "label": "Contacto del restaurante",
+    "fields": {
+      "heading": {"initial": "Contacto"},
+      "layout": {"initial": "list", "options": ["list", "compact"]}
+    }
+  },
+  "restaurant-availability": {
+    "label": "Disponibilidad",
+    "fields": {
+      "heading": {"initial": "Disponibilidad"},
+      "layout": {"initial": "list", "options": ["list", "compact"]},
+      "date": {"initial": ""},
+      "time": {"initial": ""},
+      "guests": {"initial": ""}
+    }
+  },
+  "restaurant-reservation": {
+    "label": "Reservaciones",
+    "fields": {
+      "heading": {"initial": "Reservaciones"},
+      "description": {"initial": "Elige una fecha y reserva tu mesa."},
+      "buttonText": {"initial": "Reservar mesa"},
+      "alignment": {"initial": "left", "options": ["left", "center", "right"]}
+    }
+  }
+}

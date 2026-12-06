@@ -29,6 +29,7 @@ self.addEventListener('fetch', (event) => {
   if (
     event.request.method !== 'GET' ||
     url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
     event.request.headers.get('RSC') === '1'
   )
     return;

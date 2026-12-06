@@ -3846,6 +3846,99 @@
           }
         }
       }
+    },
+    "/api/restaurants/{restaurantId}/vision/live": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getVisionLive",
+        "description": "Requiere sesión de gerente del restaurante o administrador de plataforma. El último cuadro activo caduca a los 5 s desde la captura como máximo, se entrega con Cache-Control: no-store y desaparece al revocar el dispositivo.",
+        "responses": {
+          "200": {
+            "description": "Último cuadro de la cámara o señal ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisionLiveResponse"
+                },
+                "examples": {
+                  "offline": {
+                    "value": {
+                      "status": "offline"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión inválida o revocada"
+          },
+          "403": {
+            "description": "Rol o restaurante fuera de permiso"
+          }
+        }
+      },
+      "post": {
+        "operationId": "publishVisionLive",
+        "security": [
+          {
+            "visionDevice": []
+          }
+        ],
+        "description": "Publicación local mediante Authorization: Bearer del dispositivo registrado para este restaurante. Una cámara activa por restaurante, máximo 32 restaurantes en el búfer en memoria por proceso. Intervalo mínimo 200 ms entre cuadros aceptados. Cuerpo máximo 1870000 B. Cada JPEG tiene un máximo de 700000 B y 4096 píxeles por lado. Publica solo cuadros frescos, con hasta 1 s de diferencia de reloj hacia el futuro. Si el mismo dispositivo aún tiene señal, capturedAt y frameSeq (cuando ambos cuadros lo incluyen) deben avanzar. Una nueva captura reemplaza todo el cuadro anterior, incluida su máscara. Nunca envíes una anotación de otro cuadro. Los estados pending, disabled y degraded llevan solo el original. La publicación no cambia mesas ni crea alertas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisionLiveUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cuadro aceptado",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuadro, fecha, JPEG, estado o máscara inválidos"
+          },
+          "401": {
+            "description": "Credencial de dispositivo inválida o revocada"
+          },
+          "403": {
+            "description": "Restaurante inactivo o fuera del alcance del dispositivo"
+          },
+          "409": {
+            "description": "Otra cámara activa, cuadro vencido o fuera de orden"
+          },
+          "413": {
+            "description": "Cuerpo o JPEG por encima del límite"
+          },
+          "429": {
+            "description": "Cadencia excedida, vuelve a intentar con el siguiente cuadro"
+          },
+          "503": {
+            "description": "Búfer ocupado, vuelve a intentar con un cuadro fresco"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6012,6 +6105,161 @@
         ],
         "title": "ClockResponse",
         "type": "object"
+      },
+      "VisionLiveUpload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "capturedAt",
+          "jpeg"
+        ],
+        "properties": {
+          "source": {
+            "enum": [
+              "sample",
+              "usb"
+            ]
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2026-12-02T17:05:00.000Z"
+            ]
+          },
+          "jpeg": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "contentMediaType": "image/jpeg"
+          },
+          "annotatedJpeg": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "contentMediaType": "image/jpeg",
+            "description": "Máscaras del cuadro original de esta misma publicación, con iguales dimensiones."
+          },
+          "frameSeq": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              12
+            ]
+          },
+          "analysisStatus": {
+            "enum": [
+              "disabled",
+              "pending",
+              "ready",
+              "degraded"
+            ],
+            "description": "Si se omite, se infiere ready con JPEG anotado y pending sin JPEG anotado."
+          },
+          "sourceLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "examples": [
+              "simulacion.1"
+            ]
+          }
+        }
+      },
+      "VisionLiveResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "offline"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "status",
+              "frame"
+            ],
+            "properties": {
+              "status": {
+                "const": "live"
+              },
+              "frame": {
+                "type": "object",
+                "required": [
+                  "restaurantId",
+                  "cameraId",
+                  "source",
+                  "capturedAt",
+                  "expiresAt",
+                  "expiresInMs",
+                  "jpeg",
+                  "analysisStatus"
+                ],
+                "properties": {
+                  "restaurantId": {
+                    "type": "string"
+                  },
+                  "cameraId": {
+                    "type": "string",
+                    "description": "Identificador del dispositivo que publicó el cuadro."
+                  },
+                  "source": {
+                    "enum": [
+                      "sample",
+                      "usb"
+                    ]
+                  },
+                  "sourceLabel": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "capturedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expiresInMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5000
+                  },
+                  "jpeg": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "contentMediaType": "image/jpeg"
+                  },
+                  "annotatedJpeg": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "contentMediaType": "image/jpeg"
+                  },
+                  "frameSeq": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "analysisStatus": {
+                    "enum": [
+                      "disabled",
+                      "pending",
+                      "ready",
+                      "degraded"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     }
   }

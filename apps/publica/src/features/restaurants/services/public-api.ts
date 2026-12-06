@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Restaurant, PublishedPage } from '@/types/domain';
+import type { Restaurant, PublishedPage, AvailableTable } from '@/types/domain';
 
 export class PublicApiError extends Error {
   constructor(
@@ -33,6 +33,13 @@ export const getRestaurant = (slug: string) =>
   get<Restaurant>('/public/restaurants/' + encodeURIComponent(slug));
 export const getDirectory = (filters: Record<string, string> = {}) =>
   get<Restaurant[]>('/public/restaurants?' + new URLSearchParams(filters));
+export const getAvailability = (slug: string, query: string) =>
+  get<AvailableTable[]>(
+    '/public/restaurants/' +
+      encodeURIComponent(slug) +
+      '/availability?' +
+      query,
+  );
 export async function getPublishedPage(slug: string) {
   try {
     return await get<PublishedPage>(

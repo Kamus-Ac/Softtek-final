@@ -20,6 +20,8 @@ El estado de las fases en este archivo refleja tareas verificadas localmente. La
 
 Continuidad (2026-12-06): resuelta la autenticación local y verificado el push hasta e7b7054 en origin/feat/PWA-improvement. Incluye el cierre de la fase 03 y G04-T01/T02. La fase 04 continúa con commits por tarea; su publicación final se comprobará al cerrarla. El PR al original sigue pendiente; no fusionar main.
 
+Sincronización solicitada por Brandon (2026-12-06): se permite adelantar las ramas del fork que sean ancestros de las del original, incluido main, exclusivamente a sus commits ya publicados. El desarrollo propio permanece en feat/PWA-improvement. Descargar todas las ramas no equivale a fusionar propuestas independientes entre sí.
+
 ## Qué significa terminar
 
 - **Versión operativa de Gestión:** fases 01 a 15 integradas y verificadas. Incluye Inventario y la revisión de sus vínculos con las secciones anteriores.
@@ -498,3 +500,11 @@ Cada preparación registra su primer inicio y las fechas en que todas sus unidad
 Los avisos requieren activación explícita en Cocina y se pueden silenciar. Solo señalan aumentos de unidades listas, no consultas repetidas; salir cierra el recurso de audio. No se certificaron altavoces físicos. Gerencia puede corregir una cantidad un paso hacia atrás (entregada → lista → preparando → pendiente), con motivo y revisión congelada, mientras la visita conocida siga abierta. Se conservan snapshots antes/después y se invalidan las fechas que ya no correspondan. Cocina y Servicio no obtienen ese permiso; pagados/cancelados no se reabren.
 
 Evidencia: 90 Python y nueve E2E de Cocina correctas; incluye corrección y replay, cantidades/importes vendidos intactos, rechazo sobre pagados, reloj autorizado, migración kitchen_0013 → kitchen_0014 → kitchen_0013 → kitchen_0014 preservando filas y auditoría antigua, sonido y responsive 360/768/1440. Ambas apps compilan en el perfil E2E. Lint, Ruff, formato, cuatro pruebas de arquitectura y cuatro validaciones OpenAPI correctos. No se migró una base manual. Continúa G04-T04 con coherencia de Mesas y reconexión.
+
+## Sincronización del original · 2026-12-06
+
+G04-T03 quedó en 888d29a2 antes de integrar cambios. Se configuró upstream hacia Kamus-Ac/Softtek-final y el fetch de todas las ramas de ambos repositorios. La publicación atómica al fork creó PWA-impruvement, codex/feat-vision-integration, develop, feat/page-builder-integration, feat/pb-06.1-gemini-schema, feature/deployment-infrastructure e integracion/demo-unificada. Beta y codex/feat-live-video avanzaron un commit; main avanzó 53 hasta bbf23d58, idéntico al original. Sin force, eliminación de ramas ni pérdida de commits del fork. master se conserva. Las otras cinco ramas compartidas ya coincidían; feat/PWA-improvement conserva sus avances propios.
+
+Se integra upstream/main (bbf23d58) en la rama de trabajo: incorpora también la rama original PWA-impruvement mediante su historial, visión en vivo y el editor Zomak. Los dos conflictos de texto se resolvieron conservando todos los routers y combinando el contrato JSON por claves, con comprobación de que ninguna ruta/esquema de ambos lados desaparece. Las ramas de propuestas aún no fusionadas en el main original quedan disponibles individualmente en el fork; no se despliega infraestructura ni se activa un proveedor externo.
+
+Validación de la integración en curso: las 33 pruebas Node pasan; se ejecutan backend, contratos y navegador antes de publicar la rama integrada.

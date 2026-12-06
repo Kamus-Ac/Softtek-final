@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { resolve } from 'node:path';
 
 const config: NextConfig = {
   agentRules: false,
@@ -11,7 +12,7 @@ const config: NextConfig = {
           ? '.next-e2e'
           : '.next',
   logging: { incomingRequests: false },
-  turbopack: { root: import.meta.dirname },
+  turbopack: { root: resolve(import.meta.dirname, '../..') },
   experimental: { cpus: 2 },
 };
 export default config;

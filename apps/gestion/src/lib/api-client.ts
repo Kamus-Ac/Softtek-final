@@ -36,7 +36,8 @@ export function createApiClient({
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 401 && session) onUnauthorized();
+      if (response.status === 401 && session && !options.signal?.aborted)
+        onUnauthorized();
       throw new ApiError(
         typeof data.error === 'string' ? data.error : 'Solicitud inválida',
         response.status,

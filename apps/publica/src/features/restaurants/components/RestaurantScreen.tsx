@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ArrowLeft, CalendarDays, Utensils } from 'lucide-react';
 import {
   getRestaurant,
   getPublishedPage,
@@ -7,6 +8,8 @@ import {
 } from '../services/public-api';
 import { ReservationForm } from '@/features/reservations/components/ReservationForm';
 import { money } from '@/lib/format';
+import { resolvePublishedWidgets } from '../services/published-widgets';
+import { restaurantWidgetCss } from '../../../../../gestion/src/features/page-builder/utils/restaurant-widget-preview';
 
 export async function RestaurantScreen({ slug }: { slug: string }) {
   let restaurant;
@@ -17,6 +20,9 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
     throw error;
   }
   const page = await getPublishedPage(slug);
+  const widgets = page
+    ? await resolvePublishedWidgets(page.html, restaurant)
+    : null;
   const schema = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'Restaurant',
@@ -30,7 +36,9 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: schema }}
       />
-      <Link href="/">Volver al directorio</Link>
+      <Link className="restaurant-action" href="/">
+        <ArrowLeft size={16} aria-hidden /> Volver al directorio
+      </Link>
       <section className="restaurant-heading">
         <div>
           <span className="eyebrow">
@@ -43,25 +51,41 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
             {restaurant.closingTime}
           </p>
         </div>
-        <a className="primary" href="#reservar">
-          Reservar una mesa
+        <a className="primary restaurant-action" href="#reservar">
+          <CalendarDays size={16} aria-hidden /> Reservar una mesa
         </a>
       </section>
-      {page ? (
-        <iframe
-          sandbox=""
-          referrerPolicy="no-referrer"
-          id="digital-page"
-          className="digital-page"
-          title="Página digital del restaurante"
-          srcDoc={
-            '<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
-            page.css +
-            '</style></head><body>' +
-            page.html +
-            '</body></html>'
-          }
-        />
+      {page && widgets ? (
+        <>
+          <iframe
+            sandbox=""
+            referrerPolicy="no-referrer"
+            id="digital-page"
+            className="digital-page"
+            title="Página digital del restaurante"
+            srcDoc={
+              '<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
+              (widgets.hasWidgets ? restaurantWidgetCss : '') +
+              page.css +
+              '</style></head><body>' +
+              widgets.html +
+              '</body></html>'
+            }
+          />
+          {widgets.reserve.length > 0 && (
+            <p>
+              {widgets.reserve.map((text) => (
+                <a
+                  className="primary restaurant-action"
+                  href="#reservar"
+                  key={text}
+                >
+                  <CalendarDays size={16} aria-hidden /> {text}
+                </a>
+              ))}
+            </p>
+          )}
+        </>
       ) : (
         <p className="notice">
           El restaurante aún está preparando su página digital.
@@ -69,7 +93,9 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
       )}
       <div className="public-split">
         <section className="card">
-          <h2>Menú</h2>
+          <h2 className="restaurant-action">
+            <Utensils size={20} aria-hidden /> Menú
+          </h2>
           {restaurant.menu.length ? (
             restaurant.menu.map((p) => (
               <article className="menu-item" key={p.id}>
