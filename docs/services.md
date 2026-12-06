@@ -17,7 +17,11 @@ Para configurar el arranque de producción y los health checks, consulta la [gu�
 
 ## Persistencia
 
-Por defecto se usa services/data/beta.sqlite. Para PostgreSQL/Neon configura DATABASE_URL en services/.env usando el driver postgresql+psycopg://. Aplica las mismas migraciones antes de arrancar. Nunca subas la URL real.
+En desarrollo se usa `services/data/beta.sqlite` cuando no se configura `DATABASE_URL`. PostgreSQL local es optativo. Sigue la [guía de Docker Compose](deployment.md#postgresql-local-con-docker-compose) para levantar la base en `127.0.0.1:5433`. El `.env` de la raíz configura el contenedor. El backend lee `DATABASE_URL` de `services/.env` o del entorno del proceso.
+
+Para seleccionar PostgreSQL una vez preparado su esquema, usa `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5433/DATABASE` con tus valores locales. Codifica los caracteres especiales de la contraseña antes de insertarla en la URL y conserva el valor original en el `.env` de Compose. No versiones la URL real. DEP-02 deja el esquema de negocio pendiente para una tarea posterior.
+
+Para volver a SQLite, quita `DATABASE_URL` de `services/.env` y del entorno del proceso (`Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue` en PowerShell), y reinicia el backend con `ENVIRONMENT=development`. Los datos de ambos motores quedan en sus ubicaciones respectivas.
 
 Reservas y escrituras se agrupan en transacciones. SQLite usa BEGIN IMMEDIATE para evitar asignaciones concurrentes; PostgreSQL bloquea la fila del restaurante durante asignaciones/transiciones. Los precios se calculan desde los productos del servidor.
 

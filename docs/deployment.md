@@ -13,6 +13,50 @@ El servidor local escucha en `127.0.0.1:3150`. `--port` permite elegir otro puer
 
 Los lanzadores de pruebas pueden usar `ENVIRONMENT=test`, un `DATABASE_URL` que apunte a una base aislada y `INITIALIZE_TEST_DATABASE=true`. Esta última opción crea el esquema y carga datos demo en esa base. Las pruebas automatizadas usan fixtures con SQLite temporal.
 
+### PostgreSQL local con Docker Compose
+
+1. Instala [Docker Desktop](https://docs.docker.com/desktop/) si hace falta y ábrelo. En Windows, espera a que el motor de contenedores Linux esté operativo. Los comandos siguientes se ejecutan desde la raíz del repositorio y son compatibles con PowerShell 5.1.
+
+   ```powershell
+   docker version
+   docker compose version
+   if (-not (Test-Path -LiteralPath '.env')) {
+       Copy-Item -LiteralPath '.env.example' -Destination '.env'
+   }
+   ```
+
+2. Edita el `.env` **de la raíz** y asigna una contraseña local larga, distinta de cualquier credencial de producción, a `POSTGRES_PASSWORD`. `POSTGRES_DB` y `POSTGRES_USER` tienen el valor predeterminado `zomak_dev`. Cambia `POSTGRES_PORT` si `5433` está ocupado. El puerto interno sigue siendo `5432` y el externo solo se publica en `127.0.0.1`. Git ignora el archivo `.env` local.
+
+   Si usas caracteres con significado para el archivo `.env`, como `$`, escribe la contraseña entre comillas simples para evitar interpolación. Las comillas delimitan el valor y no forman parte de la contraseña. Para simplificar la configuración, también puedes usar una contraseña aleatoria con letras, números, guiones y guiones bajos.
+
+3. Valida la configuración sin mostrar los valores expandidos, inicia PostgreSQL y comprueba el estado.
+
+   ```powershell
+   docker compose config --quiet
+   docker compose up -d --wait postgres
+   docker compose ps postgres
+   docker compose port postgres 5432
+   ```
+
+4. Abre `psql` dentro del contenedor por TCP. Introduce la contraseña cuando se solicite. Si cambiaste el usuario o la base, sustituye los valores del comando. En la sesión puedes ejecutar `SELECT 1;`, `SHOW server_version;`, `SHOW server_encoding;` y `SHOW TimeZone;`. Sal con `\q`.
+
+   ```powershell
+   docker compose exec postgres psql -h 127.0.0.1 -U zomak_dev -d zomak_dev -W
+   ```
+
+5. Para detener el servicio conservando los datos, ejecuta `docker compose stop postgres`. Vuelve a iniciarlo con `docker compose up -d --wait postgres`. Mientras esté en ejecución, también puedes reiniciarlo con `docker compose restart postgres` y verificar el estado con `docker compose ps postgres`.
+
+   `docker compose stop` conserva el contenedor y el volumen. `docker compose down` elimina el contenedor y la red de Compose y conserva el volumen nombrado `zomak_postgres_data`. **`docker compose down -v` elimina también el volumen y destruye los datos almacenados.** Usa `stop` para el trabajo habitual. Docker Desktop no vuelve a iniciar este contenedor automáticamente al arrancar. Los valores `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` inicializan un volumen vacío. Editar el `.env` después no cambia automáticamente las cuentas ni contraseñas de una base existente. [Referencia de Docker Compose](https://docs.docker.com/reference/cli/docker/compose/down/) y [documentación de la imagen oficial](https://hub.docker.com/_/postgres).
+
+6. Cuando se autorice preparar el esquema, configura FastAPI mediante `DATABASE_URL` en **`services/.env`**, o en el entorno del proceso. Usa el usuario, la base y el puerto de Compose. El `.env` de la raíz solo configura Compose y mantiene la contraseña en su forma original. La URL de FastAPI debe usar la contraseña codificada para URL. Por ejemplo, `@` se representa como `%40`, `:` como `%3A`, `/` como `%2F`, `#` como `%23` y `%` como `%25`. [Configuración del backend y vuelta a SQLite](services.md#persistencia).
+
+   ```dotenv
+   # Ejemplo con marcadores. Sustituye USER, PASSWORD y DATABASE.
+   DATABASE_URL=postgresql+psycopg://USER:PASSWORD@127.0.0.1:5433/DATABASE
+   ```
+
+   DEP-02 prepara una base vacía. En esa base `psql` y `SELECT 1` funcionan, pero `/ready` devuelve `503` hasta que se prepare el esquema en DEP-03. Para volver a SQLite, quita `DATABASE_URL` de `services/.env` y del entorno del proceso, conserva `ENVIRONMENT=development` y reinicia FastAPI. PostgreSQL puede detenerse por separado y sus datos permanecen en el volumen.
+
 ## Producción
 
 ```sh
@@ -52,4 +96,4 @@ Referencias de configuración del proveedor [Railway Healthchecks](https://docs.
 2. Para comprobar el perfil de producción en local, inyecta las variables de la tabla y usa una instancia PostgreSQL desechable, preparada por separado. Ejecuta el comando de producción y comprueba ambos endpoints en el `PORT` elegido. Con la base detenida o sin tablas, `/health` debe seguir respondiendo y `/ready` devolver `503`.
 3. Deja `GEMINI_API_KEY` ausente y comprueba que el servidor responde. Desde Gestión, valida WSS con el origen permitido y vuelve a conectar tras reiniciar el backend.
 
-En DEP-02 o DEP-03 queda por verificar con PostgreSQL real la autenticación con TLS, el esquema preparado por Alembic, `/ready` a través del pool de Neon y el comportamiento ante interrupciones y arranques en frío. Verifica también WSS y los encabezados del proxy desde Railway o Render.
+DEP-02 cubre la conectividad de PostgreSQL local y la persistencia del volumen. En DEP-03 queda por verificar el historial de Alembic sobre PostgreSQL y `/ready` con el esquema preparado. Para el hosting quedan TLS y el pool de Neon, interrupciones, arranques en frío, WSS y encabezados del proxy.
