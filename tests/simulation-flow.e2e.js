@@ -56,10 +56,12 @@ test('recorre datos precargados, pedido-cocina-cobro y reserva pública', async 
     .click();
   await nav(page, 'Mesas');
   await page.locator('[data-action="table-detail"][data-id="sim-t1"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Solicitar cuenta', exact: true })
     .click();
   await page.locator('[data-action="table-detail"][data-id="sim-t1"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
     .click();

@@ -3,19 +3,16 @@ import type { FormEvent } from 'react';
 import type { Workspace } from '../hooks/use-workspace';
 import type { Restaurant } from '@/types/domain';
 import { Modal } from '@/components/ui/Modal';
-import { Field, Status } from '@/components/ui/Controls';
+import { Field } from '@/components/ui/Controls';
 import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
-import { manager, service, labels } from '@/config/navigation';
-import { money, errorMessage } from '@/lib/format';
-import { TableVisitPanel } from '@/features/floor/components/TableVisitPanel';
+import { errorMessage } from '@/lib/format';
+import { TableDetails } from '@/features/floor/components/TableDetails';
 import { OrderComposer } from '@/features/orders/components/OrderComposer';
-import { TableBalance } from '@/features/orders/components/TableBalance';
 import { ReservationComposer } from '@/features/reservations/components/ReservationComposer';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
   const [error, setError] = useState('');
-  const [balanceReady, setBalanceReady] = useState(false);
   const close = () => c.setModal(null);
   const titles = {
     'table-detail': 'Mesa',
@@ -74,98 +71,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
   if (m.kind === 'reservation') return <ReservationComposer c={c} />;
   if (m.kind === 'order') return <OrderComposer c={c} draft={m} />;
   if (m.kind === 'table-detail')
-    return (
-      <Modal title={m.table.label} close={close}>
-        <p>
-          <Status value={m.table.status} /> · {m.table.seats} personas
-        </p>
-        {service(c.session!.user.role) ? (
-          <TableBalance c={c} tableId={m.table.id} onReady={setBalanceReady} />
-        ) : (
-          <p>
-            Importe de pedidos:{' '}
-            {money(m.orders.reduce((n, o) => n + o.totalCents, 0))}
-          </p>
-        )}
-        <TableVisitPanel c={c} tableId={m.table.id} />
-        {m.orders.map((o) => (
-          <p key={o.id}>
-            {o.item} · {labels[o.status]}
-          </p>
-        ))}
-        <div className="actions">
-          {service(c.session!.user.role) && (
-            <>
-              {(m.table.status === 'free'
-                ? [['occupy', 'Ocupar mesa']]
-                : [
-                    ['request-bill', 'Solicitar cuenta'],
-                    ['checkout', 'Registrar cobro y liberar'],
-                  ]
-              ).map(([action, label]) => (
-                <button
-                  key={action}
-                  disabled={
-                    c.busy ||
-                    (action === 'checkout' && !balanceReady) ||
-                    (action === 'occupy' &&
-                      !!m.table.availability &&
-                      m.table.availability !== 'ready')
-                  }
-                  onClick={() =>
-                    void c.run(async () => {
-                      const result = await c.mutate<{
-                        totalCents?: number;
-                        paymentMode?: string;
-                      }>('/tables/' + m.table.id + '/' + action);
-                      close();
-                      c.setToast(
-                        result.paymentMode
-                          ? 'Cobro demo registrado: ' +
-                              money(result.totalCents || 0)
-                          : 'Mesa actualizada',
-                      );
-                    })
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                disabled={
-                  c.busy ||
-                  (!!m.table.availability && m.table.availability !== 'ready')
-                }
-                onClick={() => void c.run(() => c.newOrder(m.table.id))}
-              >
-                Tomar pedido
-              </button>
-            </>
-          )}
-          {manager(c.session!.user.role) && (
-            <>
-              <button
-                onClick={() => c.setModal({ kind: 'table', table: m.table })}
-              >
-                Editar mesa
-              </button>
-              <button
-                disabled={c.busy}
-                onClick={() =>
-                  void c.run(async () => {
-                    await c.mutate('/tables/' + m.table.id, 'DELETE');
-                    close();
-                  })
-                }
-              >
-                Retirar mesa
-              </button>
-            </>
-          )}
-          <button onClick={close}>Cerrar</button>
-        </div>
-      </Modal>
-    );
+    return <TableDetails key={c.base + '/' + m.table.id} c={c} detail={m} />;
   return (
     <Modal title={titles[m.kind]} close={close}>
       <form onSubmit={(event) => void submit(event)}>

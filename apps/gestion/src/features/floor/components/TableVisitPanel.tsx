@@ -1,148 +1,248 @@
 'use client';
+import { useId, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
-import { service } from '@/config/navigation';
-import { useFloorState } from '../hooks/use-floor-state';
+import type { FloorTable } from '../types';
+import { manager, service, labels } from '@/config/navigation';
+import { errorMessage } from '@/lib/format';
 import { elapsed } from '../elapsed';
-import { TableControlPanel } from './TableControlPanel';
+import { WaiterAssignment } from './TableControlPanel';
 import { MealProgressControls } from './MealProgressControls';
 import { PlaceServiceControls } from './PlaceServiceControls';
 
-export function TableVisitPanel({
+function GuestEditor({
   c,
-  tableId,
+  table,
+  disabled,
 }: {
   c: Workspace;
-  tableId: string;
+  table: FloorTable;
+  disabled: boolean;
 }) {
-  const snapshot = useFloorState(c);
-  const table = snapshot.state?.tables.find((row) => row.id === tableId);
-  const visit = table?.activeVisit;
+  const visit = table.activeVisit!;
+  const inputId = useId();
+  const [draft, setDraft] = useState<{
+    value: string;
+    at: string | null;
+  } | null>(null);
+  const [error, setError] = useState(''),
+    [notice, setNotice] = useState('');
+  const value = draft?.value ?? String(visit.guestCount ?? '');
+  const changed = !!draft && draft.at !== visit.guestUpdatedAt;
+  const update = (value: string) => {
+    setDraft({ value, at: draft ? draft.at : visit.guestUpdatedAt });
+    setNotice('');
+  };
+  return (
+    <section className="table-detail-card table-guests">
+      <span className="floor-eyebrow">EN ESTA VISITA</span>
+      <h3>Comensales</h3>
+      <p>Registra cuántas personas están en la mesa.</p>
+      <form
+        className="guest-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!draft || changed) return;
+          void c.run(async () => {
+            setError('');
+            setNotice('');
+            try {
+              await c.mutate('/floor-visits/' + visit.id, 'PATCH', {
+                guestCount: value === '' ? null : Number(value),
+              });
+              setDraft(null);
+              setNotice('Comensales guardados');
+              c.setToast('Conteo declarado guardado');
+            } catch (err) {
+              setError(errorMessage(err));
+              c.refresh();
+            }
+          });
+        }}
+      >
+        <label htmlFor={inputId}>Comensales presentes</label>
+        <span className="table-guest-stepper">
+          <button
+            type="button"
+            aria-label="Disminuir comensales"
+            disabled={
+              disabled ||
+              c.busy ||
+              c.offline ||
+              value === '' ||
+              Number(value) <= 0
+            }
+            onClick={() => update(String(Number(value) - 1))}
+          >
+            −
+          </button>
+          <input
+            id={inputId}
+            name="guestCount"
+            type="number"
+            inputMode="numeric"
+            min="0"
+            max={table.seats}
+            step="1"
+            placeholder="Sin conteo"
+            value={value}
+            onChange={(event) => update(event.target.value)}
+            disabled={disabled || c.busy || c.offline}
+          />
+          <button
+            type="button"
+            aria-label="Aumentar comensales"
+            disabled={
+              disabled || c.busy || c.offline || Number(value) >= table.seats
+            }
+            onClick={() => update(String(Number(value || 0) + 1))}
+          >
+            +
+          </button>
+        </span>
+        <small>
+          Capacidad: {table.seats}. Vacío es desconocido; cero es un conteo
+          declarado.
+        </small>
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
+          </p>
+        )}
+        {changed && (
+          <p role="alert">
+            El conteo cambió en otra sesión. Descarta el borrador para revisar
+            el dato actual.
+          </p>
+        )}
+        <div className="actions">
+          <button
+            disabled={!draft || changed || disabled || c.busy || c.offline}
+          >
+            Guardar comensales
+          </button>
+          {draft && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setDraft(null);
+                setError('');
+              }}
+            >
+              Descartar conteo
+            </button>
+          )}
+        </div>
+        {notice && (
+          <p role="status" className="table-saved">
+            {notice}
+          </p>
+        )}
+      </form>
+    </section>
+  );
+}
+export function TableVisitPanel({
+  c,
+  table,
+  now,
+  disabled = false,
+}: {
+  c: Workspace;
+  table: FloorTable;
+  now: number;
+  disabled?: boolean;
+}) {
+  const visit = table.activeVisit;
   return (
     <section
       className="table-visit-panel"
       aria-label="Visita y tiempos de mesa"
     >
-      <h3>Visita y tiempos</h3>
-      {snapshot.loading && <p role="status">Consultando visita…</p>}
-      {snapshot.error && (
-        <p className="error" role="alert">
-          No se pudo actualizar la visita: {snapshot.error}
-        </p>
-      )}
-      {table ? (
-        <>
-          <TableControlPanel
-            c={c}
-            table={table}
-            key={table.id + '/' + table.controlRevision}
-          />
-          <MealProgressControls
-            c={c}
-            table={table}
-            disabled={snapshot.loading || !!snapshot.error || snapshot.expired}
-          />
-          <PlaceServiceControls
-            c={c}
-            table={table}
-            disabled={snapshot.loading || !!snapshot.error || snapshot.expired}
-          />
-          <dl className="visit-stats">
-            <div>
-              <dt>Tiempo en mesa</dt>
-              <dd>
-                {table.status === 'free'
-                  ? 'Sin visita activa'
-                  : elapsed(visit?.openedAt || table.occupiedAt, snapshot.now)}
-              </dd>
-            </div>
-            <div>
-              <dt>
-                {visit?.firstServiceAt
-                  ? 'Desde última atención'
-                  : 'Espera de primera atención'}
-              </dt>
-              <dd>
-                {table.status === 'free'
-                  ? 'Sin visita activa'
-                  : elapsed(
-                      visit?.firstServiceAt
-                        ? table.lastServiceAt
-                        : visit?.openedAt,
-                      snapshot.now,
-                    )}
-              </dd>
-            </div>
-            <div>
-              <dt>Comensales declarados</dt>
-              <dd>
-                {visit?.guestCount === null || visit?.guestCount === undefined
-                  ? 'Desconocido'
-                  : visit.guestCount}
-              </dd>
-            </div>
-            <div>
-              <dt>Origen del conteo</dt>
-              <dd>
-                {visit?.guestSource === 'manual'
-                  ? 'Declaración manual'
-                  : visit?.guestSource === 'reservation'
-                    ? 'Reserva declarada'
-                    : 'Sin registro'}
-              </dd>
-            </div>
-          </dl>
-          <p className="floor-help">
-            Contadores estimados desde fechas SQL y reloj del servidor. Recargar
-            no reinicia la visita. Capacidad no equivale a comensales presentes;
-            no es un conteo de cámara.
-          </p>
-          {visit && service(c.session!.user.role) && (
-            <form
-              key={visit.id + '/' + visit.guestUpdatedAt}
-              className="guest-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const input = String(
-                  new FormData(event.currentTarget).get('guestCount') || '',
-                ).trim();
-                void c.run(async () => {
-                  await c.mutate('/floor-visits/' + visit.id, 'PATCH', {
-                    guestCount: input === '' ? null : Number(input),
-                  });
-                  c.setToast('Conteo declarado guardado');
-                });
-              }}
-            >
-              <label>
-                Registrar comensales declarados
-                <input
-                  name="guestCount"
-                  type="number"
-                  min="0"
-                  max={table.seats}
-                  step="1"
-                  defaultValue={visit.guestCount ?? ''}
-                  disabled={c.busy || c.offline}
-                />
-              </label>
-              <small>
-                Vacío significa desconocido. Cero solo si lo declaras
-                expresamente.
-              </small>
-              <button type="submit" disabled={c.busy || c.offline}>
-                Guardar conteo declarado
-              </button>
-            </form>
+      <dl className="visit-stats">
+        <div>
+          <dt>Tiempo en mesa</dt>
+          <dd>
+            {table.status === 'free'
+              ? 'Sin visita activa'
+              : elapsed(visit?.openedAt || table.occupiedAt, now)}
+          </dd>
+        </div>
+        <div>
+          <dt>
+            {visit?.firstServiceAt
+              ? 'Desde última atención'
+              : 'Espera de primera atención'}
+          </dt>
+          <dd>
+            {table.status === 'free'
+              ? 'Sin visita activa'
+              : elapsed(
+                  visit?.firstServiceAt ? table.lastServiceAt : visit?.openedAt,
+                  now,
+                )}
+          </dd>
+        </div>
+        <div>
+          <dt>Comensales declarados</dt>
+          <dd>{visit?.guestCount ?? 'Desconocido'}</dd>
+        </div>
+        <div>
+          <dt>Origen del conteo</dt>
+          <dd>
+            {visit?.guestSource === 'manual'
+              ? 'Declaración manual'
+              : visit?.guestSource === 'reservation'
+                ? 'Reserva declarada'
+                : 'Sin registro'}
+          </dd>
+        </div>
+      </dl>
+      <div className="table-service-grid">
+        {visit && service(c.session!.user.role) ? (
+          <GuestEditor key={visit.id} c={c} table={table} disabled={disabled} />
+        ) : (
+          <section className="table-detail-card">
+            <h3>{visit ? 'Visita en curso' : 'Recibe a tus comensales'}</h3>
+            <p>
+              {visit
+                ? 'Puedes consultar los datos de esta visita.'
+                : 'Ocupa la mesa o toma un pedido para iniciar una visita y registrar comensales.'}
+            </p>
+          </section>
+        )}
+        {manager(c.session!.user.role) ? (
+          <WaiterAssignment c={c} table={table} disabled={disabled} />
+        ) : (
+          <section className="table-detail-card">
+            <h3>Responsable</h3>
+            <p>{table.assignedWaiterName || 'Sin asignar'}</p>
+          </section>
+        )}
+        {visit && (
+          <section className="table-detail-card table-observations">
+            <h3>Servicio y platos</h3>
+            <p>Confirma lo que observas mientras atiendes la mesa.</p>
+            <MealProgressControls c={c} table={table} disabled={disabled} />
+            <PlaceServiceControls c={c} table={table} disabled={disabled} />
+          </section>
+        )}
+        <section className="table-detail-card table-current-orders">
+          <h3>Pedidos de esta mesa</h3>
+          {table.serviceOrders?.length ? (
+            <ul>
+              {table.serviceOrders.map((order) => (
+                <li key={order.id}>
+                  <span>{order.item}</span>
+                  <strong>{labels[order.status] || order.status}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Sin pedidos activos registrados.</p>
           )}
-        </>
-      ) : (
-        !snapshot.loading && (
-          <p className="floor-help">
-            No hay una consulta válida de visita; no se inventan fechas ni
-            conteos.
-          </p>
-        )
-      )}
+        </section>
+      </div>
     </section>
   );
 }

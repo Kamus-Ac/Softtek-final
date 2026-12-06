@@ -403,6 +403,7 @@ test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolució
     .click();
   await nav(page, 'Mesas');
   await page.locator('#entity-' + ctx.table.id).click();
+  await dialog.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   const tableBalance = dialog.getByRole('region', {
     name: 'Saldo de la mesa',
     exact: true,

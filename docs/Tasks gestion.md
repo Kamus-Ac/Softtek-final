@@ -82,6 +82,10 @@ Cierre: indicadores coinciden con la API y se puede navegar desde celular sin de
 - [x] G02-T05 Incorporar mesero asignado, limpieza y bloqueo de mesas con motivos, permisos y actualizaciones coherentes. A05.
 - [x] G02-T06 Añadir la vista 3D reutilizando el plano y figuras simples de ocupación; comprobar rendimiento, controles táctiles, reducción de movimiento y recuperación tras desconexión.
 
+- [x] G02-T07 Simplificar la ficha de mesa y la captura de información, solicitado por Brandon después del cierre original de Mesas.
+
+  Comprobada (2026-12-06): ficha dedicada con Servicio/Cuenta/Administración, captura de comensales mediante campo y +/−, responsable visible, confirmación local sin cerrar y retiro explícito. Cabecera/acciones siempre visibles, pestañas por teclado y borradores conservados entre pestañas/desconexión. Corregida la selección inicial del mesero al cargar Equipo. Cuatro E2E nuevas correctas en 360/768/1440 y desconexión/conflicto; las 34 regresiones seleccionadas de Mesas/Pedidos/beta y seis de simulación también pasan. Capturas revisadas; tipos/builds/lint/formato correctos. Ampliación de UX sin cambios SQL/API; se publicará con el cierre de la fase05.
+
 Cierre: guardar/recuperar plano, cambiar de vista y consultar la mesa no altera pedidos ni libera mesas automáticamente.
 
 ## Fase 03 Pedidos y cuentas

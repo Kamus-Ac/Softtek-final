@@ -95,10 +95,12 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
     .click();
   await nav(page, 'Mesas');
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Solicitar cuenta', exact: true })
     .click();
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
     .click();

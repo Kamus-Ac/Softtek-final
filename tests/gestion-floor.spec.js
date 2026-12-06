@@ -293,18 +293,14 @@ test('visita mantiene fecha tras recargar y distingue comensales desconocidos de
     .filter({ has: page.getByText('Comensales declarados', { exact: true }) })
     .locator('dd');
   await expect(count).toHaveText('Desconocido');
+  await region.getByLabel('Comensales presentes', { exact: true }).fill('0');
   await region
-    .getByLabel('Registrar comensales declarados', { exact: true })
-    .fill('0');
-  await region
-    .getByRole('button', { name: 'Guardar conteo declarado', exact: true })
+    .getByRole('button', { name: 'Guardar comensales', exact: true })
     .click();
   await expect(count).toHaveText('0');
+  await region.getByLabel('Comensales presentes', { exact: true }).fill('2');
   await region
-    .getByLabel('Registrar comensales declarados', { exact: true })
-    .fill('2');
-  await region
-    .getByRole('button', { name: 'Guardar conteo declarado', exact: true })
+    .getByRole('button', { name: 'Guardar comensales', exact: true })
     .click();
   await expect(count).toHaveText('2');
   const getVisit = () =>
@@ -332,6 +328,7 @@ test('visita mantiene fecha tras recargar y distingue comensales desconocidos de
   const after = await getVisit();
   expect(after.id).toBe(before.id);
   expect(after.openedAt).toBe(before.openedAt);
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
     .click();
@@ -340,19 +337,23 @@ test('visita mantiene fecha tras recargar y distingue comensales desconocidos de
   await expect(region).toContainText('Sin fecha');
   await expect(
     region.getByRole('button', {
-      name: 'Guardar conteo declarado',
+      name: 'Guardar comensales',
       exact: true,
     }),
   ).toHaveCount(0);
 });
 
-test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa', async ({
+test('bloqueo, limpieza y asignación se guardan sin cerrar la ficha ni ocupar la mesa', async ({
   page,
 }) => {
   await login(page);
   const card = page.locator('[data-action="table-detail"][data-id="t6"]');
   await card.click();
-  const availability = page.getByRole('form', {
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByRole('tab', { name: 'Administración', exact: true })
+    .click();
+  const availability = dialog.getByRole('form', {
     name: 'Disponibilidad operativa',
     exact: true,
   });
@@ -365,18 +366,17 @@ test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa'
   await availability
     .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(availability).toContainText('Disponibilidad actualizada');
+  await expect(dialog).toBeVisible();
   await expect(card).toContainText('Bloqueada');
-  await card.click();
   await expect(
-    page.getByRole('button', { name: 'Ocupar mesa', exact: true }),
+    dialog.getByRole('button', { name: 'Ocupar mesa', exact: true }),
   ).toBeDisabled();
   await expect(
-    page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Tomar pedido', exact: true }),
+    dialog.getByRole('button', { name: 'Tomar pedido', exact: true }),
   ).toBeDisabled();
-  const assignment = page.getByRole('form', {
+  await dialog.getByRole('tab', { name: 'Servicio', exact: true }).click();
+  const assignment = dialog.getByRole('form', {
     name: 'Asignación de mesero',
     exact: true,
   });
@@ -386,27 +386,28 @@ test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa'
   await assignment
     .getByRole('button', { name: 'Guardar asignación', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(assignment).toContainText('Responsable actualizado');
+  await expect(dialog).toBeVisible();
   await expect(card).toContainText('Mesero Demo');
-  await card.click();
+  await dialog
+    .getByRole('tab', { name: 'Administración', exact: true })
+    .click();
   await availability
     .getByRole('combobox', { name: 'Disponibilidad de mesa', exact: true })
     .selectOption('cleaning');
   await availability
     .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(card).toContainText('En limpieza');
-  await card.click();
   await availability
     .getByRole('combobox', { name: 'Disponibilidad de mesa', exact: true })
     .selectOption('ready');
   await availability
     .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(card).toContainText('Libre');
   await expect(card).not.toContainText('En limpieza');
+  await expect(card).toContainText('Libre');
+  await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
 });
 
 async function prepare3D(request) {
