@@ -1,0 +1,250 @@
+'use client';
+import { useId, useState } from 'react';
+import type { Workspace } from '@/features/workspace/hooks/use-workspace';
+import type { Order } from '@/types/domain';
+import { kitchen, service } from '@/config/navigation';
+import { dateTime } from '@/lib/format';
+import { OrderHistory } from '@/features/orders/components/OrderHistory';
+import { OrderDocuments } from '@/features/orders/components/OrderDocuments';
+import { CancelOrder } from '@/features/orders/components/CancelOrder';
+
+const lanes = [
+  ['new', 'Pendientes'],
+  ['preparing', 'En preparación'],
+  ['ready', 'Listos'],
+] as const;
+
+export function KitchenBoard({
+  c,
+  transition,
+}: {
+  c: Workspace;
+  transition: (order: Order, status: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [station, setStation] = useState('');
+  const filterId = useId();
+  const role = c.session!.user.role;
+  const orders = (c.data.orders || []).filter((order) =>
+    ['new', 'preparing', 'ready'].includes(order.status),
+  );
+  const stations = [
+    ...new Set(
+      orders.flatMap((order) =>
+        (order.items || []).map(
+          (line) => line.kitchen?.stationLabel || 'Sin estación',
+        ),
+      ),
+    ),
+  ].sort();
+  const matches = (order: Order) => {
+    const text = [
+      order.tableLabel,
+      order.notes,
+      order.item,
+      ...(order.items || []).flatMap((line) => [
+        line.name,
+        line.notes,
+        ...line.choices.map((choice) => choice.name),
+      ]),
+    ]
+      .join(' ')
+      .toLocaleLowerCase('es');
+    return (
+      text.includes(query.trim().toLocaleLowerCase('es')) &&
+      (!station ||
+        (order.items || []).some(
+          (line) => (line.kitchen?.stationLabel || 'Sin estación') === station,
+        ))
+    );
+  };
+  const paused = c.busy || c.offline || !!c.error || c.loading;
+  return (
+    <section className="kitchen-screen" aria-label="Tablero de Cocina">
+      <div className="kitchen-heading">
+        <div>
+          <h2>Tickets de preparación</h2>
+          <p>
+            Notas y opciones junto a cada platillo. Las acciones actuales
+            afectan al pedido completo.
+          </p>
+        </div>
+        <button disabled={c.loading || c.offline} onClick={c.refresh}>
+          Actualizar Cocina
+        </button>
+      </div>
+      <div className="kitchen-filters">
+        <div className="kitchen-filter-field">
+          <label htmlFor={filterId + '-query'}>
+            Buscar mesa, platillo o nota
+          </label>
+          <input
+            id={filterId + '-query'}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <div className="kitchen-filter-field">
+          <label htmlFor={filterId + '-station'}>Estación</label>
+          <select
+            id={filterId + '-station'}
+            value={station}
+            onChange={(event) => setStation(event.target.value)}
+          >
+            <option value="">Todas las estaciones</option>
+            {stations.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </div>
+        {(query || station) && (
+          <button
+            className="secondary"
+            onClick={() => {
+              setQuery('');
+              setStation('');
+            }}
+          >
+            Limpiar filtros
+          </button>
+        )}
+      </div>
+      {c.offline && (
+        <p role="note">
+          Sin conexión. Los tickets consultados quedan en lectura.
+        </p>
+      )}
+      {c.error && <p role="alert">No se pudo actualizar Cocina. {c.error}</p>}
+      {c.loading && <p role="status">Actualizando tickets…</p>}
+      <div className="kitchen-board">
+        {lanes.map(([status, title]) => {
+          const tickets = orders.filter(
+            (order) => order.status === status && matches(order),
+          );
+          return (
+            <section
+              className={'kitchen-lane kitchen-' + status}
+              key={status}
+              aria-label={title}
+            >
+              <h3>
+                {title} <span>{tickets.length}</span>
+              </h3>
+              {!tickets.length && (
+                <p className="kitchen-empty">
+                  {query || station
+                    ? 'Sin coincidencias en esta columna.'
+                    : 'Sin tickets en esta columna.'}
+                </p>
+              )}
+              {tickets.map((order) => (
+                <article
+                  className={
+                    'order-card kitchen-ticket' +
+                    (c.targetId === order.id ? ' focused-entity' : '')
+                  }
+                  id={'entity-' + order.id}
+                  tabIndex={-1}
+                  key={order.id}
+                >
+                  <header>
+                    <h4>{order.tableLabel}</h4>
+                    <small>
+                      Ticket {order.id.slice(0, 8)} · revisión{' '}
+                      {order.revision ?? 0}
+                    </small>
+                    <small>Recibido: {dateTime(order.createdAt)} · CDMX</small>
+                  </header>
+                  {!!order.notes && (
+                    <p className="kitchen-note">
+                      <strong>Nota del pedido:</strong> {order.notes}
+                    </p>
+                  )}
+                  {order.items?.length ? (
+                    <ul className="kitchen-lines">
+                      {order.items.map((line) => (
+                        <li key={line.id}>
+                          <div className="kitchen-line-title">
+                            <strong>
+                              {line.quantity} × {line.name}
+                            </strong>
+                            <span>
+                              {line.kitchen?.stationLabel || 'Sin estación'}
+                            </span>
+                          </div>
+                          {!!line.choices.length && (
+                            <p>
+                              Opciones:{' '}
+                              {line.choices
+                                .map((choice) => choice.name)
+                                .join(' · ')}
+                            </p>
+                          )}
+                          {!!line.notes && (
+                            <p className="kitchen-note">
+                              <strong>Preparación:</strong> {line.notes}
+                            </p>
+                          )}
+                          <p className="kitchen-allergens">
+                            <strong>Alérgenos declarados:</strong>{' '}
+                            {line.kitchen?.allergens == null
+                              ? 'Sin información del catálogo'
+                              : line.kitchen.allergens.length
+                                ? line.kitchen.allergens.join(', ')
+                                : 'Declaración vacía del catálogo'}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>{order.item} · Pedido anterior sin desglose.</p>
+                  )}
+                  <p className="kitchen-scope">
+                    Declaración capturada al pedir. Revisar también notas y
+                    opciones.
+                  </p>
+                  <div className="kitchen-ticket-actions">
+                    {service(role) && ['new', 'preparing'].includes(status) && (
+                      <CancelOrder c={c} order={order} />
+                    )}
+                    {kitchen(role) && status === 'new' && (
+                      <button
+                        disabled={paused}
+                        onClick={() => transition(order, 'preparing')}
+                      >
+                        Preparar
+                      </button>
+                    )}
+                    {kitchen(role) && status === 'preparing' && (
+                      <button
+                        disabled={paused}
+                        onClick={() => transition(order, 'ready')}
+                      >
+                        Listo para entregar
+                      </button>
+                    )}
+                    {service(role) && status === 'ready' && (
+                      <button
+                        disabled={paused}
+                        onClick={() => transition(order, 'served')}
+                      >
+                        Marcar entregado
+                      </button>
+                    )}
+                  </div>
+                  <OrderHistory
+                    c={c}
+                    orderId={order.id}
+                    revision={order.revision ?? 0}
+                  />
+                  <OrderDocuments c={c} order={order} />
+                </article>
+              ))}
+            </section>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

@@ -57,6 +57,8 @@ Los **abonos y devoluciones demo** están en [payments.py](../../services/src/re
 
 La **cancelación con motivo** se confirma en [CancelOrder.tsx](../../apps/gestion/src/features/orders/components/CancelOrder.tsx). [AccountAuditDetails.tsx](../../apps/gestion/src/features/orders/components/AccountAuditDetails.tsx) presenta los snapshots sensibles del historial y [TableBalance.tsx](../../apps/gestion/src/features/orders/components/TableBalance.tsx) consulta saldo neto desde la ficha de Mesas. Las regresiones de motivo, permisos, concurrencia y precios históricos están en [test_order_audit.py](../../services/tests/test_order_audit.py).
 
+El **tablero de Cocina** es [KitchenBoard.tsx](../../apps/gestion/src/features/kitchen/components/KitchenBoard.tsx). Gerencia declara alérgenos/estación/estimación con [ProductKitchenEditor.tsx](../../apps/gestion/src/features/kitchen/components/ProductKitchenEditor.tsx) y [kitchen/profiles.py](../../services/src/restaurant_backend/modules/kitchen/profiles.py); [0012_kitchen_profiles.py](../../services/migrations/versions/0012_kitchen_profiles.py) crea la tabla aditiva. Ordering captura esa declaración en el snapshot de cada línea vendida. Se comprueba en [test_kitchen_profiles.py](../../services/tests/test_kitchen_profiles.py) y [gestion-kitchen.spec.js](../../tests/gestion-kitchen.spec.js). Las entregas parciales todavía corresponden a G04-T02.
+
 <a id="2-arbol-general-y-comunicacion"></a>
 
 ## 2. Árbol general y comunicación

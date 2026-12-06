@@ -61,6 +61,12 @@ export interface Product {
   orderable?: boolean;
 }
 export interface OrderItem {
+  kitchen?: {
+    profileRevision: number;
+    allergens: string[] | null;
+    stationLabel: string | null;
+    estimatedMinutes: number | null;
+  };
   id: string;
   position?: number;
   productId: string;

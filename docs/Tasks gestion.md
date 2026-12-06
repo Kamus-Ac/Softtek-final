@@ -18,6 +18,8 @@ Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este arch
 
 El estado de las fases en este archivo refleja tareas verificadas localmente. La publicación se comprueba después del push comparando el último commit local con la rama remota; un fallo de red deja pendiente la publicación, no borra trabajo válido.
 
+Excepción de continuidad (2026-12-06): ante la nueva indicación de Brandon de intentar las tareas posibles, se continúa la fase 04 en local aunque el cierre de la 03 siga sin publicar por falta de autenticación GitHub. Se conservan commits por tarea y el pendiente de push/PR; esta excepción temporal no permite afirmar que los cambios están publicados ni fusionar main.
+
 ## Qué significa terminar
 
 - **Versión operativa de Gestión:** fases 01 a 15 integradas y verificadas. Incluye Inventario y la revisión de sus vínculos con las secciones anteriores.
@@ -34,7 +36,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | 01   | Resumen y base responsiva          | Completada localmente        |
 | 02   | Mesas y plano 2D y 3D              | Completada localmente        |
 | 03   | Pedidos y cuentas                  | Completada localmente        |
-| 04   | Cocina                             | Pendiente                    |
+| 04   | Cocina                             | En curso                     |
 | 05   | Reservas                           | Pendiente                    |
 | 06   | Alertas                            | Pendiente                    |
 | 07   | Menú                               | Pendiente                    |
@@ -110,7 +112,10 @@ Cierre: un recorrido de pedido hasta liberar la mesa conserva saldos correctos y
 
 ## Fase 04 Cocina
 
-- [ ] G04-T01 Mejorar tablero y lectura táctil de pendientes, preparación y listos, con notas y alérgenos declarados.
+- [x] G04-T01 Mejorar tablero y lectura táctil de pendientes, preparación y listos, con notas y alérgenos declarados.
+
+  Comprobada (2026-12-06): tablero propio adaptable, búsqueda/filtro, notas y opciones junto a cantidades; ficha de Cocina revisable por gerencia con alérgenos/estación/estimación capturados al vender. 82 Python, 32 Node y cuatro validaciones de contrato correctas. Las 27 E2E afectadas pasan tras corregir cinco fallos de la primera corrida de 54; los otros 49 recorridos de esa corrida pasaron. Capturas 360/768/1440 revisadas. Estaciones por unidad y entregas parciales siguen en T02.
+
 - [ ] G04-T02 Integrar estaciones, líneas y entregas parciales según el contrato acordado, sin tratar todo el pedido como una sola línea. A14.
 - [ ] G04-T03 Mostrar tiempo real y estimado diferenciados, avisos opcionales y recuperación autorizada de tickets marcados por error. A14.
 - [ ] G04-T04 Probar actualizaciones simultáneas, cambios de estación, reconexión y entrega; mantener intactos los permisos de cocina y mesero.
@@ -321,7 +326,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Fase 03 comprobada localmente el 6 de diciembre de 2026; publicar su cierre en origin/feat/PWA-improvement y verificar el hash remoto antes de avanzar. La siguiente tarea es G04-T01, tablero táctil de Cocina con notas y alérgenos declarados. Las fases 04 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Fase 03 comprobada localmente en 0700cb7; el push al fork sigue pendiente de iniciar sesión en GitHub. Por la excepción de continuidad de esta entrega se cerró G04-T01 localmente y continúa G04-T02, estaciones y entregas parciales por preparación. Las fases 04 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
@@ -459,3 +464,11 @@ Tareas guardadas por separado: G03-T02 b06ba77, G03-T06 c9cb09a, G03-T03 9b9aae0
 El PR hacia Kamus-Ac/Softtek-final:PWA-impruvement sigue pendiente: el conector GitHub rechazó su creación con 403 (Resource not accessible by integration). No hay un PR nuevo creado ni se fusionó main. La siguiente tarea tras verificar la publicación es G04-T01.
 
 Publicación intentada y aún pendiente por autenticación local: el helper global apunta a una ruta inexistente de C:/Users/nancy. Se encontró el gestor instalado de Brand y se probó mediante un override temporal, pero no dispone de sesión guardada. Se reparó después el helper únicamente en .git/config de este repositorio, conservando la configuración global. No hay credenciales de entorno disponibles y SSH tampoco está configurado para este destino. Iniciar sesión en GitHub y reintentar el push de la rama del fork; después comparar HEAD con `git ls-remote`. El fetch confirmó que el remoto no agregó commits durante esta entrega. No se avanza a Cocina mientras falte esta publicación.
+
+## Fase 04 · G04-T01 · 2026-12-06
+
+Se retoma por la nueva indicación de intentar todas las tareas posibles, con la excepción temporal de continuidad descrita arriba: el push de 0700cb7 sigue pendiente por autenticación y no se declara publicado. Cocina tiene tablero propio por estado, filtros de búsqueda/estación, cantidades/notas/opciones legibles y controles táctiles. Menú incorpora una ficha de preparación editable por gerencia con revisión concurrente; sus alérgenos, estación y estimación se capturan en pedidos nuevos. Información no revisada y declaración vacía se distinguen expresamente. Editar el catálogo no cambia snapshots vendidos.
+
+Evidencia: 82 Python, 32 Node y cuatro validaciones de contrato correctas; tipos/lint de Gestión, Ruff y builds E2E de ambas apps correctos. La primera corrida normal tuvo 49 éxitos y cinco fallos: encabezado duplicado, selector sin etiqueta exacta en tres anchos y cancelación de Servicio ausente en Cocina. Se corrigió la interfaz conservando las pruebas; las 27 E2E de las suites afectadas se repitieron con éxito, incluidos esos cinco casos. Capturas a 360/768/1440 revisadas sin desbordamiento y botones de al menos 44 px. Los enlaces del mapa se verificaron otra vez.
+
+Migración aditiva kitchen_0012 probada en los recorridos de upgrade/downgrade SQLite. Ninguna base manual fue migrada ni reiniciada; PostgreSQL real sigue pendiente. La ficha prepara estación y minutos estimados, pero no implementa aún seguimiento por unidad, entrega parcial, reloj ni recuperación de tickets. T02 a T04 siguen abiertas. Commit propio G04-T01; la fase 04 continúa en curso.

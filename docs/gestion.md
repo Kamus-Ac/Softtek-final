@@ -148,6 +148,16 @@ Los cobros anteriores sin libro se identifican como tales y no obtienen devoluci
 
 `npm run test:e2e -- tests/gestion-ordering.spec.js` compila el perfil E2E y selecciona los recorridos de Pedidos; sin argumentos sigue ejecutando toda la suite. Las pruebas puras están en `tests/order-draft.test.js` y las del módulo Python en `services/tests/test_ordering.py`.
 
+## Cocina: tablero y declaraciones de preparación
+
+El tablero separa **Pendientes**, **En preparación** y **Listos**, con búsqueda por mesa/platillo/nota y filtro por estación. Cada ticket muestra cantidades vendidas, opciones, nota general y notas por platillo. La ausencia de información de alérgenos se presenta como desconocida; una declaración vacía del catálogo no certifica ausencia de trazas.
+
+Gerencia abre **Menú → Ficha de Cocina** para declarar alérgenos, estación y minutos estimados de preparación. Guardar comprueba la revisión; ante conflicto se conserva el formulario y **Descartar y consultar ficha** obtiene la versión actual. La declaración se captura en cada línea de pedidos nuevos y no cambia retroactivamente al editar el catálogo. Debe incluir las opciones que correspondan; no hay un cálculo automático de alérgenos por ingrediente.
+
+Las acciones completas mantienen sus permisos: Cocina prepara y marca listo; Servicio entrega. Preparación y entrega se pausan ante error de consulta o desconexión. Las cancelaciones de Servicio conservan confirmación, motivo y revisión. La entrega parcial por unidades se sigue en G04-T02; esta primera tarea no la certifica.
+
+Requiere la migración aditiva kitchen_0012. Las pruebas utilizan bases temporales; antes de migrar datos existentes, revisar URL y respaldo. La declaración solo se administra y consulta en Gestión; no se presenta como integración terminada del catálogo público.
+
 ## Pruebas generales sin interferir con desarrollo
 
 Desde la raíz, npm run test:e2e compila ambas apps en .next-e2e, usa puertos 13150/15174/15175 y una base temporal. El arranque normal sigue usando .next y 3150/5174/5175. No es necesario recompilar la app normal después de cada E2E; no ejecutar dos pruebas E2E a la vez usando los mismos puertos/directorios. Instalar dependencias todavía requiere detener los servidores que usan esos archivos en Windows.

@@ -79,6 +79,10 @@ def menu(db, rid):
 
 
 def resolve_lines(db, rid, lines):
+    from restaurant_backend.modules.kitchen.profiles import documents
+    from restaurant_backend.modules.kitchen.schemas import KitchenSnapshot
+
+    kitchen_profiles = documents(db, rid)
     available = {row.id: row for row in catalog.products(db, rid, True)}
     documents = option_documents(db, rid)
     result = []
@@ -112,6 +116,9 @@ def resolve_lines(db, rid, lines):
             409,
         )
         snapshot = {
+            "kitchen": kitchen_profiles.get(
+                line.product_id, KitchenSnapshot(profile_revision=0).model_dump(by_alias=True)
+            ),
             "position": position,
             "notes": line.notes,
             "choices": [

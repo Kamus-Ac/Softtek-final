@@ -2,12 +2,27 @@ import { useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Product } from '@/types/domain';
 import { ProductOptionsEditor } from './ProductOptionsEditor';
+import { ProductKitchenEditor } from '@/features/kitchen/components/ProductKitchenEditor';
 import { Panel } from '@/components/ui/Controls';
 import { money } from '@/lib/format';
 export function ProductsScreen({ c }: { c: Workspace }) {
   const [optionsProduct, setOptionsProduct] = useState<Product | null>(null);
+  const [kitchenProduct, setKitchenProduct] = useState<{
+    product: Product;
+    base: string;
+    userId: string;
+  } | null>(null);
   return (
     <>
+      {kitchenProduct?.base === c.base &&
+        kitchenProduct.userId === c.session?.user.id && (
+          <ProductKitchenEditor
+            key={c.base + kitchenProduct.product.id}
+            c={c}
+            product={kitchenProduct.product}
+            close={() => setKitchenProduct(null)}
+          />
+        )}
       {optionsProduct && (
         <ProductOptionsEditor
           c={c}
@@ -34,6 +49,18 @@ export function ProductsScreen({ c }: { c: Workspace }) {
                 </small>
               </div>
               <div className="actions">
+                <button
+                  disabled={c.busy || c.offline}
+                  onClick={() =>
+                    setKitchenProduct({
+                      product: p,
+                      base: c.base,
+                      userId: c.session!.user.id,
+                    })
+                  }
+                >
+                  Ficha de Cocina
+                </button>
                 <button disabled={c.busy} onClick={() => setOptionsProduct(p)}>
                   Variantes y extras
                 </button>

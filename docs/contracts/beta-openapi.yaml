@@ -3619,6 +3619,87 @@
         },
         "description": "Recupera un envio de abono/devolucion tras respuesta incierta. Solo el usuario que lo creo; 404 para otros usuarios."
       }
+    },
+    "/api/restaurants/{restaurantId}/products/{productId}/kitchen-profile": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "productId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Consultar declaracion de preparacion",
+        "responses": {
+          "200": {
+            "description": "Ficha actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenProfileResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol no autorizado"
+          },
+          "404": {
+            "description": "Producto fuera del restaurante"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Gerencia declara alergenos, estacion y estimacion para pedidos nuevos",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitchenProfileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ficha actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenProfileResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision obsoleta"
+          },
+          "422": {
+            "description": "Declaracion invalida"
+          },
+          "403": {
+            "description": "Solo gerencia"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4603,6 +4684,10 @@
                 }
               }
             }
+          },
+          "kitchen": {
+            "$ref": "#/components/schemas/KitchenSnapshot",
+            "description": "Declaracion capturada al vender; ausente en lineas antiguas. null en allergens significa no revisado; [] es una declaracion vacia, no certificacion."
           }
         }
       },
@@ -5239,6 +5324,183 @@
             "minimum": 0
           }
         }
+      },
+      "KitchenProfileInput": {
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Allergens"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Estimatedminutes"
+          },
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ],
+        "title": "ProfileInput",
+        "type": "object"
+      },
+      "KitchenProfileResponse": {
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Allergens"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Estimatedminutes"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ProfileResponse",
+        "type": "object"
+      },
+      "KitchenSnapshot": {
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Allergens"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Estimatedminutes"
+          },
+          "profileRevision": {
+            "minimum": 0,
+            "title": "Profilerevision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "profileRevision"
+        ],
+        "title": "KitchenSnapshot",
+        "type": "object"
       }
     }
   }

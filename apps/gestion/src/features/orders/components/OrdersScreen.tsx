@@ -1,12 +1,13 @@
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Order } from '@/types/domain';
 import { Panel, Status, Empty } from '@/components/ui/Controls';
-import { labels, kitchen, service } from '@/config/navigation';
+import { kitchen, service } from '@/config/navigation';
 import { money, dateTime } from '@/lib/format';
 import { OrderHistory } from './OrderHistory';
 import { OrderDocuments } from './OrderDocuments';
 import { OrderAccounts } from './OrderAccounts';
 import { CancelOrder } from './CancelOrder';
+import { KitchenBoard } from '@/features/kitchen/components/KitchenBoard';
 export function OrdersScreen({ c }: { c: Workspace }) {
   const role = c.session!.user.role;
   const transition = (order: Order, status: string) =>
@@ -86,16 +87,7 @@ export function OrdersScreen({ c }: { c: Workspace }) {
   );
   const orders = c.data.orders || [];
   if (c.tab === 'kitchen')
-    return (
-      <div className="board">
-        {['new', 'preparing', 'ready'].map((status) => (
-          <Panel key={status} title={labels[status]}>
-            {orders.filter((o) => o.status === status).map(card)}
-            {!orders.some((o) => o.status === status) && <Empty />}
-          </Panel>
-        ))}
-      </div>
-    );
+    return <KitchenBoard c={c} transition={transition} />;
   return (
     <Panel
       title="Pedidos"
