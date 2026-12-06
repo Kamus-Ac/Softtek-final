@@ -6,7 +6,7 @@ from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import utcnow
 from restaurant_backend.database.models import Product, Reservation, Restaurant, Table, User
 from restaurant_backend.schemas.inputs import ProductInput, Profile, RestaurantCreate, TableInput, UserCreate
-from restaurant_backend.services import auth, catalog
+from restaurant_backend.services import auth, catalog, team
 from restaurant_backend.services.serialization import serialize
 
 router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
 
 @router.get("")
 def restaurants(db: DB, user: CurrentUser):
-    auth.require_role(user, auth.SERVICE | auth.KITCHEN)
+    auth.require_role(user, auth.STAFF)
     query = select(Restaurant).order_by(Restaurant.name)
     if user.role != "platform_admin":
         query = query.where(Restaurant.id == user.restaurant_id)
@@ -138,23 +138,13 @@ def users(rid: str, db: DB, user: CurrentUser):
 
 @router.post("/{rid}/users", status_code=201)
 async def create_user(rid: str, data: UserCreate, request: Request, db: DB, user: CurrentUser):
-    auth.authorize(user, rid, auth.MANAGE)
-    row = auth.register(db, data, rid, data.role)
+    row = team.register(db, rid, data, user)
     await commit(request, db, rid, "users")
     return serialize(row, exclude=("password_hash", "restaurant_id"))
 
 
 @router.delete("/{rid}/users/{uid}")
 async def disable_user(rid: str, uid: str, request: Request, db: DB, user: CurrentUser):
-    auth.authorize(user, rid, auth.MANAGE)
-    require(uid != user.id, "No puedes desactivar tu propia cuenta")
-    row = db.scalar(select(User).where(User.id == uid, User.restaurant_id == rid))
-    require(row is not None, "Usuario no encontrado", 404)
-    if row.role == "gerente" and row.active:
-        managers = db.scalars(
-            select(User.id).where(User.restaurant_id == rid, User.role == "gerente", User.active.is_(True))
-        ).all()
-        require(len(managers) > 1, "No puedes desactivar al último gerente", 409)
-    row.active = False
+    team.deactivate(db, rid, uid, user)
     await commit(request, db, rid, "users")
     return {"ok": True}

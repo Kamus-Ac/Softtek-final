@@ -22,8 +22,8 @@ export function RestaurantsScreen({ c }: { c: Workspace }) {
         </article>
       ))}
       <p>
-        Después de crear un restaurante agrega mesas, productos y su gerente en
-        Equipo.
+        Después de crear un restaurante, puedes dar de alta a su propietario
+        desde Equipo.
       </p>
     </Panel>
   );

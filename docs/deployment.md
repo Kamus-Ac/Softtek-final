@@ -81,7 +81,43 @@ uv run --locked --no-sync alembic check
 uv run --locked --no-sync python -m restaurant_backend.cli serve
 ```
 
-`alembic current` muestra la revisión aplicada y `alembic check` comprueba la alineación con los modelos. La revisión esperada es `0006_money_cents`. Con el esquema aplicado, verifica que `/health` y `/ready` devuelvan `200`. La creación del esquema y la carga de datos son operaciones separadas. Cierra la sesión al terminar para retirar la URL temporal. [Pruebas de integración PostgreSQL](services.md#pruebas-de-integración-con-postgresql).
+`alembic current` muestra la revisión aplicada y `alembic check` comprueba la alineación con los modelos. La revisión esperada después de migrar es `0007_restaurant_owner`. Con el esquema aplicado, verifica que `/health` y `/ready` devuelvan `200`. La creación del esquema y la carga de datos son operaciones separadas. Cierra la sesión al terminar para retirar la URL temporal. [Pruebas de integración PostgreSQL](services.md#pruebas-de-integración-con-postgresql).
+
+### Actualizar `zomak_dev` a `0007_restaurant_owner`
+
+Cuando se autorice la migración, detén la API local y realiza el respaldo indicado abajo. Mantén PostgreSQL activo. Desde la raíz del repositorio, confirma que el destino es `zomak_dev` y que la revisión de origen es `0006_money_cents`. Ejecuta la migración antes de arrancar la nueva versión de la API.
+
+```powershell
+$source = docker compose exec -T postgres psql -X -At -v ON_ERROR_STOP=1 -U zomak_dev -d zomak_dev -c "SELECT current_database() || '/' || version_num FROM alembic_version"
+if ($LASTEXITCODE -ne 0 -or $source -ne 'zomak_dev/0006_money_cents') {
+    throw 'La base o la revisión de origen no coincide con lo esperado.'
+}
+$dbPassword = Read-Host 'Contraseña local de PostgreSQL' -AsSecureString
+$encodedPassword = [Uri]::EscapeDataString([System.Net.NetworkCredential]::new('', $dbPassword).Password)
+$env:DATABASE_URL = 'postgresql+psycopg://zomak_dev:{0}@127.0.0.1:5433/zomak_dev' -f $encodedPassword
+Remove-Variable dbPassword, encodedPassword
+Push-Location services
+try {
+    uv run --locked --no-sync alembic upgrade 0007_restaurant_owner
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de propietarios.' }
+    uv run --locked --no-sync alembic current
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo confirmar la revisión aplicada.' }
+    uv run --locked --no-sync alembic check
+    if ($LASTEXITCODE -ne 0) { throw 'El esquema no coincide con los modelos.' }
+} finally {
+    Pop-Location
+    Remove-Item Env:DATABASE_URL
+}
+```
+
+Reinicia la API con su configuración habitual. La migración no crea propietarios ni modifica las cuentas de gerente. El downgrade requiere comprobar que no existe ninguna cuenta de propietario, incluidas las desactivadas. Si ya hay propietarios, el downgrade se detiene y conserva sus datos. Planifica cualquier reversión de ese estado con el respaldo y una decisión explícita sobre las cuentas. [Jerarquía de Equipo](services.md#roles-y-administración-de-equipo).
+
+### Crear y validar propietarios en Gestión
+
+1. Inicia sesión con el administrador global existente. En **Restaurantes → Jardín de Tinta · Demo → Administrar → Equipo → + Usuario**, elige **Propietario** y crea una cuenta con su propio correo y contraseña.
+2. Repite en **Terraza de Papel · Demo** con otro correo y otra contraseña. El correo es único en toda la base. Cuando ya hay un propietario activo, Equipo informa de ello y la API rechaza otra alta de ese rol con `409`.
+3. Inicia sesión con cada propietario en un perfil separado. Comprueba que **Resumen**, **Equipo**, **Página digital** y **Visión y zonas** se muestran y que el menú global **Restaurantes** está reservado al administrador de plataforma. `GET /api/auth/me` debe indicar `owner` y el `restaurantId` esperado. `GET /api/restaurants` debe listar solo el restaurante asignado.
+4. En **Equipo → + Usuario**, verifica que el Propietario puede elegir **Gerente**, **Mesero** o **Cocina**. Inicia sesión como Gerente y comprueba que solo puede elegir **Mesero** o **Cocina**. Comprueba que el Propietario activo carece de acción **Desactivar** incluso desde la sesión global. Para ensayar las bajas de gerentes, usa cuentas desechables en la base de pruebas.
 
 ### Respaldo y restauración local
 

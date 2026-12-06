@@ -40,6 +40,24 @@ from test_provisioning import (
 from test_provisioning import (
     test_reservation_token_is_private_and_legacy_queries_still_work as test_reservation_token_is_private_and_legacy_queries_still_work,
 )
+from test_team import (
+    test_concurrent_owner_creation as test_concurrent_owner_creation,
+)
+from test_team import (
+    test_last_manager_requires_an_active_administrator as test_last_manager_requires_an_active_administrator,
+)
+from test_team import (
+    test_local_team_hierarchy as test_local_team_hierarchy,
+)
+from test_team import (
+    test_owner_inherits_restaurant_operations as test_owner_inherits_restaurant_operations,
+)
+from test_team import (
+    test_owner_migration_preserves_legacy_data as test_owner_migration_preserves_legacy_data,
+)
+from test_team import (
+    test_platform_owner_provisioning as test_platform_owner_provisioning,
+)
 from test_vision_device import (
     test_ingest_open_dedup_conflict_close_and_stale_protection as test_ingest_open_dedup_conflict_close_and_stale_protection,
 )
@@ -110,7 +128,7 @@ def postgres_test_database():
 
 
 @pytest.fixture
-def empty_client(postgres_test_database, monkeypatch):
+def owner_migration_target(postgres_test_database, monkeypatch):
     url, engine = postgres_test_database
     schema = f"dep03_{uuid4().hex}"
     with engine.begin() as connection:
@@ -123,17 +141,23 @@ def empty_client(postgres_test_database, monkeypatch):
         monkeypatch.setenv("ENVIRONMENT", "test")
         monkeypatch.setenv("INITIALIZE_TEST_DATABASE", "false")
         monkeypatch.setenv("GEMINI_API_KEY", "")
-        command.upgrade(Config(str(SERVICES_ROOT / "alembic.ini")), "head")
-        app = create_app(Settings(_env_file=None, gemini_api_key=None))
-        with TestClient(app) as test_client:
-            assert test_client.get("/health").json()["database"] == "postgresql"
-            assert test_client.get("/ready").status_code == 200
-            with app.state.database.sessions.begin() as db:
-                assert db.scalar(select(func.count()).select_from(Table)) == 0
-            yield test_client
+        yield Config(str(SERVICES_ROOT / "alembic.ini")), schema_url
     finally:
         with engine.begin() as connection:
             connection.execute(DropSchema(schema, cascade=True))
+
+
+@pytest.fixture
+def empty_client(owner_migration_target):
+    config, _ = owner_migration_target
+    command.upgrade(config, "head")
+    app = create_app(Settings(_env_file=None, gemini_api_key=None))
+    with TestClient(app) as test_client:
+        assert test_client.get("/health").json()["database"] == "postgresql"
+        assert test_client.get("/ready").status_code == 200
+        with app.state.database.sessions.begin() as db:
+            assert db.scalar(select(func.count()).select_from(Table)) == 0
+        yield test_client
 
 
 @pytest.fixture

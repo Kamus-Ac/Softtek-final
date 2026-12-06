@@ -8,12 +8,17 @@ import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
 import { manager, service, labels } from '@/config/navigation';
 import { localDate, money, errorMessage } from '@/lib/format';
 import { TableVisitPanel } from '@/features/floor/components/TableVisitPanel';
+import { managedRoles } from '@/features/users/permissions';
 
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
   const [error, setError] = useState('');
   const [available, setAvailable] = useState<Table[]>([]);
   const close = () => c.setModal(null);
+  const role = c.session!.user.role;
+  const hasOwner = c.data.users?.some(
+    (user) => user.role === 'owner' && user.active,
+  );
   const titles = {
     'table-detail': 'Mesa',
     table: 'Mesa',
@@ -358,12 +363,19 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
             />
             <label>
               Rol
-              <select name="role">
-                <option value="mesero">Mesero</option>
-                <option value="cocina">Cocina</option>
-                <option value="gerente">Gerente</option>
+              <select name="role" required>
+                {managedRoles(role)
+                  .filter((option) => option !== 'owner' || !hasOwner)
+                  .map((option) => (
+                    <option key={option} value={option}>
+                      {labels[option]}
+                    </option>
+                  ))}
               </select>
             </label>
+            {role === 'platform_admin' && hasOwner && (
+              <p>Este restaurante ya tiene un propietario activo.</p>
+            )}
           </>
         )}
         {m.kind === 'restaurant' && <ProfileFields />}

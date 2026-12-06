@@ -14,17 +14,16 @@ export const labels: Record<string, string> = {
   confirmed: 'Confirmada',
   arrived: 'Llegó',
   completed: 'Completada',
+  owner: 'Propietario',
   gerente: 'Gerente',
   mesero: 'Mesero',
   cocina: 'Cocina',
   platform_admin: 'Administrador',
 };
 export const manager = (role: Role) =>
-  ['gerente', 'platform_admin'].includes(role);
-export const service = (role: Role) =>
-  ['gerente', 'platform_admin', 'mesero'].includes(role);
-export const kitchen = (role: Role) =>
-  ['gerente', 'platform_admin', 'cocina'].includes(role);
+  ['gerente', 'owner', 'platform_admin'].includes(role);
+export const service = (role: Role) => manager(role) || role === 'mesero';
+export const kitchen = (role: Role) => manager(role) || role === 'cocina';
 export function tabsFor(role: Role): [Tab, string][] {
   return [
     ...(role === 'platform_admin' ? [['restaurants', 'Restaurantes']] : []),

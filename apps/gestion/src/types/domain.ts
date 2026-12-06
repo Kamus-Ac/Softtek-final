@@ -1,5 +1,5 @@
 export type Role =
-  'platform_admin' | 'gerente' | 'mesero' | 'cocina' | 'customer';
+  'platform_admin' | 'owner' | 'gerente' | 'mesero' | 'cocina' | 'customer';
 export interface User {
   id: string;
   name: string;

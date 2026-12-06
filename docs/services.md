@@ -39,6 +39,23 @@ No se reemplaza ni se borra automáticamente una base de la beta Node anterior. 
 
 Contraseñas Argon2, sesiones opacas con hash y expiración, revocación al salir, permisos por rol y ámbito por restaurante. El transporte conserva la interfaz beta que usan las dos apps; la convergencia con el contrato compartido /api/v1 es una tarea separada y documentada en [contratos.md](contratos.md).
 
+### Roles y administración de Equipo
+
+| Rol | Ámbito y acceso | Puede crear en Equipo | Puede desactivar en Equipo |
+| --- | --- | --- | --- |
+| `platform_admin` · Administrador global | Todos los restaurantes. También puede crear restaurantes. | Propietario, Gerente, Mesero, Cocina | Gerente, Mesero, Cocina |
+| `owner` · Propietario | Administración y operación de un restaurante, incluido editor, Zomak AI, visión y WebSocket. | Gerente, Mesero, Cocina | Gerente, Mesero, Cocina |
+| `gerente` · Gerente | Conserva la administración y operación de su restaurante con autoridad limitada en Equipo. | Mesero, Cocina | Mesero, Cocina |
+| `mesero` · Mesero | Servicio, pedidos, mesas, reservas y alertas de su restaurante. | — | — |
+| `cocina` · Cocina | Consulta operativa y pasos de preparación de pedidos de su restaurante. | — | — |
+| `customer` · Cliente | Cuenta pública y reservas propias. | — | — |
+
+Equipo impide la autobaja y protege al propietario activo incluso frente al administrador global. Si queda un único gerente activo, la baja solo se permite cuando existe un propietario activo que puede encargarse de Equipo y de la operación. La API valida el rol y el restaurante en cada solicitud administrativa. Devuelve `403` si el rol es válido pero carece de permiso, `404` si el recurso no está en el ámbito consultado, `409` si ya existe un propietario activo o se intenta dejar al local sin responsable y `422` por datos inválidos.
+
+Cada cuenta local pertenece a un solo restaurante. `0007_restaurant_owner` añade un índice único parcial en `users.restaurant_id` para filas activas de rol `owner`, tanto en PostgreSQL como en SQLite. El alta requiere un restaurante existente. La migración conserva usuarios, hashes y asignaciones, y permite que un restaurante siga temporalmente sin propietario. Los gerentes anteriores conservan su rol y sus permisos operativos. Solo cambia a quién pueden dar de alta o desactivar.
+
+El downgrade a `0006_money_cents` requiere una conexión a la base y se bloquea si existe cualquier cuenta `owner`, activa o desactivada. Con cero propietarios retira el índice. No hay transferencia de propiedad, edición de roles, reactivación, recuperación de contraseña ni registro autónomo de restaurantes. Consulta la [guía de migración y validación manual](deployment.md#crear-y-validar-propietarios-en-gestión).
+
 ## Pruebas y migraciones
 
     uv run pytest -q

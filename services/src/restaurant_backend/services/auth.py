@@ -7,9 +7,10 @@ from restaurant_backend.core.security import aware, digest, password_hash, passw
 from restaurant_backend.database.models import AuthSession, User
 from restaurant_backend.services.serialization import user_view
 
-MANAGE = {"platform_admin", "gerente"}
+MANAGE = {"platform_admin", "owner", "gerente"}
 SERVICE = MANAGE | {"mesero"}
 KITCHEN = MANAGE | {"cocina"}
+STAFF = SERVICE | KITCHEN
 
 
 def authenticate(db, bearer):
@@ -25,12 +26,14 @@ def require_role(user, roles):
     require(user is not None and user.role in roles, "No tienes permisos para esta acción", 403)
 
 
-def authorize(user, restaurant_id, roles=None):
-    require(
-        user.role != "customer" and (user.role == "platform_admin" or user.restaurant_id == restaurant_id),
-        "Restaurante fuera de tu sesión",
-        403,
+def can_access_restaurant(user, restaurant_id):
+    return user is not None and (
+        user.role == "platform_admin" or (user.role in STAFF and user.restaurant_id == restaurant_id)
     )
+
+
+def authorize(user, restaurant_id, roles=None):
+    require(can_access_restaurant(user, restaurant_id), "Restaurante fuera de tu sesión", 403)
     if roles:
         require_role(user, roles)
 

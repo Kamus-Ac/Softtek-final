@@ -13,12 +13,15 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from restaurant_backend.core.security import utcnow
 
 MONEY_CENTS = BigInteger().with_variant(Integer(), "sqlite")
+ACTIVE_OWNER_INDEX = "uq_users_active_owner_per_restaurant"
+ACTIVE_OWNER_PREDICATE = text("role = 'owner' AND active")
 
 
 def new_id():
@@ -46,6 +49,15 @@ class Restaurant(Base):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        Index(
+            ACTIVE_OWNER_INDEX,
+            "restaurant_id",
+            unique=True,
+            postgresql_where=ACTIVE_OWNER_PREDICATE,
+            sqlite_where=ACTIVE_OWNER_PREDICATE,
+        ),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     restaurant_id: Mapped[str | None] = mapped_column(ForeignKey("restaurants.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
