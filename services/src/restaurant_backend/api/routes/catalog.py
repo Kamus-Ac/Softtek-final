@@ -3,10 +3,9 @@ from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.core.errors import require
-from restaurant_backend.core.security import utcnow
 from restaurant_backend.database.models import Product, Reservation, Restaurant, Table, User
 from restaurant_backend.schemas.inputs import ProductInput, Profile, RestaurantCreate, TableInput, UserCreate
-from restaurant_backend.services import auth, catalog
+from restaurant_backend.services import auth, catalog, reservations
 from restaurant_backend.services.serialization import serialize
 
 router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
@@ -80,7 +79,7 @@ async def delete_table(rid: str, tid: str, request: Request, db: DB, user: Curre
             Reservation.restaurant_id == rid,
             Reservation.table_id == tid,
             Reservation.status.in_(["confirmed", "arrived"]),
-            Reservation.ends_at > utcnow(),
+            Reservation.ends_at > reservations.booking_now(),
         )
     )
     require(row.status == "free" and pending is None, "La mesa tiene ocupación o reservas pendientes", 409)

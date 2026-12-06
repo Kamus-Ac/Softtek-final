@@ -4,17 +4,30 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 
 from restaurant_backend.core.errors import require
-from restaurant_backend.core.security import aware, token, utcnow
+from restaurant_backend.core.security import aware, timestamp, token, utcnow
 from restaurant_backend.database.models import MailOutbox, Reservation, Table
 from restaurant_backend.modules.floor.availability import unavailable_ids
 from restaurant_backend.services import catalog
 from restaurant_backend.services.orders import ensure_visit
 from restaurant_backend.services.serialization import serialize
 
+BUSINESS_ZONE = ZoneInfo("America/Mexico_City")
+
+
+def booking_instant(value):
+    # Slot writes use CDMX wall time. SQLite discards its offset; PostgreSQL
+    # preserves an aware instant. Reattach only the known reservation zone.
+    return aware(value.replace(tzinfo=BUSINESS_ZONE) if value.tzinfo is None else value)
+
+
+def booking_now():
+    # Bind in the same zone used by slot() so SQLite compares wall times.
+    return utcnow().astimezone(BUSINESS_ZONE)
+
 
 def slot(db, rid, data):
     profile = catalog.restaurant(db, rid)
-    start = datetime.combine(data.date, data.time, tzinfo=ZoneInfo("America/Mexico_City"))
+    start = datetime.combine(data.date, data.time, tzinfo=BUSINESS_ZONE)
     end = start + timedelta(minutes=90)
     require(start >= utcnow() - timedelta(minutes=5), "Elige una fecha y hora futuras")
     require(start <= utcnow() + timedelta(days=90), "La reserva debe estar dentro de los próximos 90 días")
@@ -57,6 +70,8 @@ def reservation_view(db, row):
         **result,
         "name": row.customer_name,
         "tableLabel": table.label,
+        "startsAt": timestamp(booking_instant(row.starts_at)),
+        "endsAt": timestamp(booking_instant(row.ends_at)),
     }
 
 
@@ -126,7 +141,8 @@ def transition(db, rid, reservation_id, status):
     if status == "arrived":
         require(catalog.table(db, rid, row.table_id).status == "free", "La mesa sigue ocupada", 409)
         require(
-            aware(row.ends_at) >= utcnow() and aware(row.starts_at) <= utcnow() + timedelta(minutes=90),
+            booking_instant(row.ends_at) >= utcnow()
+            and booking_instant(row.starts_at) <= utcnow() + timedelta(minutes=90),
             "La llegada se registra cerca del horario reservado",
             409,
         )

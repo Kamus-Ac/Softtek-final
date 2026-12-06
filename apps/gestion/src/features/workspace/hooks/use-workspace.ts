@@ -184,6 +184,7 @@ export function useWorkspace() {
             reservations: await api.request<Reservation[]>(
               base + '/reservations',
             ),
+            reservationFetchedAt: new Date().toISOString(),
           };
         else if (tab === 'users')
           next = { users: await api.request<User[]>(base + '/users') };

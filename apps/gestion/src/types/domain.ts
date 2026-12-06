@@ -133,6 +133,7 @@ export interface Reservation {
   email: string;
   guests: number;
   startsAt: string;
+  endsAt?: string | null;
   status: string;
 }
 export interface Reports {
@@ -195,6 +196,7 @@ export interface WorkspaceData {
   orders?: Order[];
   products?: Product[];
   reservations?: Reservation[];
+  reservationFetchedAt?: string;
   users?: User[];
   reports?: Reports;
   events?: VisionEvent[];

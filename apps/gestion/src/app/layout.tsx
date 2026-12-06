@@ -8,6 +8,7 @@ import '@/styles/floor-operations.css';
 import '@/styles/orders.css';
 import '@/styles/kitchen.css';
 import '@/styles/production.css';
+import '@/styles/reservations.css';
 export const metadata: Metadata = {
   title: 'Gestión · Restaurant Platform',
   manifest: '/manifest.webmanifest',

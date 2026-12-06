@@ -32,7 +32,10 @@ ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
   recuperacion tras reconexion y borradores conservados. Fase04 cerrada en local:
   129 Python, 34 Node y 71 E2E normales correctas; contratos/builds/lint pasan.
   Seis E2E de simulacion correctas. Cierre publicado en 072c3dce y verificado.
-  Siguiente tarea: G05-T01 Reservas; fases05-21 permanecen pendientes.
+  G05-T01 comprobada en local: agenda con fecha/franja/estado/busqueda y
+  correccion de la zona de reservas al releer SQLite. 37 Node, 23 Python
+  focalizadas y cuatro E2E nuevas correctas; otras19 regresiones pasan.
+  Continua G05-T02; fase05 abierta. Publicar al cerrarla. Fases06-21 pendientes.
 - Git usa el helper instalado de Brand solo en .git/config del repo;
   la configuracion global sigue intacta.
 - Nueva solicitud: sincronizar todo el original. upstream configurado y todas

@@ -39,7 +39,7 @@ Se conserva el orden del menú del plan. Inventario queda como fase 14, tal como
 | 02   | Mesas y plano 2D y 3D              | Completada localmente        |
 | 03   | Pedidos y cuentas                  | Completada localmente        |
 | 04   | Cocina                             | Completada y publicada       |
-| 05   | Reservas                           | Pendiente                    |
+| 05   | Reservas                           | En curso                     |
 | 06   | Alertas                            | Pendiente                    |
 | 07   | Menú                               | Pendiente                    |
 | 08   | Visión y zonas                     | Pendiente                    |
@@ -134,7 +134,10 @@ Cierre: lo que Cocina prepara y entrega coincide con el pedido y el plano.
 
 ## Fase 05 Reservas
 
-- [ ] G05-T01 Crear agenda, búsqueda y filtros por fecha, turno y estado.
+- [x] G05-T01 Crear agenda, búsqueda y filtros por fecha, turno y estado.
+
+  Comprobada (2026-12-06): agenda cronológica agrupada por día CDMX, búsqueda sin acentos por cliente/correo/mesa/referencia y filtros combinados de fecha, estado y franjas horarias explícitas. Conserva datos consultados ante error y no presenta cero antes de consultar. Corregido desfase de seis horas al releer reservas en SQLite. 37 Node, 23 Python focalizadas y cuatro E2E de agenda correctas; las otras 19 regresiones seleccionadas también pasan. Continúa T02.
+
 - [ ] G05-T02 Integrar disponibilidad, capacidad y asignación de mesa con las mismas reglas que Pública.
 - [ ] G05-T03 Mejorar llegada, cancelación y cambios permitidos con mensajes de conflicto claros.
 - [ ] G05-T04 Probar reserva pública, consulta en Gestión, llegada y cancelación, incluyendo intentos simultáneos y mesas bloqueadas.
@@ -336,7 +339,7 @@ Migración local aplicada hasta floor_0005 después de respaldar services/data/b
 
 ## Próxima acción
 
-Continúa G05-T01 Reservas. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las fases 05 a 21 conservan sus tareas sin comprobar; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
+Continúa G05-T02 Reservas, disponibilidad/capacidad y asignación de mesa. G05-T01 está comprobada en local; publicar el cierre cuando se complete la fase05. La fase 04 se publicó en 072c3dce, con integración de upstream/main en e789928b; las seis E2E de simulación también pasan. Las 16 ramas que tenía el original se sincronizaron en el fork; se conserva master y el avance propio de PWA. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement, desde la rama de propuesta bdiaz/gestion-pwa-sync-072c3dce disponible en ambos repositorios. Las demás tareas de las fases 05 a 21 conservan sus pendientes; no se considera terminada toda la aplicación. Los registros fechados que siguen conservan la evidencia de cada corte anterior.
 
 Decisión de Brandon (2026-12-02): autoriza implementar también API, SQL y migraciones necesarios para Gestión. Pide aislar el trabajo de Backend para reducir conflictos: módulo propio de Mesas/Plano dentro de services, sin duplicar el backend ni reorganizar módulos de los compañeros. Contrato e integración de fase 02 implementados; las extensiones de otras fases siguen pendientes.
 
@@ -524,3 +527,11 @@ Evidencia: 129 Python, 34 Node, las 71 E2E normales y seis de simulación correc
 G04-T04 quedó en 072c3dce5699a2a20245ea0a5f46ad4fa012947f; se verificó el mismo SHA en origin/feat/PWA-improvement después del push. El árbol de trabajo quedó limpio y el historial contiene upstream/main y upstream/PWA-impruvement.
 
 El conector de GitHub rechazó crear el PR con 403 Resource not accessible by integration. La sesión local, verificada como bdiazsofttek-oss sin exponer la credencial, permitió usar la API. GitHub registra ambos repositorios como independientes (fork=false, sin parent); rechazó el head entre repositorios con 422. Con el permiso de colaboración existente se publicó una rama nueva de propuesta, bdiaz/gestion-pwa-sync-072c3dce, conservada también en el fork, y se creó [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) en borrador hacia PWA-impruvement. No se modificó la rama destino ni se fusionó el PR. Las actualizaciones de documentación posteriores se publican también en esa propuesta.
+
+## Fase05 · G05-T01 · 2026-12-06
+
+Agenda agrupada por día de Ciudad de México y ordenada por inicio, con consulta de la fecha final registrada, estado, cliente, mesa y personas. Combina búsqueda sin acentos y filtros de fecha/estado/franjas mañana (00:00–11:59), tarde (12:00–17:59) y noche (18:00–23:59). Estas franjas son un filtro de presentación, no turnos de personal ni disponibilidad inventada. El resumen cuenta confirmadas y sus personas dentro de la selección; una consulta fallida conserva el contenido y la fecha de consulta del equipo. No presenta cero al no disponer de datos. Mantiene IDs/foco de los accesos desde Resumen.
+
+La prueba de navegador detectó un desfase previo: Slot guarda horas de negocio CDMX y SQLite elimina el offset de DateTime, pero el serializador común asumía UTC al releerlas. Se interpreta esa zona únicamente en startsAt/endsAt de reservas y se exporta el mismo instante UTC al crear, consultar y confirmar públicamente. También se corrigen la ventana de llegada y la consulta que protege la baja de mesas con reservas futuras. No se cambió el significado de las fechas UTC de otros módulos ni se reescribió una base existente. El creador de simulación usa el mismo servicio de reserva.
+
+Evidencia: 37 Node, 23 Python focalizadas (incluidos flujo público, concurrencia, catálogo y simulación), tipos/builds E2E y lint/Ruff correctos. Dos corridas seleccionadas dieron 22/23: detectaron primero el desfase horario y después etiquetas de select que incorporaban las opciones. Corregidos ambos; las cuatro E2E de agenda pasan y las otras 19 regresiones ya pasaron con la corrección horaria. Capturas 360/1440 revisadas; 360/768/1440 comprobados sin desbordamiento. La guía PowerShell se corrigió por separado en f82e7378 tras verificar el Python instalado y npm.cmd. T02/T03/T04 siguen abiertas; esta tarea no certifica aún la mejora del formulario de disponibilidad ni cambios de horario concurrentes.

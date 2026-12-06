@@ -182,6 +182,14 @@ Gerencia dispone de **Corregir registro**; para tickets completamente entregados
 
 Requiere kitchen_0014, aditiva y sin inventar fechas históricas. GET kitchen/clock suministra la hora autorizada fuera del documento del pedido. La regresión de G04-T03 comprobó 90 Python y nueve E2E de Cocina, con datos temporales.
 
+## Reservas: agenda y horarios
+
+La **Agenda de reservas** agrupa por día de CDMX y ordena cronológicamente. Combina **Filtrar por fecha**, **Turno (franja horaria)**, **Estado de reserva** y búsqueda por cliente/correo/mesa/referencia. **Hoy (CDMX)** selecciona el día del equipo convertido a CDMX; **Limpiar filtros de reservas** vuelve a mostrar todos los registros consultados. Las franjas indicadas no son turnos de empleados. El resumen de personas previstas considera únicamente confirmadas de la selección, no ocupación real.
+
+Ante error se conserva la última consulta y se pausan acciones; la fecha de consulta corresponde al reloj del equipo y se identifica como tal. No hay persistencia offline de reservas personales. Las fechas de inicio/fin suministradas por la API son instantes UTC; la agenda las muestra en CDMX. En SQLite, el servicio interpreta el horario local que Slot almacena sin offset, evitando que una reserva de 14:00 aparezca a las 08:00 después de recargar. Esta corrección no migra filas ni altera las fechas de otros módulos. La consulta pública y la ventana de llegada usan el mismo instante.
+
+El formulario de disponibilidad y las confirmaciones de cambios continúan en G05-T02/T03; la agenda por sí sola no certifica esas tareas.
+
 ## Pruebas generales sin interferir con desarrollo
 
 Desde la raíz, npm run test:e2e compila ambas apps en .next-e2e, usa puertos 13150/15174/15175 y una base temporal. El arranque normal sigue usando .next y 3150/5174/5175. No es necesario recompilar la app normal después de cada E2E; no ejecutar dos pruebas E2E a la vez usando los mismos puertos/directorios. Instalar dependencias todavía requiere detener los servidores que usan esos archivos en Windows.
