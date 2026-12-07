@@ -288,6 +288,7 @@ def build_pipeline(args):
         weights=args.detectron_pesos,
         device=args.dispositivo,
         table_score=getattr(args, "umbral_mesa", 0.3),
+        max_table_fraction=getattr(args, "mesa_max", 0.2),
     )
     refiner = Sam21BoxRefiner(str(args.sam_pesos), device=args.dispositivo) if args.sam_pesos else None
     return Pipeline(detector, refiner)
@@ -320,6 +321,12 @@ def add_model_args(parser) -> None:
     parser.add_argument("--dispositivo", default="cpu", help="cpu o cuda")
     parser.add_argument(
         "--umbral-mesa", type=float, default=0.3, help="Confianza mínima para aceptar una mesa (0-1)"
+    )
+    parser.add_argument(
+        "--mesa-max",
+        type=float,
+        default=0.2,
+        help="Fracción máxima del cuadro que puede ocupar una mesa; las más grandes se descartan",
     )
     parser.add_argument(
         "--mesas-config", type=Path, default=DEFAULT_SETTINGS, help="JSON con uniforme y ajustes"
@@ -391,7 +398,25 @@ def main() -> None:
         if args.command == "calibrar":
             tables = [d for d in detections if d.kind == "table"]
             proposals = propose_zones(tables, width, height)
-            result = {"mesasDetectadas": len(tables), "ms": elapsed_ms, "zonas": proposals}
+            ordered = sorted(
+                tables, key=lambda d: ((d.box[1] + d.box[3]) // 2 // max(1, height // 4), d.box[0])
+            )
+            result = {
+                "mesasDetectadas": len(tables),
+                "ms": elapsed_ms,
+                "mesas": [
+                    {
+                        "mesa": i + 1,
+                        "score": round(d.score, 3),
+                        "caja": [round(v) for v in d.box],
+                        "fraccionCuadro": round(
+                            (d.box[2] - d.box[0]) * (d.box[3] - d.box[1]) / (width * height), 3
+                        ),
+                    }
+                    for i, d in enumerate(ordered)
+                ],
+                "zonas": proposals,
+            }
             if args.salida:
                 zones = [
                     TableZone(f"z{i}", f"Mesa {i + 1}", [[x * width, y * height] for x, y in pts])

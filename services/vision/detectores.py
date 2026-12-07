@@ -34,6 +34,37 @@ def decode_rgb(jpeg: bytes):
         return np.asarray(image.convert("RGB"))
 
 
+def _area(box: list[float]) -> float:
+    return max(0.0, box[2] - box[0]) * max(0.0, box[3] - box[1])
+
+
+def _intersection(a: list[float], b: list[float]) -> float:
+    return _area([max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])])
+
+
+def filter_tables(
+    detections: list[Detection], width: int, height: int, max_fraction: float = 0.2
+) -> list[Detection]:
+    """Descarta "mesas" imposibles para una cámara fija del salón.
+
+    - Cajas que ocupan más de `max_fraction` del cuadro: suelen ser una mesa de
+      primer plano unida a lo que tiene encima, o varias mesas juntas.
+    - Cajas que contienen casi por completo a otra mesa ya aceptada (duplicados
+      agrupados de Mask R-CNN); se conserva la más pequeña.
+    """
+    frame = float(width * height) or 1.0
+    tables = sorted(
+        (d for d in detections if d.kind == "table" and _area(d.box) / frame <= max_fraction),
+        key=lambda d: _area(d.box),
+    )
+    kept: list[Detection] = []
+    for det in tables:
+        if any(_intersection(det.box, k.box) >= 0.8 * _area(k.box) for k in kept):
+            continue
+        kept.append(det)
+    return [d for d in detections if d.kind != "table"] + kept
+
+
 class Detectron2Detector:
     def __init__(
         self,
@@ -43,12 +74,14 @@ class Detectron2Detector:
         device: str = "cpu",
         person_score: float = 0.6,
         table_score: float = 0.3,
+        max_table_fraction: float = 0.2,
     ) -> None:
         self.weights = weights
         self.config_name = config_name
         self.device = device
         self.person_score = person_score
         self.table_score = table_score
+        self.max_table_fraction = max_table_fraction
         self._predictor = None
 
     def _ensure(self):
@@ -79,7 +112,7 @@ class Detectron2Detector:
                 found.append(Detection("person", [float(v) for v in box], float(score), mask))
             elif cls == COCO_DINING_TABLE and score >= self.table_score:
                 found.append(Detection("table", [float(v) for v in box], float(score), mask))
-        return found
+        return filter_tables(found, rgb.shape[1], rgb.shape[0], self.max_table_fraction)
 
 
 class Sam21BoxRefiner:

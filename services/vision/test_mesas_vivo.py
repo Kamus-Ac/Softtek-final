@@ -178,6 +178,21 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(worker.stats["errors"], 1)
 
 
+class TableFilterTests(unittest.TestCase):
+    def test_drops_huge_and_containing_tables(self):
+        from detectores import Detection, filter_tables
+
+        small_a = Detection("table", [10, 100, 60, 130], 0.9)
+        small_b = Detection("table", [200, 100, 260, 140], 0.8)
+        cluster = Detection("table", [5, 95, 70, 135], 0.5)  # contiene a small_a
+        huge = Detection("table", [0, 0, 300, 190], 0.6)  # 89 % del cuadro
+        person = Detection("person", [0, 0, 300, 190], 0.9)
+        kept = filter_tables([huge, cluster, small_a, small_b, person], W, H, max_fraction=0.2)
+        tables = [d for d in kept if d.kind == "table"]
+        self.assertEqual(sorted(d.box[0] for d in tables), [10, 200])
+        self.assertIn(person, kept)
+
+
 class RoleRuleTests(unittest.TestCase):
     def test_posture_without_tables_uses_aspect(self):
         rules = RoleRules()

@@ -287,7 +287,7 @@ Medido el 7 de diciembre de 2026 en un Intel Core i3-1115G4 (4 hilos, 7.6 GB, si
 
 ### 2. Calibrar las mesas una sola vez
 
-Toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada un 15 % a los lados y un 25 % arriba y abajo para incluir sillas y comensales. Si se le escapa una mesa, baja `--umbral-mesa` (por defecto 0.3).
+Toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada un 15 % a los lados y un 25 % arriba y abajo para incluir sillas y comensales. Si se le escapa una mesa, baja `--umbral-mesa` (por defecto 0.3). Se descartan las "mesas" que ocupan más del 20 % del cuadro (`--mesa-max`) y las que contienen casi por completo a otra; la salida JSON incluye la caja, el score y la fracción del cuadro de cada mesa.
 
 ```bash
 proyecto=/mnt/c/Users/acman/Desktop/Softtek-final
