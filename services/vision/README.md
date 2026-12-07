@@ -398,6 +398,8 @@ Con `--grabar`, `live.py` graba continuamente en bloques MP4 de 60 s (`--grabar-
 
 Requiere FFmpeg: el del PATH o `pip install imageio-ffmpeg`.
 
+**Teléfono como cámara:** se usa con [Iriun Webcam](https://iriun.com/) (app en el teléfono y cliente en Windows), que lo presenta como una webcam más: `--source webcam --camara 2` (el índice depende de cuántas cámaras haya; prueba 1, 2...). Si el teléfono se desconecta o se bloquea, `capture.py` reabre la cámara solo, con espera exponencial, y el visor vuelve a mostrar señal al reconectar. DroidCam no funcionó con un moto g52: imagen rayada y sin controlador de webcam en Windows.
+
 Ejemplo en Windows con la webcam de la laptop, video en vivo, grabación y mesas:
 
 ```powershell
