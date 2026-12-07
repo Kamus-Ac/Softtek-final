@@ -27,6 +27,8 @@ La prueba funcional general de Testing usó `neondb_owner`. Para validar el rol 
 
 ## Administración, migraciones y provisionamiento
 
+El responsable de base de datos del equipo ya tiene acceso administrativo a Testing y Production. Los demás desarrolladores usan su base local o credenciales individuales de Testing con los permisos necesarios. Las revisiones se prueban primero en local y se aplican mediante Alembic en una intervención coordinada. [Configuración y acceso del equipo](team-onboarding.md#compartir-neon-testing-sin-exponer-production).
+
 Usa la conexión **directa** del rol administrador correspondiente en una sesión separada de FastAPI. Desde `services/`, inyecta `DATABASE_URL` solo en el proceso de mantenimiento, con el driver `postgresql+psycopg` y los parámetros TLS proporcionados para ese endpoint. Conserva `services/.env` para desarrollo. Si usas `ENVIRONMENT=production`, proporciona también `PUBLIC_ORIGIN` y `CORS_ORIGINS` según la guía. Antes de una intervención, verifica proyecto, rama, base y rol con el destino seleccionado en Neon Console y con `SELECT current_database(), current_user;`. Los proyectos de Neon comparten el nombre de base, por lo que ese nombre por sí solo no distingue los destinos.
 
 Para una futura revisión autorizada, toma un respaldo y comprueba la revisión de origen. Ejecuta las órdenes una por una y detente ante cualquier error. Comprueba los grants después de aplicar la migración y antes de promover un build. [Configuración de FastAPI](deployment.md#producción).

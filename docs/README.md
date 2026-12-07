@@ -12,7 +12,9 @@ La [guía de despliegue](deployment.md) documenta los dos proyectos de Vercel y 
 
 ## Inicio local conjunto
 
-Requisitos: Node.js 24.x, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Desde la raíz de **Softtek-final**, en la rama **Beta**:
+Para desarrollo de equipo, sigue la [guía de incorporación](team-onboarding.md). Desde la raíz, `npm run setup:env` prepara los archivos de configuración local faltantes con PostgreSQL. En Windows PowerShell usa `npm.cmd run setup:env`.
+
+Para una demo SQLite desechable, usa Node.js 24.x, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Confirma que FastAPI usará la instancia local de SQLite antes de ejecutar el setup de la demo desde la raíz.
 
     npm run setup
     npm start
