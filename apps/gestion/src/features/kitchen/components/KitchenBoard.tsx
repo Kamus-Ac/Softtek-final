@@ -10,6 +10,11 @@ import { CancelOrder } from '@/features/orders/components/CancelOrder';
 import { OrderProduction } from './OrderProduction';
 import { KitchenClockInfo, TicketAge } from './KitchenTime';
 import { KitchenSound } from './KitchenSound';
+import { useCameraTables } from '@/features/vision/hooks/use-camera-tables';
+import {
+  CameraKitchenNotice,
+  CameraTicketBadge,
+} from '@/features/vision/components/CameraFloorStrip';
 
 const lanes = [
   ['new', 'Pendientes'],
@@ -27,6 +32,7 @@ export function KitchenBoard({
   const [query, setQuery] = useState('');
   const [station, setStation] = useState('');
   const filterId = useId();
+  const camera = useCameraTables(c);
   const role = c.session!.user.role;
   const orders = (c.data.orders || [])
     .filter((order) => ['new', 'preparing', 'ready'].includes(order.status))
@@ -112,6 +118,7 @@ export function KitchenBoard({
           Actualizar Cocina
         </button>
       </div>
+      <CameraKitchenNotice camera={camera} />
       <div className="kitchen-filters">
         <KitchenClockInfo offline={c.offline} />
         <div className="kitchen-filter-field">
@@ -198,6 +205,10 @@ export function KitchenBoard({
                 >
                   <header>
                     <h4>{order.tableLabel}</h4>
+                    <CameraTicketBadge
+                      camera={camera}
+                      tableId={order.tableId}
+                    />
                     <TicketAge order={order} />
                     <small>
                       Ticket {order.id.slice(0, 8)} · revisión{' '}

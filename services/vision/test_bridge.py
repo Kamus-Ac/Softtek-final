@@ -231,3 +231,35 @@ class BridgeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OutboxThreadTests(unittest.TestCase):
+    def test_outbox_created_in_one_thread_is_usable_from_another(self):
+        import tempfile
+        import threading
+
+        from bridge import Outbox
+
+        class Client:
+            api, restaurant_id, base = "http://127.0.0.1:3150", "demo", "/api/restaurants/demo/vision"
+
+            def request(self, path, method="GET", body=None):
+                return {"eventId": body["eventId"], "applied": True, "duplicate": False}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            box = Outbox(Path(tmp) / "cola.sqlite")  # hilo principal, como live.py
+            errors, sent = [], []
+
+            def worker():  # hilo del análisis de mesas
+                try:
+                    box.enqueue(Client(), {"eventId": "e1"})
+                    sent.append(box.flush(Client()))
+                except Exception as error:
+                    errors.append(error)
+
+            thread = threading.Thread(target=worker)
+            thread.start()
+            thread.join()
+            box.close()
+        self.assertEqual(errors, [])
+        self.assertEqual(sent, [1])

@@ -239,3 +239,141 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/visi
 | Inferencia real SAM 2.1 por ventanas (`window=8`, 16 cuadros, 1 mesa + 2 personas, 2.ª persona entra en cuadro 13) | **0.066 FPS** promedio (**15 059 ms/cuadro**; Ventana 1 con 2 objetos: ~10.6 s/cuadro; Ventana 2 con 3 objetos: ~15.1 s/cuadro; 16/16 `ready`, 0 `degraded`) |
 | Clip MP4 local (`--record`, 16 cuadros, sin audio) | `/tmp/softtek-live-pilot.mp4` — **525 995 bytes**, `verified_playable: true` |
 | Validación física Nikon D3200 por USB | **Pendiente** hasta disponer del cable USB de datos (lógica probada contra servidor HTTP local simulado en `test_live.py`) |
+
+---
+
+## Mesas en vivo: conteo, ocupación y alerta de mesa desatendida
+
+`live.py --mesas` detecta solo, sin marcar puntos a mano, a las personas y las mesas del salón. Decide qué mesas están ocupadas y avisa a meseros y gerencia cuando una mesa ocupada pasa el umbral del restaurante sin que llegue nadie del staff. El umbral se configura en Gestión; para 15 min usa `900` s.
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Detección | `detectores.py` | **Detectron2** (Meta FAIR, Mask R-CNN R50-FPN COCO) encuentra `person` y `dining table`. **SAM 2.1 Tiny** (opcional) afina sus máscaras con las cajas como indicaciones. |
+| Personas y postura | `detectores.py` | **Detectron2 Keypoint R-CNN** (R50-FPN COCO) encuentra a cada persona con sus 17 puntos del cuerpo (`--personas pose`, por defecto). Se descartan las personas falsas: cajas de menos del 8 % del alto del cuadro, detecciones sin hombros ni caderas visibles (una cara impresa en una camisa, un cartel) y personas metidas casi por completo dentro de otra más grande. `--personas caja` vuelve a Mask R-CNN sin puntos. |
+| Staff o cliente | `roles.py` | Con **uniforme** calibrado, solo quien lo lleva cuenta como staff. Sin uniforme decide la **postura real**: si la rodilla cae muy por debajo de la cadera (muslo vertical) la persona está de pie y cuenta como staff; si el muslo queda horizontal está sentada y es cliente. Si la postura no es clara, cuenta como cliente, para no reiniciar el temporizador por error. Sin puntos del cuerpo se usa la forma de la caja frente a la mesa. |
+| Ocupación y temporizador | `ocupacion.py` | Cuenta clientes y staff por zona de mesa de Gestión. La mesa se ocupa tras 10 s con clientes y se libera tras 60 s vacía, para que no parpadee. El temporizador se reinicia cuando aparece staff en la zona. Al llegar al umbral abre la alerta; la cierra la llegada del staff o la salida de los clientes. |
+| Envío | `mesas_vivo.py` | Cada `--mesas-cada` s (30 por defecto) analiza el cuadro más reciente en otro hilo, sin frenar el video. Manda eventos a `/vision/ingest` por la cola persistente y el conteo con la imagen anotada a `/vision/tables-state`. |
+
+En la API, la fuente `sam2-live`:
+- abre la visita de una mesa libre que la cámara ve ocupada (`table_occupied`), pero nunca la libera: eso sigue siendo al cobrar;
+- nunca bloquea la cola: un evento que no aplica (mesa libre, umbral distinto, alerta ya abierta) responde `applied: false` con su motivo.
+
+La alerta usa el flujo que ya existía: la mesa pasa a "esperando" y se notifica por WebSocket. En Gestión, la pestaña **Alertas** (meseros y gerencia) y **Visión y zonas** muestran el panel "Mesas según la cámara" con el conteo, el estado de cada mesa y la imagen analizada. Con "Activar sonido" el navegador además pide permiso para mostrar un aviso del sistema, por ejemplo "Mesa t2 lleva 15 min sin atención".
+
+### 1. Instalar Detectron2 en el entorno de SAM 2 (WSL, CPU)
+
+Atajo: desde la raíz del repo en WSL, `bash services/vision/instalar_mesas.sh ~/sam2` instala todo, descarga los pesos, corre las pruebas y mide un análisis. Los pasos manuales equivalentes son:
+
+```bash
+cd ~/sam2
+sudo apt-get install -y build-essential python3-dev
+.venv/bin/pip install --no-build-isolation 'git+https://github.com/facebookresearch/detectron2.git'
+.venv/bin/python -c "import detectron2, sam2; print('ok')"
+```
+
+La primera ejecución descarga los pesos del model zoo de Meta (`dl.fbaipublicfiles.com`) a `~/.torch/iopath_cache`: Mask R-CNN para calibrar mesas (unos 170 MB) y Keypoint R-CNN para personas. Sin internet, pásalos con `--detectron-pesos /ruta/model_final_f10217.pkl` y `--keypoints-pesos /ruta/model_final_a6e10b.pkl`; `instalar_mesas.sh` ya los descarga en `checkpoints/`.
+
+### 1b. Windows sin WSL (probado en la laptop de la demo)
+
+También funciona directo en Windows con Visual Studio 2022 Build Tools (C++), que se necesitan para compilar Detectron2. Está probado con PyTorch 2.15 CPU, Detectron2 0.6 y SAM 2.1 sin CUDA, instalados en `C:\Users\<usuario>\sam2\.venv`. Instala `setuptools<81`, porque Detectron2 aún usa `pkg_resources`. pip avisa de un conflicto de `iopath` entre Detectron2 y SAM 2, pero las dos librerías funcionan. Las mismas opciones sirven en PowerShell:
+
+```powershell
+cd C:\Users\<usuario>\sam2
+$py = ".venv\Scripts\python.exe"; $repo = "C:\ruta\a\Softtek-final"
+& $py -B "$repo\services\vision\mesas_vivo.py" calibrar --imagen salon.jpg --salida mesas.jpg `
+  --detectron-pesos checkpoints\model_final_f10217.pkl
+```
+
+Medido el 7 de diciembre de 2026 en un Intel Core i3-1115G4 (4 hilos, 7.6 GB, sin GPU) con un cuadro de 848×478: **10.9 s** solo con Detectron2 y **16.0 s** con Detectron2 + SAM 2.1. Por eso `--mesas-cada 30` deja margen y el video no se frena.
+
+### 2. Calibrar las mesas una sola vez
+
+Toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada un 15 % a los lados y un 25 % arriba y abajo para incluir sillas y comensales. Si se le escapa una mesa, baja `--umbral-mesa` (por defecto 0.3). Se descartan las "mesas" que ocupan más del 20 % del cuadro (`--mesa-max`) y las que contienen casi por completo a otra; la salida JSON incluye la caja, el score y la fracción del cuadro de cada mesa.
+
+```bash
+proyecto=/mnt/c/Users/acman/Desktop/Softtek-final
+.venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" calibrar \
+  --imagen /tmp/salon.jpg --salida /tmp/salon-mesas.jpg
+# Si la propuesta se ve bien, guárdala en Gestión con una sesión de gerente:
+BETA_MANAGER_TOKEN=... .venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" calibrar \
+  --imagen /tmp/salon.jpg --aplicar
+```
+
+Las zonas se asignan en orden de lectura (arriba-abajo, izquierda-derecha) a las mesas activas ordenadas por nombre. Revisa y corrige cada zona en **Gestión > Visión y zonas**. Si se detectan más mesas de las que hay en Gestión, crea las faltantes y vuelve a aplicar.
+
+### 3. (Opcional) Calibrar el uniforme
+
+Con una foto en la que se vea a alguien del staff:
+
+```bash
+.venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" uniforme --imagen /tmp/staff.jpg
+# Si hay varias personas, indica la caja del staff: --caja X1 Y1 X2 Y2
+```
+
+Se guarda en `services/vision/data/mesas.json`, fuera de Git. En ese archivo también puedes ajustar `occupy_after_sec`, `free_after_sec` y, dentro de `roles`, `standing_aspect` y `standing_table_ratio`.
+
+### 4. Probar un cuadro y medir el tiempo
+
+```bash
+BETA_VISION_TOKEN=... .venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" probar \
+  --imagen /tmp/salon.jpg --salida /tmp/salon-analizado.jpg \
+  --sam-pesos checkpoints/sam2.1_hiera_tiny.pt
+```
+
+La salida JSON incluye `ms` (tiempo de detección más afinado), cada persona con su rol y motivo, y el conteo. Sin `--sam-pesos` se usan las máscaras de Mask R-CNN.
+
+### 5. Ejecutar en vivo
+
+```bash
+BETA_VISION_TOKEN=... OMP_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/vision/live.py" \
+  --source usb --digicam-url http://127.0.0.1:5513/liveview.jpg \
+  --api http://127.0.0.1:3150 --restaurant demo \
+  --mesas --mesas-cada 30 --mesas-sam-pesos checkpoints/sam2.1_hiera_tiny.pt
+```
+
+Con la fuente de prueba usa `--source sample --frames ...`. Para ensayar la alerta sin esperar 15 min, baja temporalmente el umbral en Gestión (mínimo 15 s) y vuelve a `900` para la demo real. El umbral se lee al arrancar.
+
+### 6. Ensayar la alerta sin cámara ni persona
+
+`simular_alerta.py` recorre la misma ruta que `live.py --mesas` después de la detección (roles por postura, zona de Gestión, temporizador, cola persistente, `/vision/ingest` y `/vision/tables-state`) con un guion fijo en la primera mesa que tenga zona: llega un cliente y se sienta, la mesa se ocupa, pasa el umbral y salta la alerta, y llega un mesero de pie y la cierra. No necesita numpy, Detectron2 ni cámara.
+
+```bash
+# Umbral corto en Gestión (por ejemplo 15 s) y la mesa libre.
+BETA_VISION_TOKEN=... python services/vision/simular_alerta.py --api http://127.0.0.1:3150 --restaurant demo --tiempo-real
+```
+
+Con `--tiempo-real` se ve en Gestión cómo la mesa pasa a ocupada, luego a "esperando" con el aviso, y vuelve a ocupada. Sin esa opción corre en un segundo con horas pasadas. La misma ruta corre en CI en `services/tests/test_vision_alert_e2e.py`, contra la API real levantada en un puerto local.
+
+**Límites conocidos:** el análisis cada 30-60 s no sigue identidades entre cuadros. Sin uniforme, un cliente de pie junto a su mesa (llegando o yéndose) cuenta como staff y reinicia el temporizador; calibrar el uniforme lo evita. Si la cámara no ve las piernas, la postura queda "sentada" o dudosa y la persona cuenta como cliente. Mask R-CNN detecta mejor desde una vista elevada en diagonal que desde arriba. Aún no hay tiempos medidos en la laptop de la demo: mídelos con `probar` (paso 4).
+
+Pruebas sin modelos: `python -B -m unittest test_ocupacion test_mesas_vivo -v` desde `services/vision` (las de `test_mesas_vivo` se omiten si no hay numpy y Pillow).
+
+---
+
+## Cámaras y grabaciones (tipo videovigilancia)
+
+`live.py` funciona con cualquier fuente y el resto no cambia: video en vivo en Gestión, análisis de mesas y alertas. Pasar de la webcam a la Nikon o a una cámara IP es cambiar `--source`, sin tocar código.
+
+| `--source` | Cámara | Opciones |
+|---|---|---|
+| `webcam` | Webcam USB o integrada (OpenCV) | `--camara 0` (1, 2... si hay varias) |
+| `rtsp` | Cámara IP de seguridad | URL `rtsp://usuario:clave@ip/stream` en la variable `CAMARA_RTSP` (`--rtsp-env`); nunca se imprime ni se publica |
+| `usb` | Nikon D3200 por digiCamControl | `--digicam-url` |
+| `sample` | Fotos de prueba | `--frames` |
+
+Con `--grabar`, `live.py` graba continuamente en bloques MP4 de 60 s (`--grabar-bloque`) y los sube a la API. En Gestión, **Visión y zonas > Grabaciones** los lista por día, con reproductor y descarga, y solo los ve gerencia. La API borra sola lo que pasa la retención: `RECORDINGS_RETENTION_HOURS`, 24 por defecto, y `RECORDINGS_MAX_GB`, 5 por defecto, en `services/.env`. Los bloques se guardan en `services/data/recordings/`, fuera de Git. Si la API no responde, los bloques esperan en `services/vision/data/grabaciones/pendientes/` y se reintentan. Con `--grabar-local` se conserva una copia en la laptop.
+
+Requiere FFmpeg: el del PATH o `pip install imageio-ffmpeg`.
+
+Ejemplo en Windows con la webcam de la laptop, video en vivo, grabación y mesas:
+
+```powershell
+$env:BETA_VISION_TOKEN = "<token del dispositivo>"
+C:\Users\<usuario>\sam2\.venv\Scripts\python.exe -B services\vision\live.py `
+  --source webcam --camara 0 --fps 4 `
+  --api http://127.0.0.1:3150 --restaurant demo `
+  --grabar `
+  --mesas --mesas-cada 30 --detectron-pesos C:\Users\<usuario>\sam2\checkpoints\model_final_f10217.pkl
+```
+
+Aviso de privacidad: grabar a clientes y personal exige un aviso visible de videovigilancia y respetar la retención declarada.

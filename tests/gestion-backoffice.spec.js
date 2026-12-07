@@ -31,6 +31,14 @@ test('gerencia controla existencias en Menú y consulta el corte de caja', async
   await expect(row).toContainText('Sin control');
 
   await nav(page, 'Reportes');
+  const service = page.locator('.service-report-root');
+  await expect(
+    service.getByRole('heading', { name: 'Servicio y visión' }),
+  ).toBeVisible();
+  await expect(service).toContainText('Primera atención promedio');
+  await expect(
+    service.getByRole('region', { name: 'Alertas del día' }),
+  ).toBeVisible();
   const close = page.locator('.cash-close-root');
   await expect(
     close.getByRole('heading', { name: 'Corte de caja' }),

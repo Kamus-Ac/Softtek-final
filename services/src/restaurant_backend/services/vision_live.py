@@ -18,6 +18,7 @@ MIN_INTERVAL = 0.2
 SEQ_MAX = 9_007_199_254_740_991
 TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})")
 ANALYSIS_STATES = ("disabled", "pending", "ready", "degraded")
+SOURCES = ("sample", "usb", "webcam", "rtsp")
 REQUIRED_FIELDS = {"source", "capturedAt", "jpeg"}
 OPTIONAL_FIELDS = {"annotatedJpeg", "frameSeq", "analysisStatus", "sourceLabel"}
 JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
@@ -57,7 +58,7 @@ def validate_frame(data: object) -> tuple[dict, datetime]:
         isinstance(data, dict) and REQUIRED_FIELDS <= data.keys() <= REQUIRED_FIELDS | OPTIONAL_FIELDS,
         "Cuadro de visión inválido",
     )
-    require(data["source"] in ("sample", "usb"), "Fuente de visión inválida")
+    require(data["source"] in SOURCES, "Fuente de visión inválida")
     raw = data["capturedAt"]
     require(isinstance(raw, str) and TIMESTAMP.fullmatch(raw), "Fecha de captura inválida")
     try:

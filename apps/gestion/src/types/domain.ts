@@ -157,6 +157,41 @@ export interface StockItem {
   status: 'untracked' | 'ok' | 'low' | 'sold_out';
   updatedAt: string | null;
 }
+export interface ServiceReportTable {
+  tableId: string;
+  label: string;
+  visits: number;
+  averageFirstServiceSeconds: number | null;
+  maxFirstServiceSeconds: number | null;
+  lateVisits: number;
+  alerts: number;
+  pendingAlerts: number;
+  averageResponseSeconds: number | null;
+}
+export interface ServiceReport {
+  date: string;
+  timezone: string;
+  thresholdSeconds: number;
+  visits: number;
+  servedVisits: number;
+  averageFirstServiceSeconds: number | null;
+  lateVisits: number;
+  alerts: number;
+  acknowledgedAlerts: number;
+  pendingAlerts: number;
+  averageResponseSeconds: number | null;
+  tables: ServiceReportTable[];
+  alertsByHour: { hour: number; alerts: number }[];
+  recentAlerts: {
+    id: string;
+    tableId: string | null;
+    label: string;
+    source: string;
+    occurredAt: string;
+    acknowledgedAt: string | null;
+    responseSeconds: number | null;
+  }[];
+}
 export interface CashCloseRow {
   name: string;
   totalCents: number;

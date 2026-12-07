@@ -60,3 +60,20 @@
   color: #b3261e;
   font-weight: 600;
 }
+.service-pending th,
+.service-pending td {
+  background: #fdecea;
+}
+.service-alerts {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+}
+.service-alerts li {
+  padding: 0.2rem 0;
+}
+@media print {
+  body:has(.cash-close-root) .service-report-root {
+    display: none;
+  }
+}
