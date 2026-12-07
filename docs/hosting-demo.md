@@ -1,6 +1,6 @@
 # Hosting de la demo
 
-Guía para publicar la demo: **Pública** (directorio, fichas y la landing `/business`) en Vercel, la **API** FastAPI en Railway y **PostgreSQL en Neon**. **Gestión se ejecuta en local**, en el equipo de cada restaurante, y se conecta a la API publicada. El detalle completo (variables, seguridad, rollback) está en [deployment.md](deployment.md) y [postgresql-neon.md](postgresql-neon.md). Precios y límites consultados el 7 de diciembre de 2026.
+Guía para publicar la demo: **Pública** (directorio, fichas y la landing `/business`) en Vercel, la **API** FastAPI en Railway y **PostgreSQL en Neon**. **Gestión se ejecuta en local**, en el equipo de cada restaurante, y se conecta a la API publicada. Si es tu primera vez con Neon, Railway o Vercel, sigue [la guía paso a paso](hosting-paso-a-paso.md). El detalle completo (variables, seguridad, rollback) está en [deployment.md](deployment.md) y [postgresql-neon.md](postgresql-neon.md). Precios y límites consultados el 7 de diciembre de 2026.
 
 ## Qué va dónde
 
@@ -70,7 +70,7 @@ Si algo falla, detente y restaura el respaldo en una base nueva antes de tocar P
 | `ZOMAK_AI_ENABLED`           | `false` (o `true` con `GEMINI_API_KEY` si se autoriza)                                                                                                                                                     |
 | `RAILWAY_RUN_UID`            | `0` si hay volumen                                                                                                                                                                                         |
 
-No definas `MIGRATION_DATABASE_URL` con Neon Production: las migraciones van a mano (paso 1) por los permisos de `zomak_app`. `ENVIRONMENT=production` y `RECORDINGS_DIRECTORY=/data/recordings` ya vienen en la imagen y `PORT` lo pone Railway. Hasta tener la URL de Vercel, usa un valor provisional `https://…` en `PUBLIC_ORIGIN` y en `CORS_ORIGINS`: la API exige que existan.
+Alternativa al paso 1 manual: define temporalmente `MIGRATION_DATABASE_URL` (directa de `zomak_owner`) y `APP_DATABASE_ROLE=zomak_app`. Al arrancar, la imagen migra y concede los permisos con el mismo bloque de [postgresql-neon.md](postgresql-neon.md#rol-de-aplicación-de-production). Después quita ambas variables. Es el camino de [la guía paso a paso](hosting-paso-a-paso.md). `ENVIRONMENT=production` y `RECORDINGS_DIRECTORY=/data/recordings` ya vienen en la imagen y `PORT` lo pone Railway. Hasta tener la URL de Vercel, usa un valor provisional `https://…` en `PUBLIC_ORIGIN` y en `CORS_ORIGINS`: la API exige que existan.
 
 5. Comprueba `https://<api>/health` y `https://<api>/ready` (deben responder `200`).
 

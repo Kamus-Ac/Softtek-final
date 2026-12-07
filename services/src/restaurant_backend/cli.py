@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import re
 import warnings
 from getpass import GetPassWarning, getpass
 from ipaddress import ip_network
@@ -19,6 +20,31 @@ from restaurant_backend.core.errors import DomainError
 from restaurant_backend.database.provisioning import InitialAdmin, bootstrap_admin, seed_public_demo
 from restaurant_backend.database.seed import seed_demo
 from restaurant_backend.database.session import Database
+
+APP_ROLE_RE = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
+
+
+def grant_app_role(connection, role):
+    """Concede al rol de la API lectura y escritura en las tablas de la app (repetible).
+
+    Equivale al bloque de docs/postgresql-neon.md: sin escritura en alembic_version ni
+    permiso para crear objetos. Se ejecuta con el rol propietario tras migrar.
+    """
+    quoted = '"' + role + '"'
+    database = connection.exec_driver_sql("SELECT current_database()").scalar_one()
+    connection.exec_driver_sql(f'GRANT CONNECT ON DATABASE "{database}" TO {quoted}')
+    connection.exec_driver_sql(f"GRANT USAGE ON SCHEMA public TO {quoted}")
+    tables = connection.exec_driver_sql(
+        "SELECT tablename FROM pg_catalog.pg_tables "
+        "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+    ).scalars()
+    for table in tables:
+        connection.exec_driver_sql(
+            f'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public."{table}" TO {quoted}'
+        )
+    connection.exec_driver_sql(f"REVOKE ALL PRIVILEGES ON TABLE public.alembic_version FROM {quoted}")
+    connection.exec_driver_sql(f"GRANT SELECT ON TABLE public.alembic_version TO {quoted}")
+    connection.exec_driver_sql(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {quoted}")
 
 
 def production_server_options(parser, args):
@@ -60,6 +86,7 @@ def main():
             "vision-demo",
             "bootstrap-admin",
             "seed-public-demo",
+            "grant-app-role",
         ],
     )
     parser.add_argument("--port", type=int, help="Puerto local (por defecto: 3150)")
@@ -68,6 +95,7 @@ def main():
     parser.add_argument("--api", default="http://127.0.0.1:3150")
     parser.add_argument("--name", help="Nombre del administrador inicial")
     parser.add_argument("--email", help="Correo del administrador inicial")
+    parser.add_argument("--role", help="Rol de PostgreSQL de la API (grant-app-role)")
     parser.add_argument(
         "--confirm-demo", action="store_true", help="Autoriza cargar datos ficticios en esta base"
     )
@@ -97,6 +125,18 @@ def main():
     elif args.command == "migrate":
         config = Config(str(SERVICES_ROOT / "alembic.ini"))
         command.upgrade(config, "head")
+    elif args.command == "grant-app-role":
+        if not args.role or not APP_ROLE_RE.fullmatch(args.role):
+            parser.error("grant-app-role requiere --role con un nombre de rol simple")
+        database = Database(settings.database_url)
+        try:
+            if database.engine.dialect.name != "postgresql":
+                parser.error("grant-app-role solo aplica a PostgreSQL")
+            with database.engine.begin() as connection:
+                grant_app_role(connection, args.role)
+        finally:
+            database.engine.dispose()
+        print(f"Permisos de la API concedidos a {args.role}.")
     elif args.command in {"bootstrap-admin", "seed-public-demo"}:
         if "database_url" not in settings.model_fields_set:
             parser.error("Configura explícitamente DATABASE_URL para el provisionamiento")
