@@ -30,6 +30,8 @@ echo "== 3/5 Pesos"
   https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt
 [ -f "$CKPT/model_final_f10217.pkl" ] || curl -fL -o "$CKPT/model_final_f10217.pkl" \
   https://dl.fbaipublicfiles.com/detectron2/COCO-InstanceSegmentation/mask_rcnn_R_50_FPN_3x/137849600/model_final_f10217.pkl
+[ -f "$CKPT/model_final_a6e10b.pkl" ] || curl -fL -o "$CKPT/model_final_a6e10b.pkl" \
+  https://dl.fbaipublicfiles.com/detectron2/COCO-Keypoints/keypoint_rcnn_R_50_FPN_3x/137849621/model_final_a6e10b.pkl
 
 echo "== 4/5 Comprobación"
 "$PY" -c "import torch, detectron2, sam2; print('torch', torch.__version__, '| detectron2', detectron2.__version__, '| sam2 ok')"

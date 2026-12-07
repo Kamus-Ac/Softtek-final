@@ -35,11 +35,17 @@ from ocupacion import (
     iso_time,
     zones_from_config,
 )
-from roles import RoleRules, UniformProfile, torso_box
+from roles import RoleRules, UniformProfile, torso_box, torso_from_keypoints
 
 DEFAULT_SETTINGS = Path(__file__).resolve().parent / "data" / "mesas.json"
 STATE_COLORS = {"free": (46, 204, 113), "occupied": (243, 156, 18), "unattended": (231, 76, 60)}
 ROLE_COLORS = {"waiter": (52, 152, 219), "customer": (253, 149, 48)}
+REASON_TEXT = {
+    "uniform": " (uniforme)",
+    "standing_pose": " (de pie)",
+    "seated_pose": " (sentado)",
+    "uncertain_pose": " (?)",
+}
 STATE_TEXT = {"free": "libre", "occupied": "ocupada", "unattended": "SIN ATENDER"}
 
 
@@ -71,9 +77,9 @@ def _box_mask(box: list[float], width: int, height: int):
     return mask
 
 
-def torso_color(rgb, box: list[float], mask=None) -> tuple[float, float, float] | None:
+def torso_color(rgb, box: list[float], mask=None, keypoints=None) -> tuple[float, float, float] | None:
     height, width = rgb.shape[:2]
-    region = _box_mask(torso_box(box), width, height)
+    region = _box_mask(torso_from_keypoints(keypoints) or torso_box(box), width, height)
     if mask is not None:
         inside = region & mask
         if inside.sum() >= 16:
@@ -116,7 +122,12 @@ class FrameAnalyzer:
             mask = det.mask if det.mask is not None else _box_mask(det.box, width, height)
             area = int(mask.sum()) or 1
             overlaps = {tid: float((mask & zmask).sum()) / area for tid, zmask in self._masks.items()}
-            role, reason = self.rules.classify(det.box, table_boxes, torso_color(rgb, det.box, det.mask))
+            role, reason = self.rules.classify(
+                det.box,
+                table_boxes,
+                torso_color(rgb, det.box, det.mask, det.keypoints),
+                det.keypoints,
+            )
             cx, cy = (det.box[0] + det.box[2]) / 2, (det.box[1] + det.box[3]) / 2
             people.append(PersonObservation(idx, role, (cx, cy), overlaps))
             details.append({"box": det.box, "role": role, "reason": reason, "score": round(det.score, 3)})
@@ -155,7 +166,9 @@ def render(
     for person in people:
         color = ROLE_COLORS[person["role"]]
         draw.rectangle(person["box"], outline=(*color, 255), width=2)
-        tag = "staff" if person["role"] == "waiter" else "cliente"
+        tag = ("staff" if person["role"] == "waiter" else "cliente") + REASON_TEXT.get(
+            person.get("reason"), ""
+        )
         draw.text((person["box"][0] + 3, person["box"][1] + 2), tag, font=font, fill=(*color, 255))
     counts = snapshot["counts"]
     header = (
@@ -192,6 +205,7 @@ class OccupancyWorker:
         log=None,
         decode=None,
         clock=time.monotonic,
+        render_images: bool = True,
     ) -> None:
         self.analyzer = analyzer
         self.monitor = monitor
@@ -202,6 +216,7 @@ class OccupancyWorker:
         self.log = log or (lambda message: print(message, file=sys.stderr))
         self.decode = decode
         self.clock = clock
+        self.render_images = render_images
         self.stats = {"analyses": 0, "events": 0, "errors": 0, "last_ms": 0.0}
         self.last_snapshot: dict | None = None
         self._last_start: float | None = None
@@ -261,10 +276,11 @@ class OccupancyWorker:
                 if self.outbox:
                     self._flush()
                 annotated = None
-                try:
-                    annotated = render(rgb, self.analyzer.zones, snapshot, details, tables)
-                except Exception as error:  # la imagen es opcional; el conteo no
-                    self.log(f"Mesas: no se pudo dibujar la imagen ({error})")
+                if self.render_images:
+                    try:
+                        annotated = render(rgb, self.analyzer.zones, snapshot, details, tables)
+                    except Exception as error:  # la imagen es opcional; el conteo no
+                        self.log(f"Mesas: no se pudo dibujar la imagen ({error})")
                 payload = {**snapshot, "frameSeq": frame.seq}
                 if annotated:
                     payload["annotatedJpeg"] = base64.b64encode(annotated).decode("ascii")
@@ -281,15 +297,21 @@ class OccupancyWorker:
                 self._busy = False
 
 
-def build_pipeline(args):
-    from detectores import Detectron2Detector, Pipeline, Sam21BoxRefiner
+def build_pipeline(args, *, tables: bool = False):
+    """Personas con Keypoint R-CNN (postura) o, para calibrar mesas, Mask R-CNN."""
+    from detectores import Detectron2Detector, KeypointPersonDetector, Pipeline, Sam21BoxRefiner
 
-    detector = Detectron2Detector(
-        weights=args.detectron_pesos,
-        device=args.dispositivo,
-        table_score=getattr(args, "umbral_mesa", 0.3),
-        max_table_fraction=getattr(args, "mesa_max", 0.2),
-    )
+    if tables or getattr(args, "personas", "pose") == "caja":
+        detector = Detectron2Detector(
+            weights=args.detectron_pesos,
+            device=args.dispositivo,
+            table_score=getattr(args, "umbral_mesa", 0.3),
+            max_table_fraction=getattr(args, "mesa_max", 0.2),
+        )
+    else:
+        detector = KeypointPersonDetector(
+            weights=getattr(args, "keypoints_pesos", None), device=args.dispositivo
+        )
     refiner = Sam21BoxRefiner(str(args.sam_pesos), device=args.dispositivo) if args.sam_pesos else None
     return Pipeline(detector, refiner)
 
@@ -317,6 +339,13 @@ def build_worker(args, client: BetaClient, *, width: int, height: int) -> Occupa
 
 def add_model_args(parser) -> None:
     parser.add_argument("--detectron-pesos", help="Pesos de Mask R-CNN (ruta local o URL del model zoo)")
+    parser.add_argument("--keypoints-pesos", help="Pesos de Keypoint R-CNN (ruta local o URL del model zoo)")
+    parser.add_argument(
+        "--personas",
+        choices=["pose", "caja"],
+        default="pose",
+        help="pose: Keypoint R-CNN (sentado/de pie real); caja: Mask R-CNN y forma de la caja",
+    )
     parser.add_argument("--sam-pesos", type=Path, help="sam2.1_hiera_tiny.pt para afinar máscaras (opcional)")
     parser.add_argument("--dispositivo", default="cpu", help="cpu o cuda")
     parser.add_argument(
@@ -390,7 +419,7 @@ def main() -> None:
 
         rgb = decode_rgb(jpeg)
         height, width = rgb.shape[:2]
-        pipeline = build_pipeline(args)
+        pipeline = build_pipeline(args, tables=args.command == "calibrar")
         t0 = time.monotonic()
         detections = pipeline.run(rgb)
         elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
@@ -451,7 +480,7 @@ def main() -> None:
                 raise ValueError(
                     f"Se esperaba una persona del staff y se encontraron {len(people)}; usa --caja"
                 )
-            color = torso_color(rgb, people[0].box, people[0].mask)
+            color = torso_color(rgb, people[0].box, people[0].mask, people[0].keypoints)
             if color is None:
                 raise ValueError("No se pudo medir el color del torso")
             settings = load_settings(args.mesas_config)

@@ -193,6 +193,71 @@ class TableFilterTests(unittest.TestCase):
         self.assertIn(person, kept)
 
 
+def pose(shoulder_y, hip_y, knee_y=None, ankle_y=None, x=100.0, score=0.9):
+    """17 puntos COCO: solo importan hombros (5, 6), caderas (11, 12), rodillas (13, 14)."""
+    points = [[x, 0.0, 0.0] for _ in range(17)]
+    for i in (0, 1, 2, 3, 4):
+        points[i] = [x, shoulder_y - 40, score]
+    for i in (5, 6):
+        points[i] = [x + (i - 5.5) * 30, shoulder_y, score]
+    for i in (11, 12):
+        points[i] = [x + (i - 11.5) * 20, hip_y, score]
+    if knee_y is not None:
+        for i in (13, 14):
+            points[i] = [x + 25, knee_y, score]
+    if ankle_y is not None:
+        for i in (15, 16):
+            points[i] = [x, ankle_y, score]
+    return points
+
+
+class PoseTests(unittest.TestCase):
+    def test_posture_from_thigh_angle(self):
+        from roles import posture_from_keypoints
+
+        self.assertEqual(posture_from_keypoints(pose(100, 200, knee_y=300, ankle_y=400)), "standing")
+        self.assertEqual(posture_from_keypoints(pose(100, 200, knee_y=215)), "seated")
+        self.assertEqual(posture_from_keypoints(pose(100, 200)), "seated")  # la mesa tapa las piernas
+        self.assertIsNone(posture_from_keypoints(pose(100, 200, knee_y=260)))  # ambiguo
+        close_up = pose(100, 200)
+        for i in (11, 12):
+            close_up[i][2] = 0.05  # cadera fuera de cuadro: webcam muy cerca
+        self.assertIsNone(posture_from_keypoints(close_up))
+
+    def test_keypoints_drive_roles_and_doubt_counts_as_customer(self):
+        rules = RoleRules()
+        tall_box = [0, 0, 40, 400]  # la caja sola diría "de pie"
+        standing = rules.classify(tall_box, [], keypoints=pose(100, 200, knee_y=300))
+        seated = rules.classify(tall_box, [], keypoints=pose(100, 200, knee_y=210))
+        close_up = pose(100, 200)
+        for i in (11, 12):
+            close_up[i][2] = 0.0
+        self.assertEqual(standing, ("waiter", "standing_pose"))
+        self.assertEqual(seated, ("customer", "seated_pose"))
+        self.assertEqual(rules.classify(tall_box, [], keypoints=close_up), ("customer", "uncertain_pose"))
+
+    def test_torso_from_keypoints(self):
+        from roles import torso_from_keypoints
+
+        self.assertEqual(torso_from_keypoints(pose(100, 200)), [85.0, 100.0, 115.0, 200.0])
+
+
+class PeopleFilterTests(unittest.TestCase):
+    def test_drops_printed_face_tiny_and_bodiless_people(self):
+        from detectores import Detection, filter_people
+
+        person = Detection("person", [50, 20, 250, 200], 0.95, keypoints=pose(60, 180))
+        shirt_face = Detection("person", [120, 90, 170, 150], 0.7)  # dentro del torso
+        tiny = Detection("person", [290, 100, 296, 110], 0.8)
+        no_body = pose(60, 180)
+        for i in (5, 6, 11, 12):
+            no_body[i][2] = 0.1
+        poster = Detection("person", [260, 20, 318, 120], 0.8, keypoints=no_body)
+        table = Detection("table", [0, 150, 100, 199], 0.9)
+        kept = filter_people([person, shirt_face, tiny, poster, table], W, H)
+        self.assertEqual(kept, [table, person])
+
+
 class RoleRuleTests(unittest.TestCase):
     def test_posture_without_tables_uses_aspect(self):
         rules = RoleRules()

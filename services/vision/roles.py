@@ -5,9 +5,10 @@ cada 30-60 s, así que no hay identidad estable entre cuadros):
 
 1. Uniforme (opcional por restaurante): si el gerente calibró el color del torso
    del uniforme, solo cuenta como staff quien lo lleva, de pie o sentado.
-2. Postura (sin uniforme calibrado): el staff atiende de pie; el cliente está sentado y la mesa le tapa
-   parte del cuerpo, así que su caja es más baja y ancha. Se compara la altura de
-   la persona con la de la mesa más cercana y su proporción alto/ancho.
+2. Postura (sin uniforme calibrado): el staff atiende de pie; el cliente está
+   sentado. Con Keypoint R-CNN se mide el muslo contra el torso; sin puntos del
+   cuerpo se compara la caja de la persona con la mesa más cercana. Si la postura
+   es dudosa, cuenta como cliente.
 
 Las medidas son píxeles del cuadro: [x1, y1, x2, y2].
 """
@@ -69,6 +70,54 @@ class UniformProfile:
         return min(diff, 360.0 - diff) <= self.hue_tolerance
 
 
+KEYPOINT_MIN_SCORE = 0.3
+
+
+def _mean_y(keypoints, indices, min_score=KEYPOINT_MIN_SCORE) -> float | None:
+    ys = [keypoints[i][1] for i in indices if keypoints[i][2] >= min_score]
+    return sum(ys) / len(ys) if ys else None
+
+
+def posture_from_keypoints(keypoints) -> str | None:
+    """ "seated", "standing" o None con los 17 puntos COCO de Keypoint R-CNN.
+
+    Se compara la caída del muslo (cadera → rodilla) con el largo del torso
+    (hombro → cadera). De pie, la rodilla queda muy por debajo de la cadera;
+    sentado, el muslo va casi horizontal. Si se ven hombros y cadera pero no las
+    rodillas, la mesa tapa las piernas: sentado. Sin cadera visible (persona muy
+    cerca de la cámara o cortada por el borde) no hay forma de saberlo.
+    """
+    if not keypoints or len(keypoints) < 17:
+        return None
+    shoulders = _mean_y(keypoints, (5, 6))
+    hips = _mean_y(keypoints, (11, 12))
+    if shoulders is None or hips is None or hips - shoulders <= 1:
+        return None
+    torso = hips - shoulders
+    knees = _mean_y(keypoints, (13, 14))
+    if knees is None:
+        return "seated"
+    thigh_drop = knees - hips
+    if thigh_drop >= 0.7 * torso:
+        return "standing"
+    if thigh_drop <= 0.45 * torso:
+        return "seated"
+    return None
+
+
+def torso_from_keypoints(keypoints) -> list[float] | None:
+    """Caja entre hombros y caderas: la zona del uniforme (camisa, mandil)."""
+    if not keypoints or len(keypoints) < 17:
+        return None
+    points = [keypoints[i] for i in (5, 6, 11, 12) if keypoints[i][2] >= KEYPOINT_MIN_SCORE]
+    if len(points) < 3:
+        return None
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    if max(xs) - min(xs) < 4 or max(ys) - min(ys) < 4:
+        return None
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
 def torso_box(box: list[float]) -> list[float]:
     """Franja del torso: entre el 20 % y el 55 % del alto, centrada en el ancho."""
     x1, y1, x2, y2 = box
@@ -108,6 +157,7 @@ class RoleRules:
         person: list[float],
         tables: list[list[float]],
         torso_rgb: tuple[float, float, float] | None = None,
+        keypoints=None,
     ) -> tuple[str, str]:
         """Devuelve (rol, motivo) con rol "waiter" o "customer"."""
         if self.uniform is not None:
@@ -116,6 +166,15 @@ class RoleRules:
             if torso_rgb is not None and self.uniform.matches(torso_rgb):
                 return "waiter", "uniform"
             return "customer", "no_uniform"
+        if keypoints is not None:
+            posture = posture_from_keypoints(keypoints)
+            if posture == "standing":
+                return "waiter", "standing_pose"
+            if posture == "seated":
+                return "customer", "seated_pose"
+            # Postura dudosa: mejor cliente. Un falso mesero reiniciaría el temporizador
+            # y escondería una mesa desatendida; un falso cliente no.
+            return "customer", "uncertain_pose"
         width = max(1.0, person[2] - person[0])
         height = max(1.0, person[3] - person[1])
         table = nearest_table(person, tables)

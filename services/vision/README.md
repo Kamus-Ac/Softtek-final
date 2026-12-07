@@ -249,7 +249,8 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/visi
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | Detección | `detectores.py` | **Detectron2** (Meta FAIR, Mask R-CNN R50-FPN COCO) encuentra `person` y `dining table`. **SAM 2.1 Tiny** (opcional) afina sus máscaras con las cajas como indicaciones. |
-| Staff o cliente | `roles.py` | Con **uniforme** calibrado, solo quien lo lleva cuenta como staff. Sin uniforme decide la **postura**: el staff atiende de pie (caja alta respecto a la mesa) y el cliente está sentado. |
+| Personas y postura | `detectores.py` | **Detectron2 Keypoint R-CNN** (R50-FPN COCO) encuentra a cada persona con sus 17 puntos del cuerpo (`--personas pose`, por defecto). Se descartan las personas falsas: cajas de menos del 8 % del alto del cuadro, detecciones sin hombros ni caderas visibles (una cara impresa en una camisa, un cartel) y personas metidas casi por completo dentro de otra más grande. `--personas caja` vuelve a Mask R-CNN sin puntos. |
+| Staff o cliente | `roles.py` | Con **uniforme** calibrado, solo quien lo lleva cuenta como staff. Sin uniforme decide la **postura real**: si la rodilla cae muy por debajo de la cadera (muslo vertical) la persona está de pie y cuenta como staff; si el muslo queda horizontal está sentada y es cliente. Si la postura no es clara, cuenta como cliente, para no reiniciar el temporizador por error. Sin puntos del cuerpo se usa la forma de la caja frente a la mesa. |
 | Ocupación y temporizador | `ocupacion.py` | Cuenta clientes y staff por zona de mesa de Gestión. La mesa se ocupa tras 10 s con clientes y se libera tras 60 s vacía, para que no parpadee. El temporizador se reinicia cuando aparece staff en la zona. Al llegar al umbral abre la alerta; la cierra la llegada del staff o la salida de los clientes. |
 | Envío | `mesas_vivo.py` | Cada `--mesas-cada` s (30 por defecto) analiza el cuadro más reciente en otro hilo, sin frenar el video. Manda eventos a `/vision/ingest` por la cola persistente y el conteo con la imagen anotada a `/vision/tables-state`. |
 
@@ -270,7 +271,7 @@ sudo apt-get install -y build-essential python3-dev
 .venv/bin/python -c "import detectron2, sam2; print('ok')"
 ```
 
-La primera ejecución descarga los pesos de Mask R-CNN del model zoo de Meta (`dl.fbaipublicfiles.com`, unos 170 MB) a `~/.torch/iopath_cache`. Sin internet, pásalos con `--detectron-pesos /ruta/model_final_f10217.pkl`.
+La primera ejecución descarga los pesos del model zoo de Meta (`dl.fbaipublicfiles.com`) a `~/.torch/iopath_cache`: Mask R-CNN para calibrar mesas (unos 170 MB) y Keypoint R-CNN para personas. Sin internet, pásalos con `--detectron-pesos /ruta/model_final_f10217.pkl` y `--keypoints-pesos /ruta/model_final_a6e10b.pkl`; `instalar_mesas.sh` ya los descarga en `checkpoints/`.
 
 ### 1b. Windows sin WSL (probado en la laptop de la demo)
 
@@ -332,7 +333,18 @@ BETA_VISION_TOKEN=... OMP_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/
 
 Con la fuente de prueba usa `--source sample --frames ...`. Para ensayar la alerta sin esperar 15 min, baja temporalmente el umbral en Gestión (mínimo 15 s) y vuelve a `900` para la demo real. El umbral se lee al arrancar.
 
-**Límites conocidos:** el análisis cada 30-60 s no sigue identidades entre cuadros. Sin uniforme calibrado, un cliente de pie junto a su mesa (llegando o yéndose) puede contarse como staff y reiniciar el temporizador; calibrar el uniforme lo evita. Mask R-CNN detecta mejor desde una vista elevada en diagonal que desde arriba. Aún no hay tiempos medidos en la laptop de la demo: mídelos con `probar` (paso 4).
+### 6. Ensayar la alerta sin cámara ni persona
+
+`simular_alerta.py` recorre la misma ruta que `live.py --mesas` después de la detección (roles por postura, zona de Gestión, temporizador, cola persistente, `/vision/ingest` y `/vision/tables-state`) con un guion fijo en la primera mesa que tenga zona: llega un cliente y se sienta, la mesa se ocupa, pasa el umbral y salta la alerta, y llega un mesero de pie y la cierra. No necesita numpy, Detectron2 ni cámara.
+
+```bash
+# Umbral corto en Gestión (por ejemplo 15 s) y la mesa libre.
+BETA_VISION_TOKEN=... python services/vision/simular_alerta.py --api http://127.0.0.1:3150 --restaurant demo --tiempo-real
+```
+
+Con `--tiempo-real` se ve en Gestión cómo la mesa pasa a ocupada, luego a "esperando" con el aviso, y vuelve a ocupada. Sin esa opción corre en un segundo con horas pasadas. La misma ruta corre en CI en `services/tests/test_vision_alert_e2e.py`, contra la API real levantada en un puerto local.
+
+**Límites conocidos:** el análisis cada 30-60 s no sigue identidades entre cuadros. Sin uniforme, un cliente de pie junto a su mesa (llegando o yéndose) cuenta como staff y reinicia el temporizador; calibrar el uniforme lo evita. Si la cámara no ve las piernas, la postura queda "sentada" o dudosa y la persona cuenta como cliente. Mask R-CNN detecta mejor desde una vista elevada en diagonal que desde arriba. Aún no hay tiempos medidos en la laptop de la demo: mídelos con `probar` (paso 4).
 
 Pruebas sin modelos: `python -B -m unittest test_ocupacion test_mesas_vivo -v` desde `services/vision` (las de `test_mesas_vivo` se omiten si no hay numpy y Pillow).
 

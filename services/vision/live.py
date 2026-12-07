@@ -427,6 +427,8 @@ def _build_occupancy(args, source):
     client = BetaClient(args.api, os.environ.get(args.token_env, ""), args.restaurant)
     options = SimpleNamespace(
         detectron_pesos=args.detectron_pesos,
+        keypoints_pesos=args.keypoints_pesos,
+        personas=args.personas,
         sam_pesos=args.mesas_sam_pesos,
         dispositivo=args.sam_device,
         mesas_config=args.mesas_config or DEFAULT_SETTINGS,
@@ -504,6 +506,10 @@ def main() -> None:
     parser.add_argument("--mesas-cada", type=float, default=30.0, help="Segundos entre análisis de mesas")
     parser.add_argument("--detectron-pesos", help="Pesos Mask R-CNN (ruta local o URL del model zoo)")
     parser.add_argument("--mesas-sam-pesos", type=Path, help="sam2.1_hiera_tiny.pt para afinar máscaras")
+    parser.add_argument("--keypoints-pesos", help="Pesos Keypoint R-CNN para la postura (sentado/de pie)")
+    parser.add_argument(
+        "--personas", choices=["pose", "caja"], default="pose", help="Cómo decidir la postura de las personas"
+    )
     parser.add_argument("--mesas-config", type=Path, help="JSON de ajustes de mesas (uniforme, histéresis)")
     parser.add_argument("--outbox", type=Path, help="Cola persistente de eventos (por defecto data/)")
     parser.add_argument("--record", action="store_true", help="Activar grabación local explícita sin audio")
