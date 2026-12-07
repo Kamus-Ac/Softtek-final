@@ -233,6 +233,8 @@ Configura el primer comando como build y el segundo como start, con `services/` 
 | `ZOMAK_AI_ENABLED` | `false` para publicar con el editor manual. Usa `true` cuando se autorice habilitar Gemini con un proyecto Free Tier verificado. |
 | `GEMINI_API_KEY` | Opcional. Secreto del servicio FastAPI para un proyecto Gemini Free Tier dedicado. |
 
+Para el hosting de la demo hay una imagen lista en [services/Dockerfile](../services/Dockerfile), con `railway.json` y un arranque que puede migrar antes de servir. Pasos para el equipo en [Hosting de la demo](hosting-demo.md).
+
 El arranque de producción solo inicia la API. Ejecuta las migraciones y el provisionamiento autorizado en un proceso separado, con la conexión directa de `zomak_owner` en Neon Production. Alembic comparte `Settings`. Si el trabajo de migración usa `ENVIRONMENT=production`, también debe proporcionar los orígenes requeridos y su propio `DATABASE_URL`. El productor de visión es independiente y se ejecuta localmente cuando se necesita.
 
 ### Zomak AI en Railway o Render
