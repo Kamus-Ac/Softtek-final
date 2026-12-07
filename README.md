@@ -14,7 +14,7 @@ Las aplicaciones están en apps/gestion y apps/publica. El backend está en serv
 
 ## Qué permite probar la beta (demo ejecutable)
 
-La **demo ejecutable** corre desde la raíz del monorepo (`npm run setup` y después `npm start` o `npm run dev`) y levanta:
+La **demo ejecutable** corre desde la raíz del monorepo con PostgreSQL local (Docker Compose) siguiendo la [guía de incorporación](docs/team-onboarding.md) y [preparación de la demo](docs/beta.md#preparar-la-base-de-la-demo-postgresql). `npm run setup` queda para una demo SQLite desechable. Ambos caminos levantan con `npm run dev` o `npm start`:
 - **Gestión (`apps/gestion`, puerto 5174):** React/Next.js + GrapesJS para gerentes, meseros, cocina y plataforma.
 - **Web pública (`apps/publica`, puerto 5175):** React/Next.js SSR conectada directamente a la API FastAPI (directorio, fichas publicadas, disponibilidad, reservas y cuenta de clientes).
 - **Backend (`services`, puerto 3150):** FastAPI + SQLAlchemy + Alembic + WebSocket + puente de dispositivos de visión (`/api/restaurants/{rid}/vision/devices`, `/vision/config`, `/vision/ingest`).
@@ -26,7 +26,7 @@ Flujos cubiertos: configurar un restaurante y su equipo; publicar su página dig
 
 - **Contratos (`/api` beta vs `/api/v1` compartido):** la API ejecutable expone `/api` y `/public` (OpenAPI en `http://127.0.0.1:3150/openapi.json` y esquema del puente en [docs/contracts/vision-ingest.schema.json](docs/contracts/vision-ingest.schema.json)). Los archivos en `contracts/` definen el contrato objetivo `/api/v1` (UUID + JWT) que todavía requiere convergencia formal antes de sustituir la interfaz beta.
 - **Visión e inferencia real:** el puente de transporte, deduplicación, reintentos y revocación está integrado y probado; sin embargo, la captura de cámara en vivo (webcam/RTSP), la identificación automática de roles (DINO/personal) y la validación de inferencia real con SAM 2.1 sobre un clip largo (>15–90 s) siguen pendientes.
-- **Servicios simulados en demo:** el correo se guarda en bandeja de demostración y el cobro es un registro operativo de prueba, sin pagos reales. Los datos usan SQLite en local (`DATABASE_URL` permite apuntar a PostgreSQL/Neon).
+- **Servicios simulados en demo:** el correo se guarda en bandeja de demostración y el cobro es un registro operativo de prueba, sin pagos reales. `DATABASE_URL` selecciona PostgreSQL local (Compose, puerto 5433) o Neon; si se omite, FastAPI usa SQLite (`services/data/beta.sqlite`).
 
 ## Documentación
 
