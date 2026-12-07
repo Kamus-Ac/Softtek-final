@@ -31,7 +31,7 @@ Las variables `NEXT_PUBLIC_*` se fijan al compilar. Si cambia la URL de la API, 
 
 ## 1. Neon: respaldo y migraciones
 
-Según [postgresql-neon.md](postgresql-neon.md), Neon Testing y Production están en `0007_restaurant_owner`, y `develop` llega a `inventory_0017` (mesas, pedidos, cuentas, pagos, Cocina e inventario). La API nueva no funciona bien hasta aplicarlas. Hazlo primero en **Testing** y, si todo va bien, repite en **Production**.
+**Hecho el 7 de diciembre de 2026:** Testing y Production están en `inventory_0017`, con snapshot previo y permisos de `zomak_app` ([inventario](postgresql-neon.md#inventario-y-evidencia-de-cierre)). Repite este procedimiento solo cuando lleguen migraciones nuevas.
 
 1. **Respaldo.** Sigue [Crear y verificar un respaldo](postgresql-neon.md#crear-y-verificar-un-respaldo) con la conexión directa del entorno. No sigas si `pg_dump` o `pg_restore --list` fallan.
 2. **Migrar.** Desde `services/`, con la conexión **directa** (host sin `-pooler`) de `zomak_owner` en Production, o de `neondb_owner` en Testing, y el prefijo `postgresql+psycopg://`:

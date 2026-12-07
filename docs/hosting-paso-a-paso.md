@@ -62,7 +62,7 @@ El plan gratuito permite un snapshot manual. Si ya existe uno viejo, bórralo o 
 
 En las dos cadenas cambia el inicio `postgresql://` por `postgresql+psycopg://`. Deja todo lo demás igual, incluido el final `?sslmode=require&channel_binding=require` (si no lo trae, añade `?sslmode=require`).
 
-Listo con Neon por ahora. **No ejecutes ninguna migración a mano**: Railway lo hará por ti en el paso 2.
+Listo con Neon. **La base ya está migrada** a `inventory_0017` en Testing y Production (7 de diciembre de 2026), con los permisos de `zomak_app`. En el paso 2.4 omite `MIGRATION_DATABASE_URL` y `APP_DATABASE_ROLE` y sáltate el paso 2.6. Solo las usarás cuando lleguen migraciones nuevas.
 
 ## Paso 2 · Railway (la API)
 
