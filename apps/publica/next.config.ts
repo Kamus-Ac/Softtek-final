@@ -38,11 +38,13 @@ const config: NextConfig = {
           : '',
   },
   distDir:
-    process.env.RESTAURANT_SIMULATION === '1'
-      ? '.next-simulation'
-      : process.env.RESTAURANT_E2E === '1'
-        ? '.next-e2e'
-        : '.next',
+    process.env.RESTAURANT_SIMULATION_QA === '1'
+      ? '.next-simulation-qa'
+      : process.env.RESTAURANT_SIMULATION === '1'
+        ? '.next-simulation'
+        : process.env.RESTAURANT_E2E === '1'
+          ? '.next-e2e'
+          : '.next',
   logging: { incomingRequests: false },
   async headers() {
     return ['/reserva/:id', '/cuenta'].map((source) => ({

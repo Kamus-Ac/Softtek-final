@@ -55,3 +55,30 @@ class TableControl(Base):
     revision: Mapped[int] = mapped_column(default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+
+
+class MealProgress(Base):
+    """Staff observation scoped to a visit, never an inference or payment state."""
+
+    __tablename__ = "floor_meal_progress"
+    __table_args__ = (
+        CheckConstraint("phase IN ('unknown', 'dining', 'finishing')", name="floor_meal_phase"),
+        CheckConstraint("revision >= 1", name="floor_meal_revision"),
+    )
+    visit_id: Mapped[str] = mapped_column(ForeignKey("table_visits.id"), primary_key=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
+    phase: Mapped[str] = mapped_column(String(16))
+    revision: Mapped[int] = mapped_column(default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+
+
+class PlaceObservation(Base):
+    __tablename__ = "floor_place_observations"
+    __table_args__ = (CheckConstraint("revision >= 1", name="floor_places_revision"),)
+    visit_id: Mapped[str] = mapped_column(ForeignKey("table_visits.id"), primary_key=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
+    document_json: Mapped[str] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_by: Mapped[str] = mapped_column(ForeignKey("users.id"))

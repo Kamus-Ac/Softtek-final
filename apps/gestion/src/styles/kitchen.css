@@ -1,0 +1,163 @@
+.kitchen-profile-dialog input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  vertical-align: middle;
+}
+.kitchen-screen {
+  color: #20342b;
+  min-width: 0;
+}
+.kitchen-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.kitchen-heading h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.kitchen-heading p {
+  max-width: 65ch;
+}
+.kitchen-screen button {
+  min-height: 48px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kitchen-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 20px;
+  background: #edf3ee;
+  border-radius: 12px;
+}
+.kitchen-filter-field {
+  display: grid;
+  gap: 8px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.kitchen-filters input,
+.kitchen-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px;
+  font: inherit;
+  border: 1px solid #9db5a5;
+  border-radius: 8px;
+}
+.kitchen-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.kitchen-lane {
+  min-width: 0;
+  background: #edf2ef;
+  padding: 12px;
+  border-radius: 14px;
+  border-top: 5px solid #577267;
+}
+.kitchen-preparing {
+  border-top-color: #a66b14;
+}
+.kitchen-ready {
+  border-top-color: #267440;
+}
+.kitchen-lane h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+.kitchen-lane h3 span {
+  background: #fff;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.kitchen-empty {
+  padding: 15px 2px;
+  color: #4e6157;
+}
+.kitchen-ticket {
+  min-width: 0;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid #bdcfc3;
+  border-radius: 10px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.kitchen-ticket header {
+  display: grid;
+  gap: 7px;
+}
+.kitchen-ticket h4 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+.kitchen-ticket small {
+  color: #4a6053;
+}
+.kitchen-lines {
+  padding: 0;
+  list-style: none;
+}
+.kitchen-lines > li {
+  border-top: 1px solid #d3ded6;
+  padding: 14px 0 2px;
+}
+.kitchen-lines p {
+  margin: 9px 0;
+}
+.kitchen-line-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.kitchen-line-title strong {
+  font-size: 1.1rem;
+}
+.kitchen-line-title > span {
+  padding: 3px 7px;
+  background: #edf2ef;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.kitchen-note {
+  background: #fff7df;
+  border-left: 4px solid #906216;
+  padding: 10px;
+  color: #513b0c;
+}
+.kitchen-allergens {
+  color: #703619;
+}
+.kitchen-scope {
+  font-size: 0.8rem;
+  color: #4a6053;
+}
+.kitchen-ticket-actions {
+  display: grid;
+  gap: 10px;
+}
+.kitchen-ticket .order-document-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  .kitchen-board {
+    grid-template-columns: 1fr;
+  }
+}

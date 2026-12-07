@@ -63,7 +63,11 @@ def test_floor_order_count_excludes_cancelled_and_paid(client, headers):
         transitions = ["cancelled"] if final_status == "cancelled" else ["preparing", "ready", "served"]
         for status in transitions:
             assert (
-                client.patch(base + "/orders/" + oid, headers=auth, json={"status": status}).status_code
+                client.patch(
+                    base + "/orders/" + oid,
+                    headers=auth,
+                    json={"status": status, "reason": "Prueba de transición"},
+                ).status_code
                 == 200
             )
         if final_status == "paid":

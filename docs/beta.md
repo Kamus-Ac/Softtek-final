@@ -33,6 +33,9 @@ Contraseña para todos: demo1234. Solo son cuentas locales de prueba:
 4. La confirmación permite consultar y cancelar. La reserva aparece en gestión y el correo en Correos demo. Una cuenta de cliente permite ver sus propias reservas.
 5. Para marcar llegada, crea una reserva dentro de los próximos 90 minutos y del horario de apertura; la mesa asignada debe estar libre.
 6. En Mesas, toma un pedido. En Cocina pasa por Preparar y Listo para entregar; como mesero o gerente márcalo entregado. Solicita la cuenta y registra el cobro demo para liberar la mesa.
+   - Para un cobro dividido o mixto, abre la ficha de la mesa: separa la cuenta, registra abonos en efectivo, tarjeta o transferencia e imprime la precuenta o el comprobante.
+   - En Menú, sección Inventario, escribe existencias y pulsa Controlar existencias. Cada pedido las descuenta y una cancelación las devuelve. Con 0 el producto desaparece del pedido y de la carta pública.
+   - En Reportes, el Corte de caja del día muestra ventas, devoluciones, cobros por método y ventas por producto y por persona. Se puede imprimir.
 7. En Visión y zonas, dibuja al menos tres puntos y guarda. Simula Llegan comensales, Espera sin atención y Mesero atiende. Comprueba Alertas y Reportes.
 8. Para probar offline, usa npm start, entra a Mesas y espera a que se active la PWA. Al desconectar y recargar, se conserva el último plano, sin permitir escrituras.
 

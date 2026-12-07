@@ -21,11 +21,21 @@ Estado G02-T06: todas las rutas descritas del módulo están implementadas y com
 
 El visor usa Three.js 0.187.0 dentro de un adaptador React, sin añadir otro reconciliador. Se carga con next/dynamic y ssr false; libera geometrías, materiales y texturas al limpiar el efecto, y el contexto al retirar definitivamente el canvas. Cámara ortográfica en 2D y perspectiva con OrbitControls en 3D. Redibuja por cambios, controles, tamaño y el reloj de un segundo; no mantiene un bucle de animación permanente. Ante falta/pérdida de WebGL 2, conserva la lista accesible. Referencias: [cámara ortográfica](https://threejs.org/docs/pages/OrthographicCamera.html), [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html), [OrbitControls](https://threejs.org/docs/pages/OrbitControls.html) y guía de carga diferida de la versión Next instalada.
 
-Las figuras de comensales usan dos InstancedMesh compartidos y representan únicamente el conteo declarado de la visita: máximo ocho figuras por mesa, con conteo completo en la ficha/globo. Desconocido no genera figuras ni significa cero. Etiquetas compactas por defecto; un selector abre un solo globo de estado, tiempo y cantidad de pedidos, evitando ocultar todo el plano. No hay seguimiento de personas ni inferencia automática de geometría.
+El diorama de diciembre 2026 agrupa mobiliario y figuras mediante InstancedMesh: mesas con tablero y pedestal, sillas y comensales sentados (cuerpo, cabeza y cabello). Representan únicamente el conteo declarado de la visita: máximo ocho figuras y sillas por mesa, con conteo completo en la ficha/globo. Desconocido no genera figuras ni significa cero. El marco no representa paredes medidas; el piso se genera con CanvasTexture nativo, sin recursos externos. Etiquetas compactas con color sRGB, sin tone mapping; se ocultan solapamientos y un selector destaca un solo globo con estado, tiempo y pedidos. Hay un detalle equivalente en HTML. No hay seguimiento de personas ni inferencia automática de geometría.
+
+La cámara inicial ajusta las esquinas proyectadas del área según el aspecto del visor. La iluminación usa sombras estáticas de 1024 px y ACES; actualizar un contador no recalcula sombras. Las instancias, sombras, geometrías, materiales y texturas se liberan al cerrar/reconstruir la escena. Referencias: [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) y [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html).
 
 Órbita por arrastre, zoom/movimiento con dos dedos y botones de zoom/centrado; sin giro automático ni inercia, también con reducción de movimiento. La lista mantiene navegación por teclado y acceso a las mismas fichas. El render limita la resolución a DPR 1.5; el ensayo sintético de 100 mesas y 200 figuras exige menos de 350 draw calls. Es un presupuesto de regresión en navegador automatizado, no una medición de FPS o certificación de un dispositivo físico.
 
 ## Geometría y operación
+
+### Ampliación visual G-UX03B
+
+El renderer representa estados por lugar únicamente desde `activeVisit.visual`, compartiendo posición/rotación de asiento con el diorama. No distribuye productos entre personas ni deduce sentimientos. `service-props.ts` agrupa platos/comida/brazos mediante instancias; los pictogramas se dibujan en canvas. Un pedido ready no crea un plato servido.
+
+`service-badges.ts` distribuye globos en coordenadas de pantalla, reserva el detalle seleccionado, oculta los que no caben y conecta los desplazados con su mesa. El mismo orden de `serviceQueue` marca la primera sugerencia. Los iconos visibles ganan selección frente al mobiliario; los ocultos no interceptan clics. La ficha/lista mantiene acceso a todas las mesas.
+
+El ciclo de animación está limitado a 24 actualizaciones/s y se cancela al desmontar/perder contexto, por pausa manual, reducción de movimiento, intersección no visible, pestaña oculta o datos vencidos. No hay órbita automática. Las sombras permanecen estáticas. Las líneas, sprites y recursos GPU se liberan junto con la escena. El presupuesto de regresión previo no se aumenta.
 
 Unidades en metros: x/z indican centro, rotación en grados [0,360), ancho/fondo y forma rectangle/round. El eje vertical de Three.js es y. La forma redonda exige ancho=fondo. Validar límites después de rotar, IDs únicos y pertenencia al restaurante. Máximo ocho áreas y 200 mesas. La capacidad sigue siendo propiedad del catálogo, no se duplica en el JSON geométrico; se edita con la API de mesas existente.
 
@@ -44,6 +54,18 @@ Mantener las respuestas /tables y flujos anteriores compatibles. Las mesas no di
 La integración con código compartido consiste en registrar el router/metadatos del módulo y dos puertos pequeños en los servicios existentes: require_ready en ensure_visit y unavailable_ids en la disponibilidad de reservas. Las validaciones y consultas nuevas permanecen en modules/floor. Una asignación no cambia ocupación ni supone seguimiento de personas por cámara. El motivo visible es el del control actual; el historial general de cambios sensibles es una tarea posterior de la fase 03.
 
 ## Verificación
+
+Extensión floor_0007: `PUT /floor-visits/{id}/places` reemplaza una lista de lugares observados con expectedRevision. Lugar 1..30 único, dentro del conteo declarado; estados waiting/eating/finished/dirty/clear. Roles SERVICE, visita abierta y aislamiento por restaurante. Comida/vajilla usada requieren una entrega previa en la visita. `activeVisit.visual` expone origen manual, hora, revisión y lista; la persistencia queda en floor_place_observations. Para reducir/eliminar el conteo se deben quitar primero los lugares fuera del nuevo rango. Un 409 nunca sobrescribe cambios ajenos. Recoger platos cambia esta observación, no pedidos, pagos ni disponibilidad.
+
+### Extensión aditiva de servicio (floor_0006)
+
+`floor-state` incluye `serviceOrders` por mesa: id, descripción del pedido, estado, createdAt y updatedAt de pedidos no pagados/cancelados. Se leen en una consulta agrupada en memoria, no una petición por mesa. Las reglas de prioridad viven como función pura en `features/floor/service-signals.ts` y son compartidas por el tablero y las etiquetas del visor; no modifican el estado comercial.
+
+Extensión de Cocina G04-T04: cada serviceOrder incluye revision y readyPreparations/servedPreparations (enteros no negativos o null). Son preparaciones físicas de platillo/extra, no unidades vendidas ni personas. Null conserva el desconocido cuando aún no existe seguimiento por componente; cero es un conteo registrado. Los contadores se agregan en SQL por pedido activo con aislamiento de restaurante, sin consultar catálogo ni reconstruir auditoría por mesa. Las unidades listas de pedidos en preparación generan una señal para abrir Pedidos y entregar cantidades; nunca entran en la lista de pedidos completos de la entrega rápida. Las observaciones de comida/vajilla siguen siendo manuales e independientes.
+
+`PATCH /floor-visits/{visitId}/meal` recibe `expectedRevision` y `phase: unknown | dining | finishing`. Roles SERVICE, aislamiento por restaurante, visita abierta y comparación de revisión bajo bloqueo del restaurante; una revisión antigua devuelve 409. La tabla aislada `floor_meal_progress` referencia la visita y guarda autor/fecha/revisión. dining/finishing requieren una orden servida creada durante esa visita. No cambia pedidos, stock, pagos ni estados de visión. Se expone como `activeVisit.meal`; null significa sin observación, no comiendo ni terminado.
+
+Los aros del visor usan un InstancedMesh adicional, con colores actualizados por el reloj sin reconstruir la escena cada segundo. La ocupación decorativa sigue siendo manual/declarada. La entrega rápida reutiliza la transición existente ready → served, incluyendo sus permisos y respuesta 409; no incorpora un atajo de cobro. Las pruebas sintéticas siguen exigiendo los mismos límites de render.
 
 Pruebas del contrato: schemaVersion, límites/rotación, NaN, duplicados y null frente a cero. Durante integración: migración de SQLite y compatibilidad SQL/Postgres sin sintaxis específica, revisión concurrente 409, separación de restaurantes/roles, persistencia tras recarga y regresión del recorrido compartido. PostgreSQL real requiere una instancia de prueba: no se afirmará probado si solo se ejecuta SQLite.
 

@@ -1,0 +1,145 @@
+.reservations-screen {
+  min-width: 0;
+}
+.reservation-dialog {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.25rem;
+}
+.reservation-dialog form {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+}
+.reservation-dialog fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  border: 1px solid #bdcfc3;
+  border-radius: 0.7rem;
+  padding: 0.8rem;
+}
+.reservation-dialog input,
+.reservation-dialog select {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+}
+.reservation-dialog button {
+  min-height: 44px;
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  background: #235638;
+  color: white;
+}
+.reservation-dialog button.secondary {
+  background: #edf3ef;
+  color: #235638;
+}
+.reservation-dialog .actions {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.reservation-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.reservation-dialog .reservation-consent input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  flex-shrink: 0;
+}
+.reservations-screen .panel-head {
+  align-items: flex-start;
+}
+.reservation-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.reservation-filters label,
+.reservation-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.reservation-filters input,
+.reservation-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.reservation-shortcuts {
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+.reservation-summary {
+  padding: 0.8rem;
+  border-radius: 0.6rem;
+  background: #edf3ef;
+}
+.reservation-day {
+  margin-top: 1.5rem;
+}
+.reservation-day h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  text-transform: capitalize;
+}
+.reservation-day h3 span {
+  font-size: 0.8rem;
+  font-weight: normal;
+  text-transform: none;
+}
+.reservation-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.reservation-card {
+  min-width: 0;
+  border: 1px solid #bdcfc3;
+  border-radius: 0.7rem;
+  padding: 1rem;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.reservation-card header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.reservation-card h4 {
+  margin: 0.8rem 0 0.4rem;
+  font-size: 1.1rem;
+}
+.reservation-card p {
+  margin: 0.4rem 0;
+}
+.reservation-card small {
+  display: block;
+  margin: 0.5rem 0;
+}
+.reservation-card .actions {
+  flex-wrap: wrap;
+}
+.reservation-card button,
+.reservations-screen button {
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .reservation-filters,
+  .reservation-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

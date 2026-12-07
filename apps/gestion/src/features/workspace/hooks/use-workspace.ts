@@ -31,29 +31,42 @@ export function useWorkspace() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState('');
   const [revision, setRevision] = useState(0);
   const [modal, setModal] = useState<Modal | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
   const audio = useRef<AudioContext | null>(null);
+  const orderLoadScope = useRef(0);
   const base = '/api/restaurants/' + encodeURIComponent(rid);
   const restaurant = restaurants.find((r) => r.id === rid);
   const invalidate = useCallback(() => {
+    orderLoadScope.current++;
     localStorage.removeItem('rp-session');
     setSession(null);
     setModal(null);
     setData({});
+    setError('');
+    setLoadError('');
   }, []);
-  const api = useMemo(
-    () =>
+  const api = useMemo(() => {
+    // Construct the client when a request runs, never call an event callback
+    // (which invalidates in-flight work) while React is rendering.
+    const client = () =>
       createApiClient({
         getSession: () => session,
         onUnauthorized: invalidate,
-      }),
-    [session, invalidate],
-  );
+      });
+    return {
+      request: <T>(path: string, options: RequestInit = {}) =>
+        client().request<T>(path, options),
+      post: <T>(path: string, body: unknown = {}) =>
+        client().post<T>(path, body),
+    };
+  }, [session, invalidate]);
   const refresh = useCallback(() => {
     setOffline(false);
+    setError('');
     setRevision((value) => value + 1);
   }, []);
   const navigate = (next: Tab, entityId?: string) => {
@@ -63,6 +76,7 @@ export function useWorkspace() {
       if (next !== tab) setData({});
       setModal(null);
       setError('');
+      setLoadError('');
     }
   };
 
@@ -139,7 +153,7 @@ export function useWorkspace() {
     let active = true;
     async function load() {
       setLoading(true);
-      setError('');
+      setLoadError('');
       try {
         let next: WorkspaceData = {};
         if (tab === 'floor') {
@@ -170,6 +184,7 @@ export function useWorkspace() {
             reservations: await api.request<Reservation[]>(
               base + '/reservations',
             ),
+            reservationFetchedAt: new Date().toISOString(),
           };
         else if (tab === 'users')
           next = { users: await api.request<User[]>(base + '/users') };
@@ -183,7 +198,7 @@ export function useWorkspace() {
           next = { mail: await api.request<Mail[]>(base + '/mail') };
         if (active) setData(next);
       } catch (error) {
-        if (active) setError(errorMessage(error));
+        if (active) setLoadError(errorMessage(error));
       } finally {
         if (active) setLoading(false);
       }
@@ -226,6 +241,22 @@ export function useWorkspace() {
         // El aviso es complementario: la alerta sigue en la pestaña Alertas.
       }
     };
+    let pending = false;
+    const flush = () => {
+      if (!active || !pending || document.visibilityState !== 'visible') return;
+      const editing =
+        ['INPUT', 'SELECT', 'TEXTAREA'].includes(
+          document.activeElement?.tagName || '',
+        ) || document.querySelector('dialog[open]');
+      if (editing) return;
+      pending = false;
+      // Passive updates must not erase an operation error or an open draft.
+      setRevision((value) => value + 1);
+    };
+    const onFocusOut = () => queueMicrotask(flush);
+    const pendingTimer = window.setInterval(flush, 500);
+    document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('visibilitychange', flush);
     const connect = () => {
       ws = new WebSocket(
         (process.env.NEXT_PUBLIC_BETA_API || 'http://127.0.0.1:3150').replace(
@@ -241,6 +272,8 @@ export function useWorkspace() {
         const result = JSON.parse(event.data);
         if (result.type === 'connected') {
           setConnection('En vivo');
+          pending = true;
+          flush();
           return;
         }
         // El estado de mesas llega cada análisis; su panel ya lo consulta solo.
@@ -257,11 +290,8 @@ export function useWorkspace() {
             oscillator.stop(audio.current.currentTime + 0.15);
           }
         }
-        const editing =
-          ['INPUT', 'SELECT', 'TEXTAREA'].includes(
-            document.activeElement?.tagName || '',
-          ) || document.querySelector('dialog[open]');
-        if (!editing) setRevision((value) => value + 1);
+        pending = true;
+        flush();
       };
       ws.onclose = () => {
         if (active) {
@@ -274,6 +304,9 @@ export function useWorkspace() {
     return () => {
       active = false;
       clearTimeout(timer);
+      window.clearInterval(pendingTimer);
+      document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('visibilitychange', flush);
       ws?.close();
     };
   }, [session, rid, offline, api, base]);
@@ -281,7 +314,6 @@ export function useWorkspace() {
   useEffect(() => {
     const reconnect = () => {
       setOffline(false);
-      refresh();
     };
     const disconnect = () => {
       setOffline(true);
@@ -293,7 +325,7 @@ export function useWorkspace() {
       window.removeEventListener('online', reconnect);
       window.removeEventListener('offline', disconnect);
     };
-  }, [refresh]);
+  }, []);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator)
       void navigator.serviceWorker.register(
@@ -356,6 +388,7 @@ export function useWorkspace() {
     return result;
   }
   const selectRestaurant = (id: string) => {
+    orderLoadScope.current++;
     setRid(id);
     localStorage.setItem('rp-restaurant', id);
     const selected = restaurants.find((r) => r.id === id);
@@ -364,13 +397,27 @@ export function useWorkspace() {
     setModal(null);
     setTargetId(null);
     setData({});
+    setError('');
+    setLoadError('');
     setTab('dashboard');
   };
   async function newOrder(tableId?: string) {
-    const [tables, products] = await Promise.all([
-      api.request<Table[]>(base + '/tables'),
-      api.request<Product[]>(base + '/products'),
-    ]);
+    const scope = ++orderLoadScope.current;
+    let tables: Table[], products: Product[];
+    try {
+      [tables, products] = await Promise.all([
+        api.request<Table[]>(base + '/tables', {
+          signal: AbortSignal.timeout(10000),
+        }),
+        api.request<Product[]>(base + '/ordering-menu', {
+          signal: AbortSignal.timeout(10000),
+        }),
+      ]);
+    } catch (error) {
+      if (scope !== orderLoadScope.current) return;
+      throw error;
+    }
+    if (scope !== orderLoadScope.current) return;
     setModal({
       kind: 'order',
       tables,
@@ -390,7 +437,7 @@ export function useWorkspace() {
     connection,
     loading: tab === 'dashboard' ? false : loading,
     busy,
-    error,
+    error: error || loadError,
     toast,
     revision,
     modal,

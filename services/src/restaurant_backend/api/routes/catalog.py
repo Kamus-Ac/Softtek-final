@@ -3,10 +3,9 @@ from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.core.errors import require
-from restaurant_backend.core.security import utcnow
 from restaurant_backend.database.models import Product, Reservation, Restaurant, Table, User
 from restaurant_backend.schemas.inputs import ProductInput, Profile, RestaurantCreate, TableInput, UserCreate
-from restaurant_backend.services import auth, catalog, team
+from restaurant_backend.services import auth, catalog, reservations, team
 from restaurant_backend.services.serialization import serialize
 
 router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
@@ -64,7 +63,24 @@ async def create_table(rid: str, data: TableInput, request: Request, db: DB, use
 @router.patch("/{rid}/tables/{tid}")
 async def update_table(rid: str, tid: str, data: TableInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
     row = catalog.table(db, rid, tid)
+    oversized = db.scalar(
+        select(Reservation.guests)
+        .where(
+            Reservation.restaurant_id == rid,
+            Reservation.table_id == tid,
+            Reservation.status.in_(["confirmed", "arrived"]),
+            Reservation.ends_at > reservations.booking_now(),
+            Reservation.guests > data.seats,
+        )
+        .limit(1)
+    )
+    require(
+        oversized is None,
+        "Hay una reserva pendiente que supera esa capacidad. Reasigna la reserva antes de reducirla.",
+        409,
+    )
     row.label, row.seats = data.label, data.seats
     await commit(request, db, rid, "tables")
     return serialize(row, exclude=("restaurant_id", "active"))
@@ -80,7 +96,7 @@ async def delete_table(rid: str, tid: str, request: Request, db: DB, user: Curre
             Reservation.restaurant_id == rid,
             Reservation.table_id == tid,
             Reservation.status.in_(["confirmed", "arrived"]),
-            Reservation.ends_at > utcnow(),
+            Reservation.ends_at > reservations.booking_now(),
         )
     )
     require(row.status == "free" and pending is None, "La mesa tiene ocupación o reservas pendientes", 409)
@@ -98,7 +114,7 @@ def products(rid: str, db: DB, user: CurrentUser):
 @router.post("/{rid}/products", status_code=201)
 async def create_product(rid: str, data: ProductInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
-    catalog.restaurant(db, rid)
+    catalog.restaurant(db, rid, lock=True)
     row = Product(restaurant_id=rid, **data.model_dump())
     db.add(row)
     db.flush()
@@ -109,6 +125,7 @@ async def create_product(rid: str, data: ProductInput, request: Request, db: DB,
 @router.patch("/{rid}/products/{pid}")
 async def update_product(rid: str, pid: str, data: ProductInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
     row = next((p for p in catalog.products(db, rid) if p.id == pid), None)
     require(row is not None, "Producto no encontrado", 404)
     for key, value in data.model_dump().items():
@@ -120,6 +137,7 @@ async def update_product(rid: str, pid: str, data: ProductInput, request: Reques
 @router.delete("/{rid}/products/{pid}")
 async def delete_product(rid: str, pid: str, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
     row = db.scalar(select(Product).where(Product.id == pid, Product.restaurant_id == rid))
     require(row is not None, "Producto no encontrado", 404)
     row.active = False

@@ -34,11 +34,13 @@ const config: NextConfig = {
           : '',
   },
   distDir:
-    process.env.RESTAURANT_SIMULATION === '1'
-      ? '.next-simulation'
-      : process.env.RESTAURANT_E2E === '1'
-        ? '.next-e2e'
-        : '.next',
+    process.env.RESTAURANT_SIMULATION_QA === '1'
+      ? '.next-simulation-qa'
+      : process.env.RESTAURANT_SIMULATION === '1'
+        ? '.next-simulation'
+        : process.env.RESTAURANT_E2E === '1'
+          ? '.next-e2e'
+          : '.next',
   turbopack: { root: import.meta.dirname },
   // La guía local abre Gestión en 127.0.0.1:5174; sin esto Next bloquea su HMR.
   allowedDevOrigins: ['127.0.0.1'],
