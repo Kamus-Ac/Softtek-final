@@ -248,8 +248,8 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/visi
 
 | Pieza | Archivo | Qué hace |
 |---|---|---|
-| Detección | `detectores.py` | **Detectron2** (Meta FAIR, Mask R-CNN R50-FPN COCO) encuentra `person` y `dining table`. **SAM 2.1 Tiny** (opcional) afina sus máscaras con las cajas como indicaciones. |
-| Personas y postura | `detectores.py` | **Detectron2 Keypoint R-CNN** (R50-FPN COCO) encuentra a cada persona con sus 17 puntos del cuerpo (`--personas pose`, por defecto). Se descartan las personas falsas: cajas de menos del 8 % del alto del cuadro, detecciones sin hombros ni caderas visibles (una cara impresa en una camisa, un cartel) y personas metidas casi por completo dentro de otra más grande. `--personas caja` vuelve a Mask R-CNN sin puntos. |
+| Mesas | `detectores.py` | **Detectron2** (Meta FAIR, Mask R-CNN R50-FPN COCO) encuentra `dining table` al calibrar. **SAM 2.1 Tiny** (Meta, opcional) afina las máscaras con las cajas como indicaciones. |
+| Personas y postura | `detectores.py` | **RTMO-s** (OpenMMLab, Apache-2.0) en **OpenCV DNN**: personas y sus 17 puntos COCO en una pasada (`--personas rtmo --rtmo-pesos .../end2end.onnx`; `auto`, el valor por defecto, lo usa si hay pesos). `--personas pose` vuelve a **Keypoint R-CNN** de Meta y `--personas caja` a Mask R-CNN sin puntos. Se descartan las personas falsas: cajas de menos del 8 % del alto del cuadro, detecciones sin hombros ni caderas visibles (una cara impresa en una camisa, un cartel) y personas metidas casi por completo dentro de otra más grande. |
 | Staff o cliente | `roles.py` | Con **uniforme** calibrado, solo quien lo lleva cuenta como staff. Sin uniforme decide la **postura real**: si la rodilla cae muy por debajo de la cadera (muslo vertical) la persona está de pie y cuenta como staff; si el muslo queda horizontal está sentada y es cliente. Si la postura no es clara, cuenta como cliente, para no reiniciar el temporizador por error. Sin puntos del cuerpo se usa la forma de la caja frente a la mesa. |
 | Ocupación y temporizador | `ocupacion.py` | Cuenta clientes y staff por zona de mesa de Gestión. La mesa se ocupa tras 10 s con clientes y se libera tras 60 s vacía, para que no parpadee. El temporizador se reinicia cuando aparece staff en la zona. Al llegar al umbral abre la alerta; la cierra la llegada del staff o la salida de los clientes. |
 | Envío | `mesas_vivo.py` | Cada `--mesas-cada` s (30 por defecto) analiza el cuadro más reciente en otro hilo, sin frenar el video. Manda eventos a `/vision/ingest` por la cola persistente y el conteo con la imagen anotada a `/vision/tables-state`. |
@@ -259,6 +259,39 @@ En la API, la fuente `sam2-live`:
 - nunca bloquea la cola: un evento que no aplica (mesa libre, umbral distinto, alerta ya abierta) responde `applied: false` con su motivo.
 
 La alerta usa el flujo que ya existía: la mesa pasa a "esperando" y se notifica por WebSocket. En Gestión, la pestaña **Alertas** (meseros y gerencia) y **Visión y zonas** muestran el panel "Mesas según la cámara" con el conteo, el estado de cada mesa y la imagen analizada. Con "Activar sonido" el navegador además pide permiso para mostrar un aviso del sistema, por ejemplo "Mesa t2 lleva 15 min sin atención".
+
+### Qué modelo usa cada función
+
+Regla: siempre queda al menos un modelo de Meta en el flujo, y donde la diferencia con otro modelo es pequeña se usa el de Meta. OpenCV captura y prepara los cuadros y, con su módulo DNN, ejecuta modelos ONNX sin PyTorch.
+
+| Función | Modelo elegido | Por qué |
+|---|---|---|
+| Calibrar mesas (una vez) | Mask R-CNN (Meta) | Corre una sola vez y su tiempo (unos 17 s) no importa. RTMO no detecta mesas. |
+| Afinar máscaras (opcional) | SAM 2.1 Tiny (Meta) | No hace falta una alternativa y sigue siendo opcional. |
+| Personas y postura en cada análisis | RTMO-s en OpenCV DNN | Es 14 veces más rápido y acierta más posturas (detalle abajo). La diferencia es grande. |
+
+Comparación medida el 7 de diciembre de 2026 en la laptop de la demo (Intel Core i3-1115G4, 4 hilos, sin GPU), con los 25 cuadros de `simulacion.1` (848×478) y una foto de la webcam (640×480). Cada modelo corrió en su propio proceso, después de un cuadro de calentamiento.
+
+| | Keypoint R-CNN (Meta) | RTMO-s (OpenCV DNN) |
+|---|---|---|
+| Tiempo por cuadro (media / mediana) | 5 720 / 4 935 ms | 399 / 396 ms |
+| Personas detectadas | 99 | 89 |
+| Coinciden entre modelos (IoU ≥ 0.5) | 88 | 88 |
+| IoU medio de las coincidencias | 0.857 | 0.857 |
+
+Los dos modelos dan la misma postura en 62 de las 88 personas que coinciden (70 %). Las 11 personas que solo encuentra Keypoint R-CNN son sobre todo gente cortada por el borde del cuadro, que no cuenta para ninguna mesa. Revisamos a mano 9 personas en 3 cuadros (los cuadros 15 y 22 y la foto de la webcam). RTMO acertó la postura de 6 y Keypoint R-CNN la de 1. Keypoint R-CNN además marcó como "sentada" una cara muy cerca de la cámara y como "de pie" a un cliente sentado. Como cada análisis tarda 0.4 s, `--mesas-cada 5` es viable y la ocupación se actualiza casi en tiempo real.
+
+Los pesos de RTMO-s (39 MB, Apache-2.0) se guardan fuera de Git:
+
+```powershell
+$d = "C:\Users\<usuario>\sam2\checkpoints\rtmo"; New-Item -ItemType Directory -Force $d | Out-Null
+Invoke-WebRequest https://download.openmmlab.com/mmpose/v1/projects/rtmo/onnx_sdk/rtmo-s_8xb32-600e_body7-640x640-dac2bf74_20231211.zip -OutFile "$d\rtmo-s.zip"
+Expand-Archive "$d\rtmo-s.zip" -DestinationPath $d
+```
+
+Límite conocido: OpenCV 5.1 cierra el proceso si se reutiliza la misma red cuando cambia el número de detecciones de su NMS interno. Por eso `RtmoPersonDetector` carga la red en cada análisis, lo que cuesta unos 0.16 s ya incluidos en la medición.
+
+Corrección incluida: la tercera columna de los puntos de Keypoint R-CNN es un logit del mapa de calor, no una probabilidad. Antes se cortaba en 0.3 y se descartaban casi todas las personas (quedaban 3 de 99 en la misma prueba). Ahora se usa el corte de visibilidad de Detectron2, 0.05.
 
 ### 1. Instalar Detectron2 en el entorno de SAM 2 (WSL, CPU)
 
@@ -328,7 +361,7 @@ La salida JSON incluye `ms` (tiempo de detección más afinado), cada persona co
 BETA_VISION_TOKEN=... OMP_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/vision/live.py" \
   --source usb --digicam-url http://127.0.0.1:5513/liveview.jpg \
   --api http://127.0.0.1:3150 --restaurant demo \
-  --mesas --mesas-cada 30 --mesas-sam-pesos checkpoints/sam2.1_hiera_tiny.pt
+  --mesas --mesas-cada 5 --personas rtmo --rtmo-pesos checkpoints/rtmo/end2end.onnx
 ```
 
 Con la fuente de prueba usa `--source sample --frames ...`. Para ensayar la alerta sin esperar 15 min, baja temporalmente el umbral en Gestión (mínimo 15 s) y vuelve a `900` para la demo real. El umbral se lee al arrancar.
@@ -373,7 +406,8 @@ C:\Users\<usuario>\sam2\.venv\Scripts\python.exe -B services\vision\live.py `
   --source webcam --camara 0 --fps 4 `
   --api http://127.0.0.1:3150 --restaurant demo `
   --grabar `
-  --mesas --mesas-cada 30 --detectron-pesos C:\Users\<usuario>\sam2\checkpoints\model_final_f10217.pkl
+  --mesas --mesas-cada 5 --personas rtmo --rtmo-pesos C:\Users\<usuario>\sam2\checkpoints\rtmo\end2end.onnx `
+  --detectron-pesos C:\Users\<usuario>\sam2\checkpoints\model_final_f10217.pkl
 ```
 
 Aviso de privacidad: grabar a clientes y personal exige un aviso visible de videovigilancia y respetar la retención declarada.

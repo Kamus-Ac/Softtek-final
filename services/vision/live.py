@@ -429,6 +429,7 @@ def _build_occupancy(args, source):
         detectron_pesos=args.detectron_pesos,
         keypoints_pesos=args.keypoints_pesos,
         personas=args.personas,
+        rtmo_pesos=args.rtmo_pesos,
         sam_pesos=args.mesas_sam_pesos,
         dispositivo=args.sam_device,
         mesas_config=args.mesas_config or DEFAULT_SETTINGS,
@@ -508,8 +509,12 @@ def main() -> None:
     parser.add_argument("--mesas-sam-pesos", type=Path, help="sam2.1_hiera_tiny.pt para afinar máscaras")
     parser.add_argument("--keypoints-pesos", help="Pesos Keypoint R-CNN para la postura (sentado/de pie)")
     parser.add_argument(
-        "--personas", choices=["pose", "caja"], default="pose", help="Cómo decidir la postura de las personas"
+        "--personas",
+        choices=["auto", "rtmo", "pose", "caja"],
+        default="auto",
+        help="Modelo de personas y postura: rtmo (OpenCV DNN), pose (Keypoint R-CNN), caja; auto elige rtmo si hay --rtmo-pesos",
     )
+    parser.add_argument("--rtmo-pesos", type=Path, help="end2end.onnx de RTMO-s para --personas rtmo")
     parser.add_argument("--mesas-config", type=Path, help="JSON de ajustes de mesas (uniforme, histéresis)")
     parser.add_argument("--outbox", type=Path, help="Cola persistente de eventos (por defecto data/)")
     parser.add_argument("--record", action="store_true", help="Activar grabación local explícita sin audio")
