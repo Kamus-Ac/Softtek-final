@@ -19,6 +19,8 @@ fi
 echo "== 2/5 Detectron2 (Meta) en $SAM2/.venv"
 if ! "$PY" -c "import detectron2" 2>/dev/null; then
   "$PY" -m pip install --upgrade pip wheel
+  # Detectron2 aún importa pkg_resources, que setuptools 81+ ya no incluye.
+  "$PY" -m pip install "setuptools<81"
   "$PY" -m pip install --no-build-isolation 'git+https://github.com/facebookresearch/detectron2.git'
 fi
 "$PY" -m pip install --quiet 'pillow>=10.1' numpy

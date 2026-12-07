@@ -284,7 +284,11 @@ class OccupancyWorker:
 def build_pipeline(args):
     from detectores import Detectron2Detector, Pipeline, Sam21BoxRefiner
 
-    detector = Detectron2Detector(weights=args.detectron_pesos, device=args.dispositivo)
+    detector = Detectron2Detector(
+        weights=args.detectron_pesos,
+        device=args.dispositivo,
+        table_score=getattr(args, "umbral_mesa", 0.3),
+    )
     refiner = Sam21BoxRefiner(str(args.sam_pesos), device=args.dispositivo) if args.sam_pesos else None
     return Pipeline(detector, refiner)
 
@@ -315,12 +319,15 @@ def add_model_args(parser) -> None:
     parser.add_argument("--sam-pesos", type=Path, help="sam2.1_hiera_tiny.pt para afinar máscaras (opcional)")
     parser.add_argument("--dispositivo", default="cpu", help="cpu o cuda")
     parser.add_argument(
+        "--umbral-mesa", type=float, default=0.3, help="Confianza mínima para aceptar una mesa (0-1)"
+    )
+    parser.add_argument(
         "--mesas-config", type=Path, default=DEFAULT_SETTINGS, help="JSON con uniforme y ajustes"
     )
 
 
 def propose_zones(
-    tables: list, width: int, height: int, *, margin_x=0.3, margin_y=0.45
+    tables: list, width: int, height: int, *, margin_x=0.15, margin_y=0.25
 ) -> list[list[list[float]]]:
     """Zona de cada mesa: su caja ampliada para incluir sillas y comensales, normalizada 0..1."""
     zones = []

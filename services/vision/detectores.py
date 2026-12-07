@@ -42,7 +42,7 @@ class Detectron2Detector:
         config_name: str = DEFAULT_D2_CONFIG,
         device: str = "cpu",
         person_score: float = 0.6,
-        table_score: float = 0.4,
+        table_score: float = 0.3,
     ) -> None:
         self.weights = weights
         self.config_name = config_name

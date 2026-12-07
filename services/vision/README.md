@@ -272,9 +272,22 @@ sudo apt-get install -y build-essential python3-dev
 
 La primera ejecución descarga los pesos de Mask R-CNN del model zoo de Meta (`dl.fbaipublicfiles.com`, unos 170 MB) a `~/.torch/iopath_cache`. Sin internet, pásalos con `--detectron-pesos /ruta/model_final_f10217.pkl`.
 
+### 1b. Windows sin WSL (probado en la laptop de la demo)
+
+También funciona directo en Windows con Visual Studio 2022 Build Tools (C++), que se necesitan para compilar Detectron2. Está probado con PyTorch 2.15 CPU, Detectron2 0.6 y SAM 2.1 sin CUDA, instalados en `C:\Users\<usuario>\sam2\.venv`. Instala `setuptools<81`, porque Detectron2 aún usa `pkg_resources`. pip avisa de un conflicto de `iopath` entre Detectron2 y SAM 2, pero las dos librerías funcionan. Las mismas opciones sirven en PowerShell:
+
+```powershell
+cd C:\Users\<usuario>\sam2
+$py = ".venv\Scripts\python.exe"; $repo = "C:\ruta\a\Softtek-final"
+& $py -B "$repo\services\vision\mesas_vivo.py" calibrar --imagen salon.jpg --salida mesas.jpg `
+  --detectron-pesos checkpoints\model_final_f10217.pkl
+```
+
+Medido el 7 de diciembre de 2026 en un Intel Core i3-1115G4 (4 hilos, 7.6 GB, sin GPU) con un cuadro de 848×478: **10.9 s** solo con Detectron2 y **16.0 s** con Detectron2 + SAM 2.1. Por eso `--mesas-cada 30` deja margen y el video no se frena.
+
 ### 2. Calibrar las mesas una sola vez
 
-Toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada para incluir sillas y comensales.
+Toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada un 15 % a los lados y un 25 % arriba y abajo para incluir sillas y comensales. Si se le escapa una mesa, baja `--umbral-mesa` (por defecto 0.3).
 
 ```bash
 proyecto=/mnt/c/Users/acman/Desktop/Softtek-final
