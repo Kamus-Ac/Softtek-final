@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (SQLite y PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: zomak_test_ci
+          POSTGRES_USER: zomak_ci
+          POSTGRES_PASSWORD: zomak_ci_local_only
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U zomak_ci -d zomak_test_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      ENVIRONMENT: test
+      ZOMAK_AI_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci --include=dev
+      - run: uv sync --project services --locked --python 3.12
+      - name: Pruebas Node y pytest (SQLite y PostgreSQL)
+        env:
+          ZOMAK_TEST_POSTGRES_URL: postgresql+psycopg://zomak_ci:zomak_ci_local_only@127.0.0.1:5433/zomak_test_ci
+        run: npm test
+      - name: Ruff
+        run: uv run --directory services --locked --no-sync ruff check .
+
+  frontends:
+    name: Frontends y E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/gestion/package-lock.json
+            apps/publica/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci --include=dev
+      - run: npm --prefix apps/gestion ci --include=dev
+      - run: npm --prefix apps/publica ci --include=dev
+      - run: uv sync --project services --locked --python 3.12
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - name: Instalar Microsoft Edge para Playwright
+        run: npx playwright install --with-deps msedge
+      - name: E2E
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
