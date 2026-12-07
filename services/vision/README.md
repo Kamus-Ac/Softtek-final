@@ -335,3 +335,33 @@ Con la fuente de prueba usa `--source sample --frames ...`. Para ensayar la aler
 **Límites conocidos:** el análisis cada 30-60 s no sigue identidades entre cuadros. Sin uniforme calibrado, un cliente de pie junto a su mesa (llegando o yéndose) puede contarse como staff y reiniciar el temporizador; calibrar el uniforme lo evita. Mask R-CNN detecta mejor desde una vista elevada en diagonal que desde arriba. Aún no hay tiempos medidos en la laptop de la demo: mídelos con `probar` (paso 4).
 
 Pruebas sin modelos: `python -B -m unittest test_ocupacion test_mesas_vivo -v` desde `services/vision` (las de `test_mesas_vivo` se omiten si no hay numpy y Pillow).
+
+---
+
+## Cámaras y grabaciones (tipo videovigilancia)
+
+`live.py` funciona con cualquier fuente y el resto no cambia: video en vivo en Gestión, análisis de mesas y alertas. Pasar de la webcam a la Nikon o a una cámara IP es cambiar `--source`, sin tocar código.
+
+| `--source` | Cámara | Opciones |
+|---|---|---|
+| `webcam` | Webcam USB o integrada (OpenCV) | `--camara 0` (1, 2... si hay varias) |
+| `rtsp` | Cámara IP de seguridad | URL `rtsp://usuario:clave@ip/stream` en la variable `CAMARA_RTSP` (`--rtsp-env`); nunca se imprime ni se publica |
+| `usb` | Nikon D3200 por digiCamControl | `--digicam-url` |
+| `sample` | Fotos de prueba | `--frames` |
+
+Con `--grabar`, `live.py` graba continuamente en bloques MP4 de 60 s (`--grabar-bloque`) y los sube a la API. En Gestión, **Visión y zonas > Grabaciones** los lista por día, con reproductor y descarga, y solo los ve gerencia. La API borra sola lo que pasa la retención: `RECORDINGS_RETENTION_HOURS`, 24 por defecto, y `RECORDINGS_MAX_GB`, 5 por defecto, en `services/.env`. Los bloques se guardan en `services/data/recordings/`, fuera de Git. Si la API no responde, los bloques esperan en `services/vision/data/grabaciones/pendientes/` y se reintentan. Con `--grabar-local` se conserva una copia en la laptop.
+
+Requiere FFmpeg: el del PATH o `pip install imageio-ffmpeg`.
+
+Ejemplo en Windows con la webcam de la laptop, video en vivo, grabación y mesas:
+
+```powershell
+$env:BETA_VISION_TOKEN = "<token del dispositivo>"
+C:\Users\<usuario>\sam2\.venv\Scripts\python.exe -B services\vision\live.py `
+  --source webcam --camara 0 --fps 4 `
+  --api http://127.0.0.1:3150 --restaurant demo `
+  --grabar `
+  --mesas --mesas-cada 30 --detectron-pesos C:\Users\<usuario>\sam2\checkpoints\model_final_f10217.pkl
+```
+
+Aviso de privacidad: grabar a clientes y personal exige un aviso visible de videovigilancia y respetar la retención declarada.

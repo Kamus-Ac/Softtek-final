@@ -34,6 +34,7 @@ from capture import (
     CapturedFrame,
     CaptureError,
     DigiCamControlSource,
+    OpenCVSource,
     SampleFrameSource,
     validate_jpeg,
 )
@@ -253,6 +254,7 @@ def run_live_session(
     sleep=time.sleep,
     clock=time.monotonic,
     occupancy=None,
+    segments=None,
 ) -> dict:
     """Bucle único de captura que alimenta publicación en vivo, SAM por ventanas y grabación local.
 
@@ -345,6 +347,8 @@ def run_live_session(
             _record_frame(frame)
             if occupancy is not None:
                 occupancy.submit(frame)
+            if segments is not None:
+                segments.add(frame)
             if async_sam is not None:
                 async_sam.submit_if_idle(frame)
                 status = async_sam.last_status
@@ -375,6 +379,9 @@ def run_live_session(
         if async_sam is None:
             _flush_sam_window()
     finally:
+        if segments is not None:
+            segments.close()
+            stats["grabacion"] = dict(segments.stats)
         if occupancy is not None:
             occupancy.close()
             stats["mesas"] = {**occupancy.stats, "estado": occupancy.last_snapshot}
@@ -437,7 +444,30 @@ def _build_occupancy(args, source):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Productor único de Visión en vivo para Softtek.")
-    parser.add_argument("--source", choices=["sample", "usb"], default="sample")
+    parser.add_argument(
+        "--source",
+        choices=["sample", "usb", "webcam", "rtsp"],
+        default="sample",
+        help="sample (fotos de prueba), usb (Nikon/digiCamControl), webcam o rtsp (cámara IP)",
+    )
+    parser.add_argument(
+        "--camara", type=int, default=0, help="Índice de webcam para --source webcam (0, 1...)"
+    )
+    parser.add_argument(
+        "--rtsp-env",
+        default="CAMARA_RTSP",
+        help="Variable de entorno con la URL rtsp:// de la cámara IP (puede llevar usuario y contraseña)",
+    )
+    parser.add_argument("--etiqueta", help="Nombre visible de la cámara en Gestión")
+    parser.add_argument(
+        "--grabar",
+        action="store_true",
+        help="Grabación continua en bloques MP4 que se suben a la API (consultables en Gestión)",
+    )
+    parser.add_argument("--grabar-bloque", type=float, default=60.0, help="Segundos por bloque de grabación")
+    parser.add_argument(
+        "--grabar-local", action="store_true", help="Conservar en la laptop una copia de los bloques subidos"
+    )
     parser.add_argument(
         "--frames", type=Path, default=DEFAULT_SAMPLE_DIR, help="Carpeta JPEG para source=sample"
     )
@@ -491,6 +521,15 @@ def main() -> None:
         if args.source == "sample":
             label = "simulacion.1 (prueba + máscaras SAM)" if args.annotated_dir else "simulacion.1 (prueba)"
             source = SampleFrameSource(args.frames, fps=args.fps, loop=not args.no_loop, label=label)
+        elif args.source == "webcam":
+            source = OpenCVSource(
+                args.camara, source="webcam", label=args.etiqueta or f"Webcam {args.camara}"
+            )
+        elif args.source == "rtsp":
+            url = os.environ.get(args.rtsp_env, "").strip()
+            if not url.lower().startswith(("rtsp://", "rtsps://", "http://", "https://")):
+                raise ValueError(f"Pon la URL rtsp:// de la cámara en la variable {args.rtsp_env}")
+            source = OpenCVSource(url, source="rtsp", label=args.etiqueta or "Cámara IP")
         else:
             source = DigiCamControlSource(
                 args.digicam_url,
@@ -523,6 +562,24 @@ def main() -> None:
                 raise ValueError("--mesas no se combina con --sam-seeds ni --annotated-dir")
             occupancy = _build_occupancy(args, source)
 
+        segments = None
+        if args.grabar:
+            if not args.api:
+                raise ValueError("--grabar necesita --api: los bloques se consultan desde Gestión")
+            from grabacion import RecordingError, build_from_env, ffmpeg_executable
+
+            try:
+                ffmpeg_executable()  # falla al arrancar, no al primer bloque
+            except RecordingError as error:
+                raise ValueError(str(error)) from None
+            segments = build_from_env(
+                args.api,
+                args.restaurant,
+                args.token_env,
+                segment_sec=args.grabar_bloque,
+                keep_local=args.grabar_local,
+            )
+
         recorder = None
         if args.record:
             recorder = ClipRecorder(
@@ -543,6 +600,7 @@ def main() -> None:
             annotated_dir=args.annotated_dir,
             save_annotated_dir=args.save_annotated_dir,
             occupancy=occupancy,
+            segments=segments,
         )
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     except (AuthFatalError, BridgeError, CaptureError, RecorderError, ValueError, OSError) as err:

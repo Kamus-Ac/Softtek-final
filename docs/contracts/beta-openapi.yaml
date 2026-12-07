@@ -92,6 +92,57 @@
         }
       }
     },
+    "/api/restaurants/{restaurantId}/vision/recordings": {
+      "parameters": [
+        { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "get": {
+        "operationId": "listVisionRecordings",
+        "x-roles": ["platform_admin", "owner", "gerente"],
+        "description": "Bloques MP4 grabados por la cámara que se traslapan con [since, until] (ISO 8601; por defecto las últimas 24 h, máximo 31 días). Solo gerencia. Incluye retentionHours.",
+        "parameters": [
+          { "name": "since", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "until", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": {
+          "200": { "description": "since, until, retentionHours y recordings[] {id, cameraId, startedAt, endedAt, frames, sizeBytes}" },
+          "400": { "description": "Rango inválido" },
+          "403": { "description": "Rol o restaurante fuera de permiso" }
+        }
+      },
+      "post": {
+        "operationId": "uploadVisionRecording",
+        "security": [{ "visionDevice": [] }],
+        "description": "Sube un bloque MP4 H.264 sin audio (cuerpo video/mp4 crudo, máximo 50 MB, máximo 600 s). Query: startedAt, endedAt (ISO 8601) y frames. Cada subida purga lo que pasó la retención o excede el espacio configurado.",
+        "parameters": [
+          { "name": "startedAt", "in": "query", "required": true, "schema": { "type": "string", "format": "date-time" } },
+          { "name": "endedAt", "in": "query", "required": true, "schema": { "type": "string", "format": "date-time" } },
+          { "name": "frames", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^[0-9]+$" } }
+        ],
+        "responses": {
+          "201": { "description": "Metadatos del bloque guardado" },
+          "400": { "description": "No es MP4, fechas o cuadros inválidos" },
+          "401": { "description": "Credencial de dispositivo inválida o revocada" },
+          "413": { "description": "Bloque por encima de 50 MB" }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/vision/recordings/{recordingId}": {
+      "parameters": [
+        { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "string" } },
+        { "name": "recordingId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "get": {
+        "operationId": "getVisionRecording",
+        "x-roles": ["platform_admin", "owner", "gerente"],
+        "description": "Descarga el MP4 de un bloque. Solo gerencia; Cache-Control privado y sin almacenamiento.",
+        "responses": {
+          "200": { "description": "video/mp4" },
+          "403": { "description": "Rol o restaurante fuera de permiso" },
+          "404": { "description": "Grabación no encontrada" }
+        }
+      }
+    },
     "/api/restaurants/{restaurantId}/vision/source": {
       "parameters": [
         {
@@ -3026,7 +3077,7 @@
         "additionalProperties": false,
         "required": ["source", "capturedAt", "jpeg"],
         "properties": {
-          "source": { "enum": ["sample", "usb"] },
+          "source": { "enum": ["sample", "usb", "webcam", "rtsp"] },
           "capturedAt": { "type": "string", "format": "date-time", "examples": ["2026-12-02T17:05:00.000Z"] },
           "jpeg": { "type": "string", "contentEncoding": "base64", "contentMediaType": "image/jpeg" },
           "annotatedJpeg": {
@@ -3061,7 +3112,7 @@
                 "properties": {
                   "restaurantId": { "type": "string" },
                   "cameraId": { "type": "string", "description": "Identificador del dispositivo que publicó el cuadro." },
-                  "source": { "enum": ["sample", "usb"] },
+                  "source": { "enum": ["sample", "usb", "webcam", "rtsp"] },
                   "sourceLabel": { "type": "string", "maxLength": 80 },
                   "capturedAt": { "type": "string", "format": "date-time" },
                   "expiresAt": { "type": "string", "format": "date-time" },

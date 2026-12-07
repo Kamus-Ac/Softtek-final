@@ -19,6 +19,7 @@ import type { Frame, Table, Zone, VideoSource } from '@/types/domain';
 import { errorMessage } from '@/lib/format';
 import { LiveVisionPanel } from './LiveVisionPanel';
 import { CameraTablesPanel } from './CameraTablesPanel';
+import { RecordingsPanel } from './RecordingsPanel';
 import { VisionPanel } from './VisionPanel';
 import styles from './Vision.module.css';
 
@@ -115,6 +116,9 @@ export function VisionScreen({ c }: { c: Workspace }) {
         />
       )}
       {session && <CameraTablesPanel api={api} base={base} />}
+      {session && (
+        <RecordingsPanel key={base + ':recordings'} api={api} base={base} />
+      )}
       <VisionPanel title="Fuente de video" icon={Camera}>
         <form
           className={styles.formGrid}

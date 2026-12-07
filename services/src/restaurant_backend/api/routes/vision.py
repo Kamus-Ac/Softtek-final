@@ -11,7 +11,15 @@ from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import utcnow
 from restaurant_backend.database.models import VisionDevice, VisionEvent, VisionSource, Zone
 from restaurant_backend.schemas.inputs import EventInput, ObservationInput, SourceInput, ZoneInput
-from restaurant_backend.services import auth, catalog, vision, vision_device, vision_live, vision_tables
+from restaurant_backend.services import (
+    auth,
+    catalog,
+    vision,
+    vision_device,
+    vision_live,
+    vision_recordings,
+    vision_tables,
+)
 from restaurant_backend.services.serialization import serialize
 from restaurant_backend.vision.rules import validate_polygon
 
@@ -262,3 +270,62 @@ async def publish_tables_state(rid: str, request: Request):
     await run_in_threadpool(publish)
     await request.app.state.hub.broadcast(rid, "tables-state")
     return {"ok": True}
+
+
+@router.post("/vision/recordings", status_code=201)
+async def upload_recording(rid: str, request: Request, startedAt: str, endedAt: str, frames: str):
+    """Bloque MP4 de la cámara (cuerpo video/mp4 crudo, máx. 50 MB) con token del dispositivo."""
+    authorization = request.headers.get("authorization", "")
+    sessions = request.app.state.database.sessions
+    settings = request.app.state.settings
+
+    def authenticate():
+        with sessions() as db:
+            return vision_device.authenticate_device(db, rid, authorization).id
+
+    camera_id = await run_in_threadpool(authenticate)
+    body = bytearray()
+    async for chunk in request.stream():
+        require(
+            len(body) + len(chunk) <= vision_recordings.MAX_SEGMENT_BYTES, "Grabación demasiado grande", 413
+        )
+        body.extend(chunk)
+
+    def store():
+        meta = vision_recordings.save(
+            settings.recordings_directory, rid, camera_id, bytes(body), startedAt, endedAt, frames
+        )
+        vision_recordings.purge(
+            settings.recordings_directory,
+            rid,
+            settings.recordings_retention_hours,
+            int(settings.recordings_max_gb * 1024**3),
+        )
+        return meta
+
+    return await run_in_threadpool(store)
+
+
+@router.get("/vision/recordings")
+def list_recordings(
+    rid: str, request: Request, user: CurrentUser, since: str | None = None, until: str | None = None
+):
+    """Solo gerencia: las grabaciones son datos personales de clientes y personal."""
+    auth.authorize(user, rid, auth.MANAGE)
+    settings = request.app.state.settings
+    return {
+        **vision_recordings.listing(settings.recordings_directory, rid, since, until),
+        "retentionHours": settings.recordings_retention_hours,
+    }
+
+
+@router.get("/vision/recordings/{recording_id}")
+def get_recording(rid: str, recording_id: str, request: Request, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    path = vision_recordings.path_for(request.app.state.settings.recordings_directory, rid, recording_id)
+    return FileResponse(
+        path,
+        media_type="video/mp4",
+        filename=f"camara-{recording_id}.mp4",
+        headers={"Cache-Control": "private, no-store"},
+    )
