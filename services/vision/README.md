@@ -261,6 +261,8 @@ La alerta usa el flujo que ya existía: la mesa pasa a "esperando" y se notifica
 
 ### 1. Instalar Detectron2 en el entorno de SAM 2 (WSL, CPU)
 
+Atajo: desde la raíz del repo en WSL, `bash services/vision/instalar_mesas.sh ~/sam2` instala todo, descarga los pesos, corre las pruebas y mide un análisis. Los pasos manuales equivalentes son:
+
 ```bash
 cd ~/sam2
 sudo apt-get install -y build-essential python3-dev
