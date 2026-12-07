@@ -1,4 +1,83 @@
-# Configuración y arranque del backend FastAPI
+# Despliegue de Zomak
+
+## DEP-06 · Dos proyectos Next.js en Vercel
+
+Configuración prevista para una demostración. Consulta de la documentación de Vercel y GitHub el 6 de diciembre de 2026.
+
+| Ajuste | Gestión | Pública |
+| --- | --- | --- |
+| Nombre recomendado | `zomak-gestion` | `zomak-publica` |
+| Repositorio | `Kamus-Ac/Softtek-final` | `Kamus-Ac/Softtek-final` |
+| Production Branch | `main` | `main` |
+| Root Directory | `apps/gestion` | `apps/publica` |
+| Framework Preset | Next.js | Next.js |
+| Node.js Version | `24.x` | `24.x` |
+| Install Command | `npm ci --include=dev` | `npm ci --include=dev` |
+| Build Command | `npm run build` | `npm run build` |
+| Output Directory | Predeterminado del preset Next.js | Predeterminado del preset Next.js |
+| Include files outside the root directory in the Build Step | Opcional | **Activado** |
+| Skip deployments when there are no changes | Desactivado inicialmente | **Desactivado** |
+
+Importa el mismo repositorio dos veces y selecciona la raíz correspondiente en cada proyecto. El preset empaqueta el resultado de Next.js de `.next`, incluidas las funciones de Pública. Deja el Output Directory sin override. Activa **Automatically expose System Environment Variables**. Configura las variables de abajo antes del primer build y conserva el comportamiento predeterminado de **Ignored Build Step**. Estas opciones se configuran en el proyecto, sin archivo `vercel.json`. [Monorepos](https://vercel.com/docs/monorepos) · [Next.js](https://vercel.com/docs/frameworks/nextjs) · [Configuración de proyectos](https://vercel.com/docs/project-configuration) · [Configuración del build y acceso fuera de la raíz](https://vercel.com/docs/builds/configure-a-build) · [Node.js](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) · [Variables del sistema](https://vercel.com/docs/environment-variables/system-environment-variables).
+
+Cada app tiene su propio `package.json`, `package-lock.json` y `tsconfig.json`. El paquete raíz coordina las tareas locales y contiene Playwright y Prettier. No define npm workspaces. Ambos frontends usan Next.js 16.4.6, React/React DOM 19.3.1, lucide-react 1.87.0 y TypeScript 5.9.3. Gestión también instala Instrument Sans, GrapesJS, CodeMirror, Three, Lucide y Prettier para su interfaz y editor. TypeScript, tipos y ESLint son dependencias de desarrollo. El build necesita TypeScript y tipos. Pública usa Node en ejecución para el SSR. FastAPI, datos y SAM 2.1 pertenecen al proyecto Python.
+
+Pública importa `restaurantWidgetCss` desde `RestaurantScreen.tsx` y `availabilityQuery`, `populateRestaurantWidgets` y `publishedWidgets` desde `published-widgets.ts`. Las dos importaciones apuntan a [restaurant-widget-preview.ts](../apps/gestion/src/features/page-builder/utils/restaurant-widget-preview.ts), que usa esquemas y tipos locales de Gestión sin importar GrapesJS. El [next.config.ts de Pública](../apps/publica/next.config.ts) fija la raíz de Turbopack en el repositorio. Por ello, Pública necesita los **archivos fuente** de Gestión y solo instala sus propias dependencias. El análisis de cambios de Vercel para saltar builds requiere dependencias de workspace declaradas. Mientras compartamos archivos mediante rutas relativas, no se debe depender de ese análisis. Así, un cambio del renderizador compartido puede producir un build de Pública aunque su carpeta no haya cambiado. [Detección de proyectos afectados](https://vercel.com/docs/monorepos#skipping-unaffected-projects).
+
+### Variables de los frontends
+
+Los valores `example.invalid` ilustran el formato. Sustitúyelos por los orígenes HTTPS asignados en el entorno correspondiente, sin ruta, barra final ni credenciales. El build de Vercel exige todas las variables de cada proyecto. Un build local admite los valores por defecto de la tabla.
+
+| Proyecto | Variable | Uso | Development | Preview (ejemplo) | Production (ejemplo) |
+| --- | --- | --- | --- | --- | --- |
+| Gestión | `NEXT_PUBLIC_BETA_API` | Navegador, fijada al compilar. API REST, WSS y visión | `http://127.0.0.1:3150` | `https://api-preview.example.invalid` | `https://api.example.invalid` |
+| Gestión | `NEXT_PUBLIC_PUBLIC_ORIGIN` | Navegador, fijada al compilar. Enlaces a Pública | `http://127.0.0.1:5175` | `https://publica-preview.example.invalid` | `https://publica.example.invalid` |
+| Pública | `NEXT_PUBLIC_BETA_API` | Navegador, fijada al compilar. Cuenta y reservas | `http://127.0.0.1:3150` | `https://api-preview.example.invalid` | `https://api.example.invalid` |
+| Pública | `BETA_API_URL` | Servidor, en ejecución. Directorio, fichas, sitemap y widgets | `http://127.0.0.1:3150` | `https://api-preview.example.invalid` | `https://api.example.invalid` |
+| Pública | `PUBLIC_ORIGIN` | Servidor, en build para robots y en ejecución para sitemap y canónicas | `http://127.0.0.1:5175` | Origen canónico de Producción una vez asignado | `https://publica.example.invalid` |
+| Pública | `NEXT_PUBLIC_GESTION_ORIGIN` | Navegador, fijada al compilar. Enlace a Gestión | `http://127.0.0.1:5174` | `https://gestion-preview.example.invalid` | `https://gestion.example.invalid` |
+
+Define `NEXT_PUBLIC_BETA_API` y `BETA_API_URL` con la misma API del entorno en Pública. Usa alias de Preview estables si necesitas probar REST o WebSocket desde el navegador. Si aún no existe un backend aislado, pospón la prueba interactiva de ese Preview. Conserva las credenciales de Postgres, Gemini y dispositivos exclusivamente en los procesos que las consumen. El build usa `NODE_ENV`, `VERCEL`, el identificador automático `VERCEL_DEPLOYMENT_ID` y los perfiles locales `RESTAURANT_E2E` y `RESTAURANT_SIMULATION`. Estos perfiles deben quedar ausentes en Vercel. El build genera `ZOMAK_FIXTURE_PROFILE`, `ZOMAK_FIXTURE_LOGIN_HINT` y, en Gestión, `ZOMAK_SW_VERSION`. Los dos primeros quedan vacíos en Vercel. El identificador de PWA es público y sirve para versionar Cache Storage. [Variables de entorno de Vercel](https://vercel.com/docs/environment-variables) · [Variables de Next.js y momento de evaluación](https://nextjs.org/docs/app/guides/environment-variables).
+
+### GitHub, Preview y plan Hobby
+
+GitHub identifica actualmente el repositorio como público, de cuenta personal y con `main` como rama predeterminada. **Kamus-Ac debe realizar la importación** con su cuenta GitHub conectada y dar acceso a ambos proyectos a la integración. Vercel exige que el propietario conecte los repositorios personales. Tras la conexión, por defecto un push o merge a `main` actualiza Producción y los pushes a otras ramas, incluido `develop`, generan Preview. Una PR de un fork puede requerir autorización. Comprueba un push de un colaborador directo y el acceso a cada Preview antes de dar por validada la automatización. La restricción de autor propietario que Vercel documenta para repositorios privados no se debe extrapolar a este repositorio público. Si cambia la visibilidad o el propietario del repositorio, revisa de nuevo la elegibilidad. La colaboración en GitHub tampoco concede acceso al panel de Vercel. [Repositorio](https://github.com/Kamus-Ac/Softtek-final) · [Permisos de importación con GitHub](https://vercel.com/docs/git/vercel-for-github#check-your-repository-permissions) · [Reglas de autores, ramas y forks](https://vercel.com/docs/git) · [Entornos Preview y Production](https://vercel.com/docs/deployments/environments).
+
+Hobby solo es aplicable si la demo cumple las condiciones de uso personal y no comercial. La gratuidad de cara al usuario o el cobro simulado no deciden por sí solos la elegibilidad. Las asignaciones publicadas incluyen 100 GB de transferencia rápida, 10 GB de transferencia de origen y 4 h de CPU activa. El máximo documentado para funciones Hobby con Fluid Compute es 300 s. Pública tiene su propio límite de 5 s por consulta FastAPI, independiente del máximo de Vercel. Superar las cuotas puede impedir seguir usando el recurso hasta el siguiente periodo. [Hobby y uso incluido](https://vercel.com/docs/plans/hobby) · [Límites](https://vercel.com/docs/limits) · [Duración de funciones](https://vercel.com/docs/functions/configuring-functions/duration).
+
+### API, SSR, WebSocket y PWA
+
+- **FastAPI.** En `CORS_ORIGINS` añade los dos orígenes HTTPS exactos de navegador para Producción. Autoriza los alias de Preview solo en el backend de pruebas correspondiente. Mantén `PUBLIC_ORIGIN` de FastAPI en el origen canónico de Pública para enlaces de reserva. El SSR de Pública consulta FastAPI de servidor a servidor. En el navegador, CORS cubre `Authorization`, `Content-Type` y `X-Reservation-Token` y expone `Retry-After`. Conserva sesiones Bearer, autorización por restaurante y las cabeceras privadas de `/cuenta` y `/reserva/:id`. Prueba preflight y respuestas privadas en el proxy real.
+- **WebSocket.** Gestión convierte el origen HTTPS de la API en WSS, conecta directamente a `/ws` y envía la sesión y el restaurante por el canal. El backend valida el origen y el ámbito. El cliente reintenta la conexión a los tres segundos tras un cierre. Vercel sirve el frontend y el upgrade ocurre en el proxy del backend.
+- **Pública.** El directorio, las fichas y el sitemap son dinámicos. La ficha publica su URL canónica con `PUBLIC_ORIGIN` y conserva la vista embebida, el menú y el formulario de reserva. Los datos SSR se consultan con `no-store`. La ficha y el contenido publicado se consultan en secuencia. Los widgets de disponibilidad pueden añadir hasta 12 consultas únicas en paralelo, con degradación a un estado sin dato si alguna falla. Una API que tarde más de 5 s por consulta degradará el primer acceso o el sitemap. El directorio presenta un aviso de reintento, la ficha distingue `404` de fallos temporales y el sitemap depende de la API. No se añaden reintentos automáticos ni caché de contenido que pueda ocultar cambios publicados.
+- **Gestión PWA.** El manifest y el icono están en `public/`. En build de producción se registra `sw.js`. El worker instala una caché nueva por despliegue, precarga el shell con los archivos estáticos iniciales y elimina versiones anteriores tras activar la nueva. La navegación raíz intenta la red y recupera el shell del mismo worker si está sin conexión. La caché admite solo el shell público y recursos estáticos del mismo origen. Las llamadas a FastAPI y las respuestas RSC quedan fuera. El plano de consulta sin conexión sigue en el almacenamiento local por usuario y restaurante. El cierre de sesión limpia la sesión y elimina el plano asociado al restaurante actual. Los tokens siguen en `localStorage`. Evita usar perfiles compartidos del navegador para cuentas operativas. Comprueba la instalación desde HTTPS y recarga una pestaña antigua si le faltan recursos tras un cambio de versión.
+- **Gemini y visión.** `GEMINI_API_KEY` y `ZOMAK_AI_ENABLED` pertenecen a FastAPI. Para el productor local de visión, configura `--api https://api.example.invalid`, `--restaurant` con el ID asignado y el token de dispositivo en `BETA_VISION_TOKEN` o el nombre especificado por `--token-env`. El productor usa HTTPS contra las rutas de configuración, ingesta y cuadro en vivo. Los modelos y la captura se ejecutan localmente. [Puente de visión](../services/vision/README.md) · [Zomak AI](zomak-ai.md).
+
+### Orden, validación y reversión
+
+1. **DEP-07 propuesto.** Preparar Neon y el servicio FastAPI en Railway o Render, verificar el destino y aplicar Alembic por separado. Confirmar `/ready`, HTTPS y upgrade WSS. Aprovisionar solo los datos de demostración autorizados.
+2. **DEP-08 propuesto.** Confirmar la elegibilidad de Hobby y los permisos de Kamus-Ac. Crear los dos proyectos y sus orígenes, configurar los entornos y conectar Git. Cargar el CORS exacto y el origen público en FastAPI antes de habilitar pruebas desde los navegadores. Validar ambos builds de Vercel, sus URLs y Preview en `develop`.
+3. **DEP-09 propuesto.** Probar en hosting los flujos de usuario y el aislamiento con datos ficticios. Validar reserva, edición/publicación, sitemap y canónica, PWA instalada, reconexión tras reiniciar la API, límites, logs y rollback. Habilitar Gemini solo con autorización y cuota verificadas. Medir el primer acceso tras inactividad en el backend elegido.
+4. **Rollback.** En cada proyecto afectado, selecciona el despliegue anterior conocido en **Deployments → Instant Rollback**. Hobby permite volver al inmediatamente anterior. Comprueba primero que ese build usa orígenes, versión de API y esquema compatibles. El rollback conserva las variables de ese build y no revierte la base. Si cambiaron los orígenes, recompila con valores correctos. Verifica el shell PWA con recarga en línea y posterior consulta offline. Restaura la automatización según el estado de **Production Deployments** y verifica el siguiente push a `main`. [Instant Rollback](https://vercel.com/docs/instant-rollback).
+
+Para reproducir instalación y compilación de los proyectos desde la raíz, usa Node 24 y estas órdenes. `npm run build` coordina los dos builds y utiliza los mismos scripts que cada proyecto de Vercel.
+
+```powershell
+npm ci --include=dev
+npm --prefix apps/gestion ci --include=dev
+npm --prefix apps/publica ci --include=dev
+npm --prefix apps/gestion run build
+npm --prefix apps/publica run build
+npm run build
+npm run typecheck
+npm run lint
+node --test "tests/*.test.js"
+npm run test:e2e
+```
+
+Para probar `next start`, arranca cada frontend desde una terminal distinta con `npm --prefix apps/gestion start` y `npm --prefix apps/publica start`. Usa un FastAPI de prueba aislado. El runner Playwright prepara su propia base SQLite y desactiva Gemini real. Con API disponible, verifica el directorio, una ficha, `/sitemap.xml`, la sesión, el estado En vivo y la publicación. Sin API, vuelve a cargar el directorio y revisa su aviso de error temporal. Para probar la PWA, espera a que el worker controle la página, abre Mesas, desconecta la red y recarga. Luego instala un build nuevo y comprueba en DevTools que Cache Storage pasó a la nueva versión y solo contiene shell y estáticos. La validación de prompts de instalación y HTTPS en equipos reales queda para el hosting.
+
+## Backend FastAPI
 
 Usa Python 3.12 y `uv`. Ejecuta los comandos desde `services/`, donde viven `.python-version`, `pyproject.toml` y `uv.lock`.
 
@@ -162,7 +241,7 @@ El arranque de producción solo inicia la API. Las migraciones y los seeds se ej
 
 En Railway, abre **Variables** del servicio FastAPI y del entorno elegido. Guarda `GEMINI_API_KEY` como variable sellada y configura `ZOMAK_AI_ENABLED` y el modelo en ese mismo servicio. En Render, agrega las variables en **Environment** del Web Service de FastAPI. Vercel solo necesita la URL pública del backend. Conserva un proceso y una réplica de FastAPI para compartir los límites internos de 5 intentos por minuto, 20 por ventana de 24 horas y una generación simultánea. Para desactivar el servicio de IA, fija `ZOMAK_AI_ENABLED=false`, retira la clave y aplica el cambio al backend. `/health` y `/ready` son independientes de Gemini. [Variables de Railway](https://docs.railway.com/variables) · [Variables de Render](https://render.com/docs/configure-environment-variables) · [Configuración completa y prueba manual](zomak-ai.md).
 
-En DEP-06 queda verificar desde el hosting los orígenes, TLS y WebSockets, configurar la observabilidad sin cuerpos ni secretos y comprobar el egreso a Google con una sola propuesta ficticia autorizada. Valida en AI Studio el acceso gratuito del proyecto y el modelo antes de habilitar el asistente. Si se añade otra réplica o se necesita una cuota que sobreviva a reinicios, evalúa un contador compartido.
+Tras publicar el backend, verifica los orígenes, TLS y WebSockets, configura la observabilidad sin cuerpos ni secretos y comprueba el egreso a Google con una sola propuesta ficticia autorizada. Valida en AI Studio el acceso gratuito del proyecto y el modelo antes de habilitar el asistente. Si se añade otra réplica o se necesita una cuota que sobreviva a reinicios, evalúa un contador compartido.
 
 ### Provisionar una instalación de demostración
 

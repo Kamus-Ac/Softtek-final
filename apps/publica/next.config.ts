@@ -1,6 +1,21 @@
 import type { NextConfig } from 'next';
 import { resolve } from 'node:path';
 
+if (process.env.VERCEL) {
+  for (const name of [
+    'NEXT_PUBLIC_BETA_API',
+    'BETA_API_URL',
+    'PUBLIC_ORIGIN',
+    'NEXT_PUBLIC_GESTION_ORIGIN',
+  ]) {
+    const url = URL.parse(process.env[name] ?? '');
+    if (url?.protocol !== 'https:' || url.origin !== process.env[name])
+      throw new Error(
+        `Configura ${name} como origen HTTPS sin ruta ni barra final.`,
+      );
+  }
+}
+
 const fixtureProfile = process.env.VERCEL
   ? ''
   : process.env.RESTAURANT_SIMULATION === '1'

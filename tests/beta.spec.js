@@ -200,6 +200,10 @@ test('PWA conserva el último plano en modo offline y permite consulta', async (
       page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
     )
     .toBe(true);
+  const initialVersion = await page.evaluate(() =>
+    new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v'),
+  );
+  expect(initialVersion).toBeTruthy();
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#view')).toContainText(
@@ -207,4 +211,22 @@ test('PWA conserva el último plano en modo offline y permite consulta', async (
   );
   await expect(page.locator('.tables .table')).toHaveCount(6);
   await context.setOffline(false);
+  await page.evaluate(() =>
+    navigator.serviceWorker.register('/sw.js?v=e2e-update'),
+  );
+  await expect
+    .poll(() => page.evaluate(() => caches.keys()))
+    .toEqual(['restaurant-next-e2e-update']);
+  const cached = await page.evaluate(async () => {
+    const cache = await caches.open('restaurant-next-e2e-update');
+    return (await cache.keys()).map((request) => new URL(request.url).pathname);
+  });
+  expect(cached).toContain('/');
+  expect(
+    cached.every(
+      (path) =>
+        ['/', '/icon.svg', '/manifest.webmanifest'].includes(path) ||
+        path.startsWith('/_next/static/'),
+    ),
+  ).toBe(true);
 });

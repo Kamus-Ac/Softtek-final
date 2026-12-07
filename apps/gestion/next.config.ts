@@ -1,4 +1,15 @@
 import type { NextConfig } from 'next';
+import { randomUUID } from 'node:crypto';
+
+if (process.env.VERCEL) {
+  for (const name of ['NEXT_PUBLIC_BETA_API', 'NEXT_PUBLIC_PUBLIC_ORIGIN']) {
+    const url = URL.parse(process.env[name] ?? '');
+    if (url?.protocol !== 'https:' || url.origin !== process.env[name])
+      throw new Error(
+        `Configura ${name} como origen HTTPS sin ruta ni barra final.`,
+      );
+  }
+}
 
 const fixtureProfile = process.env.VERCEL
   ? ''
@@ -12,6 +23,7 @@ const fixtureProfile = process.env.VERCEL
 const config: NextConfig = {
   agentRules: false,
   env: {
+    ZOMAK_SW_VERSION: process.env.VERCEL_DEPLOYMENT_ID || randomUUID(),
     ZOMAK_FIXTURE_PROFILE: fixtureProfile,
     // Build-time values for disposable local fixtures only.
     ZOMAK_FIXTURE_LOGIN_HINT:

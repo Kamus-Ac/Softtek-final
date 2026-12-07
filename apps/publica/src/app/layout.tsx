@@ -19,7 +19,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <PublicHeader />
           <main className="public-main">{children}</main>
           <footer className="public-footer">
-            Beta local · Reservas de prueba · Horario de Ciudad de México
+            Beta · Reservas de prueba · Horario de Ciudad de México
           </footer>
         </CustomerSession>
       </body>
