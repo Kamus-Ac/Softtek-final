@@ -1,7 +1,7 @@
 """Mesas en vivo: conteo, ocupación y alerta de mesa desatendida.
 
 Flujo por cada análisis (cada `--mesas-cada` segundos, por defecto 30):
-  cuadro → Detectron2 (personas y mesas) → SAM 2.1 opcional (máscaras finas)
+  cuadro → RTMO-s en OpenCV DNN o Keypoint R-CNN (personas) → SAM 2.1 opcional (máscaras finas)
   → rol de cada persona (uniforme o postura, `roles.py`)
   → presencia por zona de mesa de Gestión → `ocupacion.RestaurantMonitor`
   → eventos a `/vision/ingest` (cola persistente) + estado a `/vision/tables-state`.
@@ -297,17 +297,36 @@ class OccupancyWorker:
                 self._busy = False
 
 
-def build_pipeline(args, *, tables: bool = False):
-    """Personas con Keypoint R-CNN (postura) o, para calibrar mesas, Mask R-CNN."""
-    from detectores import Detectron2Detector, KeypointPersonDetector, Pipeline, Sam21BoxRefiner
+def person_backend(args) -> str:
+    """rtmo, pose o caja. `auto` usa RTMO si hay pesos ONNX y si no Keypoint R-CNN."""
+    choice = getattr(args, "personas", "auto") or "auto"
+    if choice == "auto":
+        return "rtmo" if getattr(args, "rtmo_pesos", None) else "pose"
+    return choice
 
-    if tables or getattr(args, "personas", "pose") == "caja":
+
+def build_pipeline(args, *, tables: bool = False):
+    """Mesas: siempre Mask R-CNN (Meta). Personas: RTMO-s en OpenCV DNN, Keypoint R-CNN o Mask R-CNN."""
+    from detectores import (
+        Detectron2Detector,
+        KeypointPersonDetector,
+        Pipeline,
+        RtmoPersonDetector,
+        Sam21BoxRefiner,
+    )
+
+    backend = "caja" if tables else person_backend(args)
+    if backend == "caja":
         detector = Detectron2Detector(
             weights=args.detectron_pesos,
             device=args.dispositivo,
             table_score=getattr(args, "umbral_mesa", 0.3),
             max_table_fraction=getattr(args, "mesa_max", 0.2),
         )
+    elif backend == "rtmo":
+        if not getattr(args, "rtmo_pesos", None):
+            raise SystemExit("--personas rtmo necesita --rtmo-pesos (end2end.onnx de RTMO-s)")
+        detector = RtmoPersonDetector(weights=str(args.rtmo_pesos))
     else:
         detector = KeypointPersonDetector(
             weights=getattr(args, "keypoints_pesos", None), device=args.dispositivo
@@ -342,10 +361,14 @@ def add_model_args(parser) -> None:
     parser.add_argument("--keypoints-pesos", help="Pesos de Keypoint R-CNN (ruta local o URL del model zoo)")
     parser.add_argument(
         "--personas",
-        choices=["pose", "caja"],
-        default="pose",
-        help="pose: Keypoint R-CNN (sentado/de pie real); caja: Mask R-CNN y forma de la caja",
+        choices=["auto", "rtmo", "pose", "caja"],
+        default="auto",
+        help=(
+            "rtmo: RTMO-s en OpenCV DNN (~0.4 s/cuadro en CPU); pose: Keypoint R-CNN de Meta;"
+            " caja: Mask R-CNN y forma de la caja; auto: rtmo si hay --rtmo-pesos, si no pose"
+        ),
     )
+    parser.add_argument("--rtmo-pesos", type=Path, help="end2end.onnx de RTMO-s (OpenMMLab, Apache-2.0)")
     parser.add_argument("--sam-pesos", type=Path, help="sam2.1_hiera_tiny.pt para afinar máscaras (opcional)")
     parser.add_argument("--dispositivo", default="cpu", help="cpu o cuda")
     parser.add_argument(
