@@ -218,3 +218,139 @@ def test_alembic_migration_0001_to_0002_preserves_existing_data(tmp_path, monkey
             except Exception:
                 pass
     engine.dispose()
+
+
+def _iso(moment):
+    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _live(event_type, occurred_at, analysis_id, table_id="t1", seconds=0, reason=None):
+    body = _event(
+        table_id=table_id,
+        event_type=event_type,
+        seconds=seconds,
+        frame=1,
+        analysis_id=analysis_id,
+        occurred_at=_iso(occurred_at),
+        reason=reason,
+    )
+    return {**body, "source": "sam2-live"}
+
+
+def test_live_camera_occupies_alerts_and_closes_without_blocking(client, headers):
+    manager = headers("admin@demo.local")
+    waiter = headers("mesero@demo.local")
+    assert (
+        client.patch("/api/restaurants/demo", headers=manager, json={"thresholdSeconds": 900}).status_code
+        == 200
+    )
+    dev = client.post("/api/restaurants/demo/vision/devices", headers=manager, json={"name": "Cam"}).json()
+    dev_headers = {"Authorization": "Bearer " + dev["token"]}
+    url = "/api/restaurants/demo/vision/ingest"
+    analysis = str(uuid4())
+    seated = datetime.now(UTC) - timedelta(minutes=20)
+
+    # table_occupied solo existe para la fuente en vivo
+    legacy = {**_live("table_occupied", seated, analysis), "source": "sam2-annotated-video"}
+    assert client.post(url, headers=dev_headers, json=legacy).status_code == 400
+
+    # Sin espera suficiente la alerta no se aplica, pero no bloquea la cola (200)
+    early = client.post(
+        url, headers=dev_headers, json=_live("table_unattended", seated, analysis, seconds=900)
+    )
+    assert early.status_code == 200 and early.json()["reason"] == "table_free"
+
+    occupied = client.post(url, headers=dev_headers, json=_live("table_occupied", seated, analysis))
+    assert occupied.json()["applied"] is True, occupied.text
+    t1 = next(
+        t for t in client.get("/api/restaurants/demo/tables", headers=manager).json() if t["id"] == "t1"
+    )
+    assert t1["status"] == "occupied"
+
+    short = _live("table_unattended", seated + timedelta(minutes=5), analysis, seconds=300)
+    assert client.post(url, headers=dev_headers, json=short).json()["reason"] == "below_threshold"
+
+    alert = _live("table_unattended", seated + timedelta(minutes=15), analysis, seconds=900)
+    assert client.post(url, headers=dev_headers, json=alert).json()["applied"] is True
+    events = client.get("/api/restaurants/demo/vision-events", headers=waiter).json()
+    assert events[0]["eventType"] == "table_unattended" and events[0]["tableId"] == "t1"
+    assert events[0]["acknowledgedAt"] is None
+
+    again = _live("table_unattended", seated + timedelta(minutes=16), analysis, seconds=960)
+    assert client.post(url, headers=dev_headers, json=again).json()["reason"] == "alert_already_active"
+
+    served = _live(
+        "table_attended", seated + timedelta(minutes=17), analysis, seconds=1020, reason="waiter_present"
+    )
+    assert client.post(url, headers=dev_headers, json=served).json()["applied"] is True
+    t1 = next(
+        t for t in client.get("/api/restaurants/demo/tables", headers=manager).json() if t["id"] == "t1"
+    )
+    assert t1["status"] == "occupied"
+
+    # La cámara no vuelve a abrir una mesa ya ocupada
+    reopen = _live("table_occupied", seated + timedelta(minutes=18), analysis)
+    assert client.post(url, headers=dev_headers, json=reopen).json()["reason"] == "already_occupied"
+
+
+def _state(captured_at, tables):
+    return {
+        "capturedAt": _iso(captured_at),
+        "frameSeq": 7,
+        "counts": {
+            "tables": len(tables),
+            "occupied": sum(1 for t in tables if t["state"] != "free"),
+            "free": sum(1 for t in tables if t["state"] == "free"),
+            "unattended": sum(1 for t in tables if t["state"] == "unattended"),
+        },
+        "tables": tables,
+    }
+
+
+def test_tables_state_snapshot_roles_and_validation(client, headers):
+    manager = headers("admin@demo.local")
+    waiter = headers("mesero@demo.local")
+    kitchen = headers("cocina@demo.local")
+    url = "/api/restaurants/demo/vision/tables-state"
+    assert client.get(url, headers=waiter).json() == {"status": "offline"}
+    assert client.get(url, headers=kitchen).status_code == 403
+
+    dev = client.post("/api/restaurants/demo/vision/devices", headers=manager, json={"name": "Cam"}).json()
+    dev_headers = {"Authorization": "Bearer " + dev["token"]}
+    now = datetime.now(UTC) - timedelta(seconds=30)
+    tables = [
+        {
+            "tableId": "t1",
+            "label": "Mesa 1",
+            "state": "free",
+            "customers": 0,
+            "waiters": 0,
+            "secondsSinceService": 0,
+        },
+        {
+            "tableId": "t2",
+            "label": "Mesa 2",
+            "state": "unattended",
+            "customers": 3,
+            "waiters": 0,
+            "secondsSinceService": 912.5,
+            "occupiedSince": _iso(now - timedelta(minutes=16)),
+        },
+    ]
+    assert client.post(url, json=_state(now, tables)).status_code == 401
+    bad_counts = {**_state(now, tables), "counts": {"tables": 2, "occupied": 0, "free": 2, "unattended": 0}}
+    assert client.post(url, headers=dev_headers, json=bad_counts).status_code == 400
+    unknown = _state(now, [{**tables[0], "tableId": "zz"}])
+    assert client.post(url, headers=dev_headers, json=unknown).status_code == 400
+
+    assert client.post(url, headers=dev_headers, json=_state(now, tables)).status_code == 200
+    seen = client.get(url, headers=waiter).json()
+    assert seen["status"] == "ready"
+    assert seen["state"]["counts"] == {"tables": 2, "occupied": 1, "free": 1, "unattended": 1}
+    assert seen["state"]["tables"][1]["customers"] == 3
+
+    older = _state(now - timedelta(seconds=5), tables)
+    assert client.post(url, headers=dev_headers, json=older).status_code == 409
+
+    client.delete(f"/api/restaurants/demo/vision/devices/{dev['id']}", headers=manager)
+    assert client.get(url, headers=waiter).json() == {"status": "offline"}

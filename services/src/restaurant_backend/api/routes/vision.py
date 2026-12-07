@@ -11,7 +11,7 @@ from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import utcnow
 from restaurant_backend.database.models import VisionDevice, VisionEvent, VisionSource, Zone
 from restaurant_backend.schemas.inputs import EventInput, ObservationInput, SourceInput, ZoneInput
-from restaurant_backend.services import auth, catalog, vision, vision_device, vision_live
+from restaurant_backend.services import auth, catalog, vision, vision_device, vision_live, vision_tables
 from restaurant_backend.services.serialization import serialize
 from restaurant_backend.vision.rules import validate_polygon
 
@@ -155,6 +155,7 @@ async def revoke_device(rid: str, did: str, request: Request, db: DB, user: Curr
     result = vision_device.revoke_device(db, rid, did)
     await commit(request, db, rid, "vision")
     request.app.state.live_vision.revoke(rid, did)
+    request.app.state.table_states.revoke(rid, did)
     return result
 
 
@@ -217,3 +218,47 @@ async def device_ingest(rid: str, request: Request, db: DB):
         if result["applied"]:
             await request.app.state.hub.broadcast(rid, "tables")
     return result
+
+
+@router.get("/vision/tables-state")
+def tables_state(rid: str, request: Request, db: DB, user: CurrentUser):
+    """Conteo de mesas y ocupación según la cámara; lo ven meseros y gerencia."""
+    auth.authorize(user, rid, auth.SERVICE)
+    require(catalog.restaurant(db, rid).active, "Restaurante inactivo", 403)
+    item = request.app.state.table_states.latest(rid)
+    if item:
+        device = db.get(VisionDevice, item[0])
+        if device and device.active and device.restaurant_id == rid:
+            return {"status": "ready", "state": {**item[1], "cameraId": item[0]}}
+    return {"status": "offline"}
+
+
+@router.post("/vision/tables-state")
+async def publish_tables_state(rid: str, request: Request):
+    authorization = request.headers.get("authorization", "")
+    sessions = request.app.state.database.sessions
+
+    def active_tables():
+        with sessions() as db:
+            device = vision_device.authenticate_device(db, rid, authorization)
+            config = vision_device.device_config(db, rid)
+            return device.id, {t["id"] for t in config["tables"]}
+
+    await run_in_threadpool(active_tables)
+    body = bytearray()
+    async for chunk in request.stream():
+        require(len(body) + len(chunk) <= vision_live.MAX_BODY_BYTES, "Estado demasiado grande", 413)
+        body.extend(chunk)
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        require(False, "Cuerpo JSON inválido")
+
+    def publish():
+        camera_id, table_ids = active_tables()
+        state, captured_at = vision_tables.validate_state(payload, table_ids)
+        request.app.state.table_states.publish(rid, camera_id, state, captured_at)
+
+    await run_in_threadpool(publish)
+    await request.app.state.hub.broadcast(rid, "tables-state")
+    return {"ok": True}

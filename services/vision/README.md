@@ -239,3 +239,84 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/visi
 | Inferencia real SAM 2.1 por ventanas (`window=8`, 16 cuadros, 1 mesa + 2 personas, 2.ª persona entra en cuadro 13) | **0.066 FPS** promedio (**15 059 ms/cuadro**; Ventana 1 con 2 objetos: ~10.6 s/cuadro; Ventana 2 con 3 objetos: ~15.1 s/cuadro; 16/16 `ready`, 0 `degraded`) |
 | Clip MP4 local (`--record`, 16 cuadros, sin audio) | `/tmp/softtek-live-pilot.mp4` — **525 995 bytes**, `verified_playable: true` |
 | Validación física Nikon D3200 por USB | **Pendiente** hasta disponer del cable USB de datos (lógica probada contra servidor HTTP local simulado en `test_live.py`) |
+
+---
+
+## Mesas en vivo: conteo, ocupación y alerta de mesa desatendida
+
+`live.py --mesas` detecta solo, sin marcar puntos a mano, a las personas y las mesas del salón. Decide qué mesas están ocupadas y avisa a meseros y gerencia cuando una mesa ocupada pasa el umbral del restaurante sin que llegue nadie del staff. El umbral se configura en Gestión; para 15 min usa `900` s.
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Detección | `detectores.py` | **Detectron2** (Meta FAIR, Mask R-CNN R50-FPN COCO) encuentra `person` y `dining table`. **SAM 2.1 Tiny** (opcional) afina sus máscaras con las cajas como indicaciones. |
+| Staff o cliente | `roles.py` | Con **uniforme** calibrado, solo quien lo lleva cuenta como staff. Sin uniforme decide la **postura**: el staff atiende de pie (caja alta respecto a la mesa) y el cliente está sentado. |
+| Ocupación y temporizador | `ocupacion.py` | Cuenta clientes y staff por zona de mesa de Gestión. La mesa se ocupa tras 10 s con clientes y se libera tras 60 s vacía, para que no parpadee. El temporizador se reinicia cuando aparece staff en la zona. Al llegar al umbral abre la alerta; la cierra la llegada del staff o la salida de los clientes. |
+| Envío | `mesas_vivo.py` | Cada `--mesas-cada` s (30 por defecto) analiza el cuadro más reciente en otro hilo, sin frenar el video. Manda eventos a `/vision/ingest` por la cola persistente y el conteo con la imagen anotada a `/vision/tables-state`. |
+
+En la API, la fuente `sam2-live`:
+- abre la visita de una mesa libre que la cámara ve ocupada (`table_occupied`), pero nunca la libera: eso sigue siendo al cobrar;
+- nunca bloquea la cola: un evento que no aplica (mesa libre, umbral distinto, alerta ya abierta) responde `applied: false` con su motivo.
+
+La alerta usa el flujo que ya existía: la mesa pasa a "esperando" y se notifica por WebSocket. En Gestión, la pestaña **Alertas** (meseros y gerencia) y **Visión y zonas** muestran el panel "Mesas según la cámara" con el conteo, el estado de cada mesa y la imagen analizada. Con "Activar sonido" el navegador además pide permiso para mostrar un aviso del sistema, por ejemplo "Mesa t2 lleva 15 min sin atención".
+
+### 1. Instalar Detectron2 en el entorno de SAM 2 (WSL, CPU)
+
+```bash
+cd ~/sam2
+sudo apt-get install -y build-essential python3-dev
+.venv/bin/pip install --no-build-isolation 'git+https://github.com/facebookresearch/detectron2.git'
+.venv/bin/python -c "import detectron2, sam2; print('ok')"
+```
+
+La primera ejecución descarga los pesos de Mask R-CNN del model zoo de Meta (`dl.fbaipublicfiles.com`, unos 170 MB) a `~/.torch/iopath_cache`. Sin internet, pásalos con `--detectron-pesos /ruta/model_final_f10217.pkl`.
+
+### 2. Calibrar las mesas una sola vez
+
+Toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada para incluir sillas y comensales.
+
+```bash
+proyecto=/mnt/c/Users/acman/Desktop/Softtek-final
+.venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" calibrar \
+  --imagen /tmp/salon.jpg --salida /tmp/salon-mesas.jpg
+# Si la propuesta se ve bien, guárdala en Gestión con una sesión de gerente:
+BETA_MANAGER_TOKEN=... .venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" calibrar \
+  --imagen /tmp/salon.jpg --aplicar
+```
+
+Las zonas se asignan en orden de lectura (arriba-abajo, izquierda-derecha) a las mesas activas ordenadas por nombre. Revisa y corrige cada zona en **Gestión > Visión y zonas**. Si se detectan más mesas de las que hay en Gestión, crea las faltantes y vuelve a aplicar.
+
+### 3. (Opcional) Calibrar el uniforme
+
+Con una foto en la que se vea a alguien del staff:
+
+```bash
+.venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" uniforme --imagen /tmp/staff.jpg
+# Si hay varias personas, indica la caja del staff: --caja X1 Y1 X2 Y2
+```
+
+Se guarda en `services/vision/data/mesas.json`, fuera de Git. En ese archivo también puedes ajustar `occupy_after_sec`, `free_after_sec` y, dentro de `roles`, `standing_aspect` y `standing_table_ratio`.
+
+### 4. Probar un cuadro y medir el tiempo
+
+```bash
+BETA_VISION_TOKEN=... .venv/bin/python -B "$proyecto/services/vision/mesas_vivo.py" probar \
+  --imagen /tmp/salon.jpg --salida /tmp/salon-analizado.jpg \
+  --sam-pesos checkpoints/sam2.1_hiera_tiny.pt
+```
+
+La salida JSON incluye `ms` (tiempo de detección más afinado), cada persona con su rol y motivo, y el conteo. Sin `--sam-pesos` se usan las máscaras de Mask R-CNN.
+
+### 5. Ejecutar en vivo
+
+```bash
+BETA_VISION_TOKEN=... OMP_NUM_THREADS=4 .venv/bin/python -B "$proyecto/services/vision/live.py" \
+  --source usb --digicam-url http://127.0.0.1:5513/liveview.jpg \
+  --api http://127.0.0.1:3150 --restaurant demo \
+  --mesas --mesas-cada 30 --mesas-sam-pesos checkpoints/sam2.1_hiera_tiny.pt
+```
+
+Con la fuente de prueba usa `--source sample --frames ...`. Para ensayar la alerta sin esperar 15 min, baja temporalmente el umbral en Gestión (mínimo 15 s) y vuelve a `900` para la demo real. El umbral se lee al arrancar.
+
+**Límites conocidos:** el análisis cada 30-60 s no sigue identidades entre cuadros. Sin uniforme calibrado, un cliente de pie junto a su mesa (llegando o yéndose) puede contarse como staff y reiniciar el temporizador; calibrar el uniforme lo evita. Mask R-CNN detecta mejor desde una vista elevada en diagonal que desde arriba. Aún no hay tiempos medidos en la laptop de la demo: mídelos con `probar` (paso 4).
+
+Pruebas sin modelos: `python -B -m unittest test_ocupacion test_mesas_vivo -v` desde `services/vision` (las de `test_mesas_vivo` se omiten si no hay numpy y Pillow).

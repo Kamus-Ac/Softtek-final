@@ -199,6 +199,33 @@ export function useWorkspace() {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let ws: WebSocket;
+    const seenAlerts = new Set<string>();
+    // Aviso a meseros y gerencia: mesa ocupada sin atención por encima del umbral.
+    const announceUnattended = async () => {
+      try {
+        const events = await api.request<VisionEvent[]>(
+          base + '/vision-events',
+        );
+        const fresh = events.find(
+          (event) =>
+            event.eventType === 'table_unattended' &&
+            !event.acknowledgedAt &&
+            !seenAlerts.has(event.id),
+        );
+        events.forEach((event) => seenAlerts.add(event.id));
+        if (!fresh || !active) return;
+        const wait = Math.floor((fresh.payload.secondsSinceService || 0) / 60);
+        const message = `Mesa ${fresh.tableId} lleva ${wait} min sin atención`;
+        setToast(message);
+        if (
+          typeof Notification !== 'undefined' &&
+          Notification.permission === 'granted'
+        )
+          new Notification('Zomak · Mesa sin atender', { body: message });
+      } catch {
+        // El aviso es complementario: la alerta sigue en la pestaña Alertas.
+      }
+    };
     const connect = () => {
       ws = new WebSocket(
         (process.env.NEXT_PUBLIC_BETA_API || 'http://127.0.0.1:3150').replace(
@@ -216,6 +243,9 @@ export function useWorkspace() {
           setConnection('En vivo');
           return;
         }
+        // El estado de mesas llega cada análisis; su panel ya lo consulta solo.
+        if (result.entity === 'tables-state') return;
+        if (result.entity === 'vision-events') void announceUnattended();
         if (String(result.entity).startsWith('vision')) {
           setToast('Actualización de visión recibida');
           if (audio.current) {
@@ -246,7 +276,7 @@ export function useWorkspace() {
       clearTimeout(timer);
       ws?.close();
     };
-  }, [session, rid, offline]);
+  }, [session, rid, offline, api, base]);
 
   useEffect(() => {
     const reconnect = () => {
@@ -382,7 +412,13 @@ export function useWorkspace() {
     enableSound: async () => {
       audio.current = new AudioContext();
       await audio.current.resume();
-      setToast('Sonido activado');
+      // Mismo gesto del usuario: permiso para avisos de mesas sin atender.
+      if (
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'default'
+      )
+        await Notification.requestPermission();
+      setToast('Sonido y avisos activados');
     },
   };
 }

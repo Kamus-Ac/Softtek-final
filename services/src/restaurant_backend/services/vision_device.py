@@ -19,11 +19,17 @@ from restaurant_backend.database.models import (
     VisionTracking,
     Zone,
 )
+from restaurant_backend.modules.floor.models import TableControl
 from restaurant_backend.services import catalog
 
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$")
 BEARER_RE = re.compile(r"^Bearer ([a-f0-9]{64})$")
+VIDEO_SOURCE = "sam2-annotated-video"
+# Productor en vivo (live.py + ocupacion.py): puede abrir mesas y nunca bloquea su cola
+# con un rechazo permanente; los conflictos se responden con applied=false y un motivo.
+LIVE_SOURCE = "sam2-live"
+SOURCES = (VIDEO_SOURCE, LIVE_SOURCE)
 
 
 def _device_view(row: VisionDevice) -> dict:
@@ -149,7 +155,8 @@ def validate_tracked_event(data: object) -> datetime:
     require(isinstance(table_id, str) and 1 <= len(table_id.strip()) <= 200, "Mesa inválida")
     event_type = obj["eventType"]
     require(
-        event_type in ("table_unattended", "table_attended") and obj["source"] == "sam2-annotated-video",
+        (event_type in ("table_unattended", "table_attended") and obj["source"] in SOURCES)
+        or (event_type == "table_occupied" and obj["source"] == LIVE_SOURCE),
         "Tipo o fuente de visión inválido",
     )
     occurred_at = _parse_iso_utc(obj["occurredAt"])
@@ -180,6 +187,53 @@ def validate_tracked_event(data: object) -> datetime:
 
 def _canonical_fingerprint(data: dict) -> str:
     return digest(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+
+
+def _track(db, rid, table_id, state, occurred_at, analysis_id, device_id):
+    """Registra la última observación aplicada de la cámara sin tocar una alerta abierta."""
+    if state:
+        state.occurred_at = occurred_at
+        state.analysis_id = analysis_id
+        state.device_id = device_id
+    else:
+        db.add(
+            VisionTracking(
+                restaurant_id=rid,
+                table_id=table_id,
+                occurred_at=occurred_at,
+                analysis_id=analysis_id,
+                device_id=device_id,
+                alert_id=None,
+                previous_status=None,
+            )
+        )
+
+
+def _occupy_from_camera(db: Session, rid: str, table: Table, occurred_at: datetime) -> str:
+    """Abre la visita de una mesa libre que la cámara ve ocupada.
+
+    La cámara nunca libera mesas: eso ocurre al cobrar en Gestión. Si la mesa ya
+    está ocupada, en limpieza o bloqueada, la observación se registra sin efecto.
+    """
+    if table.status != "free":
+        return "already_occupied"
+    control = db.get(TableControl, table.id)
+    if control is not None and control.restaurant_id == rid and control.availability != "ready":
+        return "table_not_ready"
+    visit = db.scalar(
+        select(TableVisit).where(
+            TableVisit.restaurant_id == rid,
+            TableVisit.table_id == table.id,
+            TableVisit.closed_at.is_(None),
+        )
+    )
+    if not visit:
+        db.add(TableVisit(restaurant_id=rid, table_id=table.id, opened_at=occurred_at))
+    table.status = "occupied"
+    table.occupied_at = occurred_at
+    # El temporizador de atención empieza cuando se sientan, no cuando llega el evento.
+    table.last_service_at = occurred_at
+    return "applied"
 
 
 def ingest_tracked_event(db: Session, rid: str, device: VisionDevice, data: object) -> dict:
@@ -214,12 +268,12 @@ def ingest_tracked_event(db: Session, rid: str, device: VisionDevice, data: obje
         reason = "stale"
 
     received_at = utcnow()
-    if reason == "applied" and event_type == "table_unattended":
-        require(table.status != "free", "Ocupa la mesa desde Gestión antes de enviar una alerta", 409)
-        require(
-            payload["secondsSinceService"] >= rest.threshold_seconds,
-            "La espera no alcanza el umbral del restaurante",
-        )
+    live = source == LIVE_SOURCE
+    if reason == "applied" and event_type == "table_occupied":
+        reason = _occupy_from_camera(db, rid, table, occurred_at)
+        if reason == "applied":
+            _track(db, rid, table.id, state, occurred_at, analysis_id, device.id)
+    elif reason == "applied" and event_type == "table_unattended":
         active_alert = db.scalar(
             select(VisionEvent).where(
                 VisionEvent.restaurant_id == rid,
@@ -228,44 +282,58 @@ def ingest_tracked_event(db: Session, rid: str, device: VisionDevice, data: obje
                 VisionEvent.acknowledged_at.is_(None),
             )
         )
-        require(
-            active_alert is None,
-            "La mesa ya tiene una alerta activa; resuélvela antes de iniciar otro análisis",
-            409,
-        )
-        severity = "critical" if payload["secondsSinceService"] >= rest.threshold_seconds * 2 else "warning"
-        db.add(
-            VisionEvent(
-                id=event_id,
-                restaurant_id=rid,
-                table_id=table.id,
-                event_type=event_type,
-                severity=severity,
-                source=source,
-                payload_json=json.dumps({**payload, "analysisId": analysis_id}),
-                occurred_at=occurred_at,
+        if live and table.status == "free":
+            reason = "table_free"
+        elif live and payload["secondsSinceService"] < rest.threshold_seconds:
+            reason = "below_threshold"
+        elif live and active_alert is not None:
+            reason = "alert_already_active"
+        if reason == "applied":
+            require(table.status != "free", "Ocupa la mesa desde Gestión antes de enviar una alerta", 409)
+            require(
+                payload["secondsSinceService"] >= rest.threshold_seconds,
+                "La espera no alcanza el umbral del restaurante",
             )
-        )
-        previous_status = "occupied" if table.status == "waiting" else table.status
-        table.status = "waiting"
-        if state:
-            state.occurred_at = occurred_at
-            state.analysis_id = analysis_id
-            state.device_id = device.id
-            state.alert_id = event_id
-            state.previous_status = previous_status
-        else:
+            require(
+                active_alert is None,
+                "La mesa ya tiene una alerta activa; resuélvela antes de iniciar otro análisis",
+                409,
+            )
+            severity = (
+                "critical" if payload["secondsSinceService"] >= rest.threshold_seconds * 2 else "warning"
+            )
             db.add(
-                VisionTracking(
+                VisionEvent(
+                    id=event_id,
                     restaurant_id=rid,
                     table_id=table.id,
+                    event_type=event_type,
+                    severity=severity,
+                    source=source,
+                    payload_json=json.dumps({**payload, "analysisId": analysis_id}),
                     occurred_at=occurred_at,
-                    analysis_id=analysis_id,
-                    device_id=device.id,
-                    alert_id=event_id,
-                    previous_status=previous_status,
                 )
             )
+            previous_status = "occupied" if table.status == "waiting" else table.status
+            table.status = "waiting"
+            if state:
+                state.occurred_at = occurred_at
+                state.analysis_id = analysis_id
+                state.device_id = device.id
+                state.alert_id = event_id
+                state.previous_status = previous_status
+            else:
+                db.add(
+                    VisionTracking(
+                        restaurant_id=rid,
+                        table_id=table.id,
+                        occurred_at=occurred_at,
+                        analysis_id=analysis_id,
+                        device_id=device.id,
+                        alert_id=event_id,
+                        previous_status=previous_status,
+                    )
+                )
     elif reason == "applied":
         if (
             not state

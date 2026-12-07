@@ -62,6 +62,36 @@
         }
       }
     },
+    "/api/restaurants/{restaurantId}/vision/tables-state": {
+      "parameters": [
+        { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "get": {
+        "operationId": "getVisionTablesState",
+        "x-roles": ["platform_admin", "owner", "gerente", "mesero"],
+        "description": "Conteo de mesas, ocupación y espera según la cámara (live.py --mesas). Lo ven meseros y gerencia. Es una vista en memoria que caduca a los 10 min y desaparece al revocar el dispositivo.",
+        "responses": {
+          "200": {
+            "description": "Último estado o señal ausente",
+            "content": { "application/json": { "examples": { "offline": { "value": { "status": "offline" } } } } }
+          },
+          "401": { "description": "Sesión inválida o revocada" },
+          "403": { "description": "Rol o restaurante fuera de permiso" }
+        }
+      },
+      "post": {
+        "operationId": "publishVisionTablesState",
+        "security": [{ "visionDevice": [] }],
+        "description": "Publica el último análisis de mesas: capturedAt, frameSeq opcional, counts {tables, occupied, free, unattended} coherente con tables, y tables[] con tableId activo, label, state (free|occupied|unattended), customers, waiters, secondsSinceService y occupiedSince opcional. annotatedJpeg opcional (<= 700000 B). Debe avanzar en el tiempo y tener menos de 10 min. No cambia mesas ni crea alertas: eso va por /vision/ingest.",
+        "responses": {
+          "200": { "description": "Estado aceptado", "content": { "application/json": { "example": { "ok": true } } } },
+          "400": { "description": "Estado, conteo, mesa o JPEG inválidos" },
+          "401": { "description": "Credencial de dispositivo inválida o revocada" },
+          "409": { "description": "Estado vencido o fuera de orden" },
+          "413": { "description": "Cuerpo o JPEG por encima del límite" }
+        }
+      }
+    },
     "/api/restaurants/{restaurantId}/vision/source": {
       "parameters": [
         {
@@ -3380,7 +3410,8 @@
           "eventType": {
             "enum": [
               "table_unattended",
-              "table_attended"
+              "table_attended",
+              "table_occupied"
             ]
           },
           "occurredAt": {
@@ -3388,7 +3419,10 @@
             "format": "date-time"
           },
           "source": {
-            "const": "sam2-annotated-video"
+            "enum": [
+              "sam2-annotated-video",
+              "sam2-live"
+            ]
           },
           "payload": {
             "type": "object",
@@ -3447,6 +3481,22 @@
                       "reason"
                     ]
                   }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "eventType": {
+                  "const": "table_occupied"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "source": {
+                  "const": "sam2-live"
                 }
               }
             }

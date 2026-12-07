@@ -252,6 +252,7 @@ def run_live_session(
     save_annotated_dir: Path | None = None,
     sleep=time.sleep,
     clock=time.monotonic,
+    occupancy=None,
 ) -> dict:
     """Bucle único de captura que alimenta publicación en vivo, SAM por ventanas y grabación local.
 
@@ -342,6 +343,8 @@ def run_live_session(
 
             stats["captured"] += 1
             _record_frame(frame)
+            if occupancy is not None:
+                occupancy.submit(frame)
             if async_sam is not None:
                 async_sam.submit_if_idle(frame)
                 status = async_sam.last_status
@@ -372,6 +375,9 @@ def run_live_session(
         if async_sam is None:
             _flush_sam_window()
     finally:
+        if occupancy is not None:
+            occupancy.close()
+            stats["mesas"] = {**occupancy.stats, "estado": occupancy.last_snapshot}
         if async_sam is not None:
             async_sam.close()
             stats["sam_ready"] += async_sam.last_ready_count
@@ -392,6 +398,41 @@ def run_live_session(
         stats["sam_avg_fps"] = sam_engine.avg_inference_fps
         stats["sam_avg_latency_ms"] = sam_engine.avg_latency_ms
     return stats
+
+
+def _build_occupancy(args, source):
+    """Prepara el análisis de mesas con las dimensiones reales de la cámara."""
+    from types import SimpleNamespace
+
+    from bridge import DEFAULT_OUTBOX, BetaClient
+    from detectores import decode_rgb
+    from mesas_vivo import DEFAULT_SETTINGS, build_worker
+
+    frame = None
+    for _ in range(20):
+        frame = source.next_frame()
+        if frame is not None:
+            break
+        time.sleep(max(0.25, getattr(source, "next_retry_delay", 0.25)))
+    if frame is None:
+        raise CaptureError("No llegó ningún cuadro de la cámara para calibrar las mesas")
+    height, width = decode_rgb(frame.jpeg).shape[:2]
+    client = BetaClient(args.api, os.environ.get(args.token_env, ""), args.restaurant)
+    options = SimpleNamespace(
+        detectron_pesos=args.detectron_pesos,
+        sam_pesos=args.mesas_sam_pesos,
+        dispositivo=args.sam_device,
+        mesas_config=args.mesas_config or DEFAULT_SETTINGS,
+        mesas_cada=args.mesas_cada,
+        outbox=args.outbox or DEFAULT_OUTBOX,
+    )
+    worker = build_worker(options, client, width=width, height=height)
+    print(
+        f"Mesas: {len(worker.monitor.zones)} zonas de Gestión, umbral {worker.monitor.threshold_sec:.0f} s,"
+        f" análisis cada {args.mesas_cada:.0f} s, analysis_id={worker.analysis_id}",
+        file=sys.stderr,
+    )
+    return worker
 
 
 def main() -> None:
@@ -425,6 +466,16 @@ def main() -> None:
         type=Path,
         help="Guardar los JPEG anotados generados por SAM 2.1 (fuera de Git)",
     )
+    parser.add_argument(
+        "--mesas",
+        action="store_true",
+        help="Detectar personas y mesas (Detectron2 + SAM 2.1) y alertar mesas desatendidas",
+    )
+    parser.add_argument("--mesas-cada", type=float, default=30.0, help="Segundos entre análisis de mesas")
+    parser.add_argument("--detectron-pesos", help="Pesos Mask R-CNN (ruta local o URL del model zoo)")
+    parser.add_argument("--mesas-sam-pesos", type=Path, help="sam2.1_hiera_tiny.pt para afinar máscaras")
+    parser.add_argument("--mesas-config", type=Path, help="JSON de ajustes de mesas (uniforme, histéresis)")
+    parser.add_argument("--outbox", type=Path, help="Cola persistente de eventos (por defecto data/)")
     parser.add_argument("--record", action="store_true", help="Activar grabación local explícita sin audio")
     parser.add_argument("--record-dir", type=Path, default=DEFAULT_CLIPS_DIR)
     parser.add_argument("--record-name", help="Nombre .mp4 explícito del clip")
@@ -464,6 +515,14 @@ def main() -> None:
                 device=args.sam_device,
             )
 
+        occupancy = None
+        if args.mesas:
+            if not args.api:
+                raise ValueError("--mesas necesita --api: las zonas y el umbral vienen de Gestión")
+            if args.sam_pesos or args.sam_seeds or args.annotated_dir:
+                raise ValueError("--mesas no se combina con --sam-seeds ni --annotated-dir")
+            occupancy = _build_occupancy(args, source)
+
         recorder = None
         if args.record:
             recorder = ClipRecorder(
@@ -483,6 +542,7 @@ def main() -> None:
             recorder=recorder,
             annotated_dir=args.annotated_dir,
             save_annotated_dir=args.save_annotated_dir,
+            occupancy=occupancy,
         )
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     except (AuthFatalError, BridgeError, CaptureError, RecorderError, ValueError, OSError) as err:
