@@ -64,6 +64,7 @@ def main():
     )
     parser.add_argument("--port", type=int, help="Puerto local (por defecto: 3150)")
     parser.add_argument("--reload", action="store_true")
+    parser.add_argument("--visual", action="store_true", help="Escena visual al crear simulación nueva")
     parser.add_argument("--api", default="http://127.0.0.1:3150")
     parser.add_argument("--name", help="Nombre del administrador inicial")
     parser.add_argument("--email", help="Correo del administrador inicial")
@@ -71,6 +72,8 @@ def main():
         "--confirm-demo", action="store_true", help="Autoriza cargar datos ficticios en esta base"
     )
     args = parser.parse_args()
+    if args.visual and args.command != "seed-simulation":
+        parser.error("--visual solo corresponde a seed-simulation")
     try:
         settings = Settings()
     except (ValidationError, SettingsError) as error:
@@ -150,7 +153,7 @@ def main():
         database = Database(settings.database_url)
         try:
             with database.sessions.begin() as db:
-                result = seed_simulation(db, settings)
+                result = seed_simulation(db, settings, visual=args.visual)
         finally:
             database.engine.dispose()
         print(json.dumps(result))

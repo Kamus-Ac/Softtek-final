@@ -64,6 +64,51 @@ class GuestInput(Input):
     guest_count: int | None = Field(ge=0, le=30)
 
 
+class MealInput(Input):
+    expected_revision: int = Field(ge=0)
+    phase: Literal["unknown", "dining", "finishing"]
+
+
+class PlaceState(Input):
+    place: int = Field(ge=1, le=30)
+    state: Literal["waiting", "eating", "finished", "dirty", "clear"]
+
+
+class PlacesInput(Input):
+    expected_revision: int = Field(ge=0)
+    places: list[PlaceState] = Field(max_length=30)
+
+    @model_validator(mode="after")
+    def unique_places(self):
+        if len({row.place for row in self.places}) != len(self.places):
+            raise ValueError("No repetir un lugar")
+        return self
+
+
+class PlacesResponse(Input):
+    revision: int
+    updated_at: datetime
+    source: Literal["manual"] = "manual"
+    places: list[PlaceState]
+
+
+class MealResponse(Input):
+    phase: Literal["unknown", "dining", "finishing"]
+    revision: int
+    updated_at: datetime
+
+
+class ServiceOrderResponse(Input):
+    id: str
+    revision: int = Field(default=0, ge=0)
+    item: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    ready_preparations: int | None = Field(default=None, ge=0)
+    served_preparations: int | None = Field(default=None, ge=0)
+
+
 class LayoutResponse(Input):
     schema_version: Literal[1]
     revision: int = Field(ge=0)
@@ -86,6 +131,8 @@ class ActiveVisitResponse(Input):
     guest_count: int | None
     guest_source: Literal["manual", "reservation"] | None
     guest_updated_at: datetime | None
+    meal: MealResponse | None = None
+    visual: PlacesResponse | None = None
 
 
 class FloorTableResponse(Input):
@@ -102,6 +149,7 @@ class FloorTableResponse(Input):
     control_revision: int
     active_orders: int
     active_visit: ActiveVisitResponse | None
+    service_orders: list[ServiceOrderResponse]
 
 
 class FloorStateResponse(Input):

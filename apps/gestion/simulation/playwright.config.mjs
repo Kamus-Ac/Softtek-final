@@ -14,9 +14,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'node scripts/start-simulation.mjs --fresh',
+    command: 'node scripts/start-simulation.mjs --fresh --qa',
     cwd: '../../..',
-    url: 'http://127.0.0.1:5185/la-terraza-simulacion',
+    url: 'http://127.0.0.1:15185/la-terraza-simulacion',
     timeout: 120000,
     reuseExistingServer: false,
   },

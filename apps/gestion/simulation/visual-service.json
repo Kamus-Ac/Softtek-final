@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "note": "Escena ficticia, manual y esquemática. No demuestra detección por cámara.",
+  "tables": [
+    {
+      "tableId": "sim-t1",
+      "guests": 2,
+      "addServedOrder": true,
+      "phase": "finishing",
+      "places": [
+        { "place": 1, "state": "finished" },
+        { "place": 2, "state": "dirty" }
+      ]
+    },
+    {
+      "tableId": "sim-t3",
+      "guests": 3,
+      "addServedOrder": true,
+      "places": [
+        { "place": 1, "state": "eating" },
+        { "place": 2, "state": "dirty" },
+        { "place": 3, "state": "waiting" }
+      ]
+    },
+    {
+      "tableId": "sim-t4",
+      "guests": 4,
+      "places": [
+        { "place": 1, "state": "waiting" },
+        { "place": 2, "state": "waiting" }
+      ]
+    },
+    {
+      "tableId": "sim-t6",
+      "guests": 3,
+      "places": [
+        { "place": 1, "state": "finished" },
+        { "place": 2, "state": "clear" }
+      ]
+    }
+  ]
+}

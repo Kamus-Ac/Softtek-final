@@ -1,6 +1,7 @@
 from datetime import date, time
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -59,17 +60,22 @@ class ProductInput(Input):
     name: Name
     category: Name = "General"
     description: str = Field(default="", max_length=1000)
-    price_cents: int = Field(ge=0)
+    price_cents: int = Field(ge=0, le=2_147_483_647, strict=True)
     active: bool = True
 
 
 class OrderLine(Input):
     product_id: str
-    quantity: int = Field(ge=1, le=99)
+    quantity: int = Field(ge=1, le=99, strict=True)
+    notes: str = Field(default="", max_length=500)
+    choices: list[str] = Field(default_factory=list, max_length=160)
+    options_revision: int | None = Field(default=None, ge=0, strict=True)
+    expected_unit_cents: int | None = Field(default=None, ge=0, strict=True)
 
 
 class OrderInput(Input):
     table_id: str
+    client_request_id: UUID | None = None
     notes: str = Field(default="", max_length=500)
     items: list[OrderLine] = Field(min_length=1, max_length=40)
 
@@ -81,7 +87,7 @@ class Transition(Input):
 class Slot(Input):
     date: date
     time: time
-    guests: int = Field(ge=1, le=30)
+    guests: int = Field(ge=1, le=30, strict=True)
 
 
 class Booking(Slot):
