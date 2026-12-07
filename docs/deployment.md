@@ -94,17 +94,15 @@ Los lanzadores de pruebas pueden usar `ENVIRONMENT=test`, un `DATABASE_URL` que 
 
 ### PostgreSQL local con Docker Compose
 
-1. Instala [Docker Desktop](https://docs.docker.com/desktop/) si hace falta y ábrelo. En Windows, espera a que el motor de contenedores Linux esté operativo. Los comandos siguientes se ejecutan desde la raíz del repositorio y son compatibles con PowerShell 5.1.
+1. Instala [Docker Desktop](https://docs.docker.com/desktop/) si hace falta y ábrelo. En Windows, espera a que el motor de contenedores Linux esté operativo. Desde la raíz, `npm.cmd run setup:env` prepara los archivos faltantes de una copia nueva con la misma contraseña de Compose en FastAPI. Si ya tienes un volumen, conserva o recupera los valores con que lo inicializaste. Los comandos siguientes se ejecutan desde la raíz y son compatibles con PowerShell 5.1. [Configuración del equipo](team-onboarding.md#configurar-y-ejecutar-en-local).
 
    ```powershell
    docker version
    docker compose version
-   if (-not (Test-Path -LiteralPath '.env')) {
-       Copy-Item -LiteralPath '.env.example' -Destination '.env'
-   }
+   npm.cmd run setup:env
    ```
 
-2. Edita el `.env` **de la raíz** y asigna una contraseña local larga, distinta de cualquier credencial de producción, a `POSTGRES_PASSWORD`. `POSTGRES_DB` y `POSTGRES_USER` tienen el valor predeterminado `zomak_dev`. Cambia `POSTGRES_PORT` si `5433` está ocupado. El puerto interno sigue siendo `5432` y el externo solo se publica en `127.0.0.1`. Git ignora el archivo `.env` local.
+2. Si preparas la configuración a mano, copia `.env.example` en el `.env` **de la raíz** si falta y asigna a `POSTGRES_PASSWORD` una contraseña local larga y exclusiva. `POSTGRES_DB` y `POSTGRES_USER` tienen el valor predeterminado `zomak_dev`. Cambia `POSTGRES_PORT` si `5433` está ocupado y actualiza también la URL de FastAPI. El puerto interno sigue siendo `5432` y el externo solo se publica en `127.0.0.1`. Git ignora el archivo `.env` local.
 
    Si usas caracteres con significado para el archivo `.env`, como `$`, escribe la contraseña entre comillas simples para evitar interpolación. Las comillas delimitan el valor y no forman parte de la contraseña. Para simplificar la configuración, también puedes usar una contraseña aleatoria con letras, números, guiones y guiones bajos.
 

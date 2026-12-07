@@ -27,6 +27,8 @@ Con el esquema migrado y un `DATABASE_URL` explícito, ejecuta `bootstrap-admin 
 
 En desarrollo se usa `services/data/beta.sqlite` cuando no se configura `DATABASE_URL`. PostgreSQL local es optativo. Sigue la [guía de Docker Compose](deployment.md#postgresql-local-con-docker-compose) para levantar la base en `127.0.0.1:5433`. El `.env` de la raíz configura el contenedor. El backend lee `DATABASE_URL` de `services/.env` o del entorno del proceso.
 
+Desde la raíz, `npm run setup:env` genera el perfil PostgreSQL local cuando faltan los archivos y conserva una configuración existente. Para Neon Testing usa un acceso individual autorizado y una conexión pooled con TLS en una sesión separada. El entorno del proceso tiene prioridad sobre `services/.env`. [Configuración del equipo](team-onboarding.md#configurar-y-ejecutar-en-local).
+
 Para seleccionar PostgreSQL, usa `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5433/DATABASE` con tus valores locales. Codifica los caracteres especiales de la contraseña antes de insertarla en la URL y conserva el valor original en el `.env` de Compose. No versiones la URL real. [Migrar y verificar PostgreSQL local](deployment.md#migrar-y-verificar-postgresql-local).
 
 Para Neon Production, FastAPI usa la conexión pooled de `zomak_app`. Las migraciones, respaldos y tareas administrativas usan la conexión directa de `zomak_owner` desde otro proceso. [Administración y recuperación de Neon](postgresql-neon.md).
