@@ -23,7 +23,7 @@ if ! "$PY" -c "import detectron2" 2>/dev/null; then
   "$PY" -m pip install "setuptools<81"
   "$PY" -m pip install --no-build-isolation 'git+https://github.com/facebookresearch/detectron2.git'
 fi
-"$PY" -m pip install --quiet 'pillow>=10.1' numpy
+"$PY" -m pip install --quiet 'pillow>=10.1' numpy opencv-python imageio-ffmpeg
 
 echo "== 3/5 Pesos"
 [ -f "$CKPT/sam2.1_hiera_tiny.pt" ] || curl -fL -o "$CKPT/sam2.1_hiera_tiny.pt" \
