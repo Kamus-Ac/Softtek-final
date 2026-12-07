@@ -1,9 +1,51 @@
 'use client';
 
+import Image from 'next/image';
+import {
+  ArrowUpRight,
+  Bell,
+  BookOpen,
+  Building2,
+  CalendarDays,
+  ChartNoAxesColumnIncreasing,
+  ChefHat,
+  ExternalLink,
+  LayoutDashboard,
+  LayoutGrid,
+  LayoutTemplate,
+  LogOut,
+  Mail,
+  Menu,
+  Radio,
+  ReceiptText,
+  ScanLine,
+  Settings,
+  UsersRound,
+  Volume2,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { labels, tabsFor } from '@/config/navigation';
 import type { Tab } from '@/types/domain';
 import type { Workspace } from '../hooks/use-workspace';
+
+const sectionIcons: Record<Tab, LucideIcon> = {
+  restaurants: Building2,
+  dashboard: LayoutDashboard,
+  floor: LayoutGrid,
+  orders: ReceiptText,
+  kitchen: ChefHat,
+  reservations: CalendarDays,
+  alerts: Bell,
+  products: BookOpen,
+  vision: ScanLine,
+  page: LayoutTemplate,
+  reports: ChartNoAxesColumnIncreasing,
+  mail: Mail,
+  users: UsersRound,
+  settings: Settings,
+};
 
 export function WorkspaceShell({
   c,
@@ -17,6 +59,10 @@ export function WorkspaceShell({
   const main = useRef<HTMLElement>(null);
   const lastFocused = useRef<string | null>(null);
   const tabs = tabsFor(c.session!.user.role);
+  const navigationTabs = [
+    ...tabs.filter(([id]) => id === 'page'),
+    ...tabs.filter(([id]) => id !== 'page'),
+  ];
   const publicOrigin =
     process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
   const selectedRows =
@@ -87,6 +133,7 @@ export function WorkspaceShell({
             aria-controls="workspace-navigation"
             onClick={() => setMenuOpen(!menuOpen)}
           >
+            {menuOpen ? <X aria-hidden /> : <Menu aria-hidden />}
             {menuOpen ? 'Cerrar menú' : 'Abrir menú'}
           </button>
         </div>
@@ -95,7 +142,16 @@ export function WorkspaceShell({
           className={'workspace-nav' + (menuOpen ? ' is-open' : '')}
         >
           <div className="brand">
-            <span aria-hidden="true">RP</span>
+            <Image
+              src="/zomak-white.svg"
+              width={102}
+              height={26}
+              alt="Zomak"
+              unoptimized
+            />
+          </div>
+          <div className="workspace-identity">
+            <Building2 aria-hidden />
             <div>
               <strong>{c.restaurant!.name}</strong>
               <small>{labels[c.session!.user.role]}</small>
@@ -121,21 +177,34 @@ export function WorkspaceShell({
             </label>
           )}
           <nav aria-label="Secciones de Gestión">
-            {tabs.map(([id, label]) => (
-              <button
-                className={c.tab === id ? 'active' : ''}
-                aria-current={c.tab === id ? 'page' : undefined}
-                key={id}
-                onClick={() => navigate(id)}
-              >
-                {label}
-              </button>
-            ))}
+            {navigationTabs.map(([id, label]) => {
+              const Icon = sectionIcons[id];
+              return (
+                <button
+                  className={
+                    id === 'page'
+                      ? 'digital-page-entry'
+                      : c.tab === id
+                        ? 'active'
+                        : ''
+                  }
+                  aria-current={c.tab === id ? 'page' : undefined}
+                  key={id}
+                  onClick={() => navigate(id)}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                  {id === 'page' && (
+                    <ArrowUpRight className="nav-arrow" aria-hidden />
+                  )}
+                </button>
+              );
+            })}
           </nav>
           <div className="aside-foot">
             <p>{c.session!.user.name}</p>
             <button disabled={c.busy} onClick={() => void c.run(c.logout)}>
-              Cerrar sesión
+              <LogOut aria-hidden /> Cerrar sesión
             </button>
           </div>
         </aside>
@@ -152,21 +221,27 @@ export function WorkspaceShell({
               <h1 id="view-title">{tabs.find(([id]) => id === c.tab)?.[1]}</h1>
             </div>
             <div className="header-tools">
-              <span className="status" id="connection" role="status">
+              <span
+                className="status"
+                id="connection"
+                role="status"
+                data-live={c.connection === 'En vivo'}
+              >
+                <Radio aria-hidden />
                 {c.connection}
               </span>
               <button
                 className="secondary"
                 onClick={() => void c.run(c.enableSound)}
               >
-                Activar sonido
+                <Volume2 aria-hidden /> Activar sonido
               </button>
               <a
                 href={publicOrigin + '/' + c.restaurant!.slug}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Página pública
+                <ExternalLink aria-hidden /> Página pública
                 <span className="sr-only"> (abre otra pestaña)</span>
               </a>
             </div>
