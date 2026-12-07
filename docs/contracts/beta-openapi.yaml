@@ -1853,6 +1853,66 @@
         "description": "Corte de caja demo del día de negocio (America/Mexico_City): ventas cerradas, cobros por método (efectivo incluye cobros rápidos sin desglose), devoluciones del día y desglose por producto, personal y hora. Solo propietario, gerente o administrador."
       }
     },
+    "/api/restaurants/{restaurantId}/reports/service": {
+      "get": {
+        "operationId": "getServiceReport",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Día de negocio AAAA-MM-DD; por defecto, hoy.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reporte de servicio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          }
+        },
+        "description": "Servicio y visión del día de negocio (America/Mexico_City): visitas abiertas, primera atención promedio y tardía (sobre el umbral del restaurante), alertas table_unattended del día con tiempo de respuesta, desglose por mesa y por hora. Solo propietario, gerente o administrador."
+      }
+    },
     "/api/restaurants/{restaurantId}/mail": {
       "get": {
         "operationId": "getDemoMail",
@@ -6857,6 +6917,192 @@
           },
           "pendingCents": {
             "type": "integer"
+          }
+        }
+      },
+      "ServiceReport": {
+        "type": "object",
+        "required": [
+          "date",
+          "timezone",
+          "thresholdSeconds",
+          "visits",
+          "servedVisits",
+          "averageFirstServiceSeconds",
+          "lateVisits",
+          "alerts",
+          "acknowledgedAlerts",
+          "pendingAlerts",
+          "averageResponseSeconds",
+          "tables",
+          "alertsByHour",
+          "recentAlerts"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "thresholdSeconds": {
+            "type": "integer"
+          },
+          "visits": {
+            "type": "integer"
+          },
+          "servedVisits": {
+            "type": "integer"
+          },
+          "averageFirstServiceSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lateVisits": {
+            "type": "integer"
+          },
+          "alerts": {
+            "type": "integer"
+          },
+          "acknowledgedAlerts": {
+            "type": "integer"
+          },
+          "pendingAlerts": {
+            "type": "integer"
+          },
+          "averageResponseSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "tableId",
+                "label",
+                "visits",
+                "averageFirstServiceSeconds",
+                "maxFirstServiceSeconds",
+                "lateVisits",
+                "alerts",
+                "pendingAlerts",
+                "averageResponseSeconds"
+              ],
+              "properties": {
+                "tableId": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "visits": {
+                  "type": "integer"
+                },
+                "averageFirstServiceSeconds": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "maxFirstServiceSeconds": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "lateVisits": {
+                  "type": "integer"
+                },
+                "alerts": {
+                  "type": "integer"
+                },
+                "pendingAlerts": {
+                  "type": "integer"
+                },
+                "averageResponseSeconds": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "alertsByHour": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "hour",
+                "alerts"
+              ],
+              "properties": {
+                "hour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "alerts": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "recentAlerts": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "tableId",
+                "label",
+                "source",
+                "occurredAt",
+                "acknowledgedAt",
+                "responseSeconds"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "tableId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "acknowledgedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "responseSeconds": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
           }
         }
       }
