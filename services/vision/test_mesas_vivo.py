@@ -274,3 +274,59 @@ class RoleRuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PersonBackendTests(unittest.TestCase):
+    def test_d2_keypoint_logits_use_detectron2_visibility_cut(self):
+        from detectores import _d2_visibility
+
+        # Hombro visible con logit 0.16 (antes se descartaba con el corte 0.3) y cadera oculta.
+        self.assertEqual(_d2_visibility([[1, 2, 0.16], [3, 4, 0.01]]), [[1, 2, 1.0], [3, 4, 0.0]])
+
+    def test_auto_prefers_rtmo_only_with_weights(self):
+        from types import SimpleNamespace
+
+        from mesas_vivo import person_backend
+
+        self.assertEqual(person_backend(SimpleNamespace(personas="auto", rtmo_pesos="rtmo.onnx")), "rtmo")
+        self.assertEqual(person_backend(SimpleNamespace(personas="auto", rtmo_pesos=None)), "pose")
+        self.assertEqual(person_backend(SimpleNamespace(personas="pose", rtmo_pesos="rtmo.onnx")), "pose")
+
+
+try:
+    import cv2
+except ImportError:
+    cv2 = None
+
+
+class FakeRtmoNet:
+    """Devuelve una persona en coordenadas del lienzo de 640 × 640."""
+
+    def __init__(self, dets, keypoints):
+        self.dets, self.keypoints, self.blob = dets, keypoints, None
+
+    def setInput(self, blob):
+        self.blob = blob
+
+    def forward(self, _names):
+        return self.dets, self.keypoints
+
+
+@unittest.skipIf(np is None or cv2 is None, "requiere numpy y OpenCV")
+class RtmoDetectorTests(unittest.TestCase):
+    def test_letterbox_maps_boxes_and_keypoints_back_to_frame(self):
+        from detectores import RtmoPersonDetector
+
+        # Cuadro 320 × 200 → escala 2: el lienzo tiene la imagen arriba a la izquierda.
+        keypoints = np.zeros((1, 1, 17, 3), np.float32)
+        keypoints[0, 0, :, :] = [100, 120, 0.9]
+        dets = np.array([[[40, 60, 120, 380, 0.88], [0, 0, 10, 10, 0.1]]], np.float32)
+        net = FakeRtmoNet(dets, np.concatenate([keypoints, keypoints], axis=1))
+        detector = RtmoPersonDetector(weights="rtmo.onnx")
+        detector._ensure = lambda: net
+        found = detector.detect(np.zeros((H, W, 3), np.uint8))
+        self.assertEqual(net.blob.shape, (1, 3, 640, 640))
+        self.assertEqual(float(net.blob[0, 0, 639, 639]), 114.0)  # relleno
+        self.assertEqual(len(found), 1)  # la de score 0.1 se descarta
+        self.assertEqual(found[0].box, [20.0, 30.0, 60.0, 190.0])
+        self.assertEqual(found[0].keypoints[0], [50.0, 60.0, 0.8999999761581421])

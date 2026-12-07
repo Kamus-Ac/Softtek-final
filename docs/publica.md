@@ -18,6 +18,7 @@ El directorio, las fichas, sus menús y el sitemap se generan en servidor desde 
 - /: directorio y filtros.
 - /{slug}: ficha, página publicada y reserva del restaurante.
 - /cuenta: registro, acceso y reservas propias.
+- /business: landing para restaurantes (negocios). Es una ruta estática de esta misma app, con encabezado propio y estilos Tailwind 4 (PostCSS) limitados a sus archivos (`src/App.css`, `src/index.css`, `src/components/ui/business/landing-page/`). No necesita API ni datos.
 - `/reserva/{id}#token=…` permite consultar o cancelar una reserva mediante un enlace privado.
 - /sitemap.xml y /robots.txt: indexación; cuenta y confirmaciones no se indexan.
 

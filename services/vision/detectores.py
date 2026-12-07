@@ -1,4 +1,4 @@
-"""Detección automática de personas y mesas con modelos de Meta.
+"""Detección automática de personas y mesas: modelos de Meta y RTMO-s en OpenCV DNN.
 
 - Detectron2 (Meta FAIR), Mask R-CNN R50-FPN entrenado en COCO: encuentra cada
   `person` y `dining table` del cuadro sin marcar nada a mano.
@@ -105,6 +105,17 @@ def filter_people(
     return [d for d in detections if d.kind != "person"] + kept
 
 
+D2_KEYPOINT_VISIBLE = 0.05
+
+
+def _d2_visibility(keypoints: list[list[float]]) -> list[list[float]]:
+    """Keypoint R-CNN no da probabilidades: su tercera columna es el logit del mapa de
+    calor (puede valer 0.1 en un hombro bien visible). Detectron2 dibuja un punto desde
+    0.05, así que ese es el corte; se traduce a 1.0/0.0 para que `filter_people` y
+    `roles.py` usen el mismo umbral 0-1 que con modelos que sí dan confianza."""
+    return [[x, y, 1.0 if c >= D2_KEYPOINT_VISIBLE else 0.0] for x, y, c in keypoints]
+
+
 class KeypointPersonDetector:
     """Keypoint R-CNN (Detectron2, COCO): personas con 17 puntos del cuerpo.
 
@@ -145,7 +156,9 @@ class KeypointPersonDetector:
         boxes = instances.pred_boxes.tensor.tolist()
         scores = instances.scores.tolist()
         keypoints = (
-            instances.pred_keypoints.tolist() if instances.has("pred_keypoints") else [None] * len(boxes)
+            [_d2_visibility(kps) for kps in instances.pred_keypoints.tolist()]
+            if instances.has("pred_keypoints")
+            else [None] * len(boxes)
         )
         found = [
             Detection("person", [float(v) for v in box], float(score), None, kps)
@@ -153,6 +166,53 @@ class KeypointPersonDetector:
             if score >= self.person_score
         ]
         return filter_people(found, rgb.shape[1], rgb.shape[0])
+
+
+class RtmoPersonDetector:
+    """RTMO-s (OpenMMLab, Apache-2.0) con OpenCV DNN: personas y 17 puntos COCO en una pasada.
+
+    Alternativa rápida para CPU a Keypoint R-CNN: mismos 17 puntos en el mismo orden,
+    así que `posture_from_keypoints` y `filter_people` no cambian. No necesita PyTorch:
+    solo `cv2.dnn` y el `end2end.onnx` del paquete ONNX oficial de RTMO.
+    """
+
+    INPUT = 640
+    PAD = 114
+
+    def __init__(self, *, weights: str, person_score: float = 0.5) -> None:
+        self.weights = weights
+        self.person_score = person_score
+
+    def _ensure(self):
+        # Red nueva en cada cuadro: OpenCV 5.1 cierra el proceso (0xC0000409) si la
+        # misma red vuelve a ejecutarse cuando cambia el número de detecciones que
+        # devuelve su NMS interno. Cargarla cuesta ~0.16 s en la laptop de la demo.
+        import cv2
+
+        return cv2.dnn.readNetFromONNX(str(self.weights))
+
+    def detect(self, rgb) -> list[Detection]:
+        import cv2
+        import numpy as np
+
+        height, width = rgb.shape[:2]
+        ratio = min(self.INPUT / height, self.INPUT / width)
+        resized = cv2.resize(rgb[:, :, ::-1], (round(width * ratio), round(height * ratio)))
+        canvas = np.full((self.INPUT, self.INPUT, 3), self.PAD, dtype=np.uint8)
+        canvas[: resized.shape[0], : resized.shape[1]] = resized
+        blob = canvas.transpose(2, 0, 1)[None].astype(np.float32)
+        net = self._ensure()
+        net.setInput(blob)
+        dets, keypoints = net.forward(["dets", "keypoints"])
+        found = []
+        for det, kps in zip(dets.reshape(-1, 5), keypoints.reshape(-1, 17, 3)):
+            score = float(det[4])
+            if score < self.person_score:
+                continue
+            box = [float(min(max(v / ratio, 0), limit)) for v, limit in zip(det[:4], (width, height) * 2)]
+            points = [[float(x / ratio), float(y / ratio), float(c)] for x, y, c in kps]
+            found.append(Detection("person", box, score, None, points))
+        return filter_people(found, width, height)
 
 
 class Detectron2Detector:
