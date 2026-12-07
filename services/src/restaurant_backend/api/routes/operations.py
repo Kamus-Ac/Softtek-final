@@ -14,7 +14,7 @@ from restaurant_backend.modules.booking.schemas import (
 )
 from restaurant_backend.modules.ordering.schemas import OrderTransition
 from restaurant_backend.schemas.inputs import Booking, OrderInput, Slot
-from restaurant_backend.services import auth, cash_close, orders, reports, reservations
+from restaurant_backend.services import auth, cash_close, orders, reports, reservations, service_report
 from restaurant_backend.services.serialization import serialize
 
 router = APIRouter(prefix="/api/restaurants/{rid}", tags=["operations"])
@@ -110,6 +110,12 @@ def report(rid: str, db: DB, user: CurrentUser):
 def cash_close_report(rid: str, db: DB, user: CurrentUser, date: Date | None = None):
     auth.authorize(user, rid, auth.MANAGE)
     return cash_close.cash_close(db, rid, date)
+
+
+@router.get("/reports/service")
+def service_report_view(rid: str, db: DB, user: CurrentUser, date: Date | None = None):
+    auth.authorize(user, rid, auth.MANAGE)
+    return service_report.service_report(db, rid, date)
 
 
 @router.get("/mail")
