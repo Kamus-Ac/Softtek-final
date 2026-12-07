@@ -47,7 +47,7 @@ class BetaBridgeContractTests(unittest.TestCase):
         for method in ("get", "post"):
             operation = BETA["paths"][base + "/devices"][method]
             self.assertEqual(operation["security"], [{"session": []}])
-            self.assertEqual(operation["x-roles"], ["platform_admin", "gerente"])
+            self.assertEqual(operation["x-roles"], ["platform_admin", "owner", "gerente"])
 
 
 if __name__ == "__main__":

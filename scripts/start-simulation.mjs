@@ -121,7 +121,7 @@ try {
     }
     if (!stopping)
       process.stdout.write(
-        'SIMULACIÓN · Gestión http://127.0.0.1:5184 · Pública http://127.0.0.1:5185/la-terraza-simulacion\nAcceso: admin@simulation.test · simula1234 · Ctrl+C para detener.\n',
+        'SIMULACIÓN · Gestión http://127.0.0.1:5184 · Pública http://127.0.0.1:5185/la-terraza-simulacion\nCtrl+C para detener.\n',
       );
   }
 } catch (error) {

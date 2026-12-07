@@ -1,5 +1,12 @@
 :root {
-  --beta-border: #dce5d9;
+  --ui-surface: #f4f5f7;
+  --ui-panel: #fff;
+  --ui-line: #d7dbe2;
+  --ui-text: #202631;
+  --ui-muted: #515c6c;
+  --ui-accent: #265b9e;
+  --ui-selected: #eaf1fc;
+  --beta-border: var(--ui-line);
 }
 button:disabled {
   opacity: 0.5;
@@ -28,18 +35,18 @@ label {
 input,
 select {
   padding: 10px;
-  border: 1px solid #cbd6ca;
-  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
   font: inherit;
-  background: white;
+  background: var(--ui-panel);
 }
 input[type='checkbox'] {
   width: auto;
 }
 form > button,
 .form-grid > button {
-  border-radius: 9px;
-  background: #235638;
+  border-radius: 6px;
+  background: var(--ui-accent);
   color: white;
   padding: 12px;
 }
@@ -258,13 +265,13 @@ dialog input[type='checkbox'] {
 }
 :root {
   font-family:
-    Inter,
+    'Instrument Sans Variable',
     ui-sans-serif,
     system-ui,
     -apple-system,
     sans-serif;
-  color: #17211b;
-  background: #f3f5f1;
+  color: var(--ui-text);
+  background: var(--ui-surface);
   font-synthesis: none;
 }
 * {
@@ -287,24 +294,22 @@ button {
   display: grid;
   place-items: center;
   padding: 24px;
-  background:
-    radial-gradient(circle at 20% 10%, #d9f99d, transparent 30%),
-    radial-gradient(circle at 80% 80%, #fed7aa, transparent 35%), #f8faf6;
+  background: var(--ui-surface);
 }
 .login-card {
   width: min(430px, 100%);
-  background: #fff;
-  border: 1px solid #dfe6dc;
-  border-radius: 28px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
   padding: 40px;
-  box-shadow: 0 24px 80px #25301f1f;
+  box-shadow: 0 12px 32px #2026310c;
 }
 .login-card h1 {
   font-size: 2.25rem;
   margin: 0.35rem 0;
 }
 .login-card p {
-  color: #667068;
+  color: var(--ui-muted);
   line-height: 1.55;
 }
 .login-card label {
@@ -319,17 +324,17 @@ button {
 dialog input,
 dialog select {
   padding: 13px;
-  border: 1px solid #ccd6ca;
-  border-radius: 12px;
-  background: #fbfcfa;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: var(--ui-panel);
 }
 .login-card button,
 .dialog-actions button,
 #publish-page {
   width: 100%;
   padding: 13px;
-  border-radius: 12px;
-  background: #1e5631;
+  border-radius: 6px;
+  background: var(--ui-accent);
   color: #fff;
   font-weight: 800;
 }
@@ -447,9 +452,9 @@ nav button.active {
 }
 .metrics article,
 .panel {
-  background: #fff;
-  border: 1px solid #dde5db;
-  border-radius: 20px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
 }
 .metrics article {
   padding: 18px 20px;
@@ -521,10 +526,11 @@ nav button.active {
 .secondary,
 #public-page {
   padding: 10px 13px;
-  border-radius: 10px;
-  background: #eef2ed;
-  color: #2d4434;
-  font-weight: 700;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: var(--ui-panel);
+  color: var(--ui-text);
+  font-weight: 600;
   text-decoration: none;
 }
 .order {

@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Request
 from sqlalchemy import select
 
@@ -74,7 +76,10 @@ def report(rid: str, db: DB, user: CurrentUser):
 def mail(rid: str, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
     return [
-        serialize(row, exclude=("restaurant_id",))
+        {
+            **serialize(row, exclude=("restaurant_id", "body")),
+            "body": re.sub(r"([?#]token=)[a-f0-9]{64}\b", r"\1[privado]", row.body),
+        }
         for row in db.scalars(
             select(MailOutbox)
             .where(MailOutbox.restaurant_id == rid)

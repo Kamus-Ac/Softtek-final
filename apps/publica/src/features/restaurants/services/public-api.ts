@@ -18,13 +18,15 @@ async function get<T>(path: string): Promise<T> {
     );
   } catch {
     throw new PublicApiError(
-      'La API no está disponible. Inicia el proyecto services e inténtalo de nuevo.',
+      'El servicio no está disponible temporalmente. Intenta de nuevo en unos instantes.',
       503,
     );
   }
   if (!response.ok)
     throw new PublicApiError(
-      'No se encontró el contenido solicitado.',
+      response.status >= 500
+        ? 'El servicio no está disponible temporalmente. Intenta de nuevo en unos instantes.'
+        : 'No se encontró el contenido solicitado.',
       response.status,
     );
   return response.json() as Promise<T>;

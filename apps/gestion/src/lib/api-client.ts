@@ -2,9 +2,18 @@ import type { Session } from '../types/domain.ts';
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code?: string;
+  retryAfter?: number;
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    retryAfter?: number,
+  ) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -38,9 +47,12 @@ export function createApiClient({
     if (!response.ok) {
       if (response.status === 401 && session && !options.signal?.aborted)
         onUnauthorized();
+      const retry = response.headers.get('Retry-After');
       throw new ApiError(
         typeof data.error === 'string' ? data.error : 'Solicitud inválida',
         response.status,
+        typeof data.code === 'string' ? data.code : undefined,
+        retry && /^\d{1,10}$/.test(retry) ? Number(retry) : undefined,
       );
     }
     return data as T;

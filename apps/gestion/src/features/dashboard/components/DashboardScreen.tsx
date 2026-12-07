@@ -1,3 +1,13 @@
+import {
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  Clock3,
+  LayoutGrid,
+  ReceiptText,
+  RefreshCw,
+  Wallet,
+} from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, money } from '@/lib/format';
 import type { Tab } from '@/types/domain';
@@ -11,6 +21,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
   const metrics = [
     {
       id: 'occupancy',
+      icon: LayoutGrid,
       label: 'Mesas ocupadas',
       value: report ? report.occupied + ' de ' + report.tables : '—',
       detail: 'Mesas · estado actual, incluidas las que esperan cuenta.',
@@ -19,6 +30,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
     },
     {
       id: 'orders',
+      icon: ReceiptText,
       label: 'Pedidos activos',
       value: report ? String(report.activeOrders) : '—',
       detail: 'Pedidos · todos excepto pagados y cancelados.',
@@ -27,6 +39,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
     },
     {
       id: 'revenue',
+      icon: Wallet,
       label: 'Ventas registradas',
       value: report ? money(report.revenueCents) + ' MXN' : '—',
       detail: 'Acumulado de pedidos pagados · registro demo, no pago bancario.',
@@ -35,6 +48,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
     },
     {
       id: 'reservations',
+      icon: CalendarDays,
       label: 'Reservas registradas',
       value: report ? String(report.reservations) : '—',
       detail: 'Reservas · acumulado de todos los estados y fechas.',
@@ -43,6 +57,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
     },
     {
       id: 'alerts',
+      icon: Bell,
       label: 'Alertas pendientes',
       value: report ? String(report.alerts) : '—',
       detail: 'Alertas de mesa sin atender · aún no reconocidas.',
@@ -51,6 +66,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
     },
     {
       id: 'service',
+      icon: Clock3,
       label: 'Primera atención',
       value: !report
         ? '—'
@@ -69,13 +85,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
         className="dashboard-intro"
         aria-labelledby="dashboard-intro-title"
       >
-        <div>
-          <h2 id="dashboard-intro-title">Operación a la vista</h2>
-          <p>
-            Consulta la situación de {c.restaurant!.name} y sus registros
-            disponibles.
-          </p>
-        </div>
+        <h2 id="dashboard-intro-title">Indicadores</h2>
         <span className="dashboard-mode">Beta · registros de prueba</span>
       </section>
       <div className="summary-toolbar">
@@ -105,7 +115,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
           disabled={snapshot.loading || !snapshot.online}
           onClick={snapshot.refresh}
         >
-          Actualizar resumen
+          <RefreshCw aria-hidden /> Actualizar resumen
         </button>
       </div>
       {snapshot.errors.reports && (
@@ -128,7 +138,9 @@ export function DashboardScreen({ c }: { c: Workspace }) {
             data-testid={'metric-' + metric.id}
             aria-labelledby={'metric-title-' + metric.id}
           >
-            <h3 id={'metric-title-' + metric.id}>{metric.label}</h3>
+            <h3 id={'metric-title-' + metric.id}>
+              <metric.icon aria-hidden /> {metric.label}
+            </h3>
             <p className="metric-value">{metric.value}</p>
             <p className="metric-detail">{metric.detail}</p>
             {(!snapshot.online || snapshot.errors.reports) && report && (
@@ -145,7 +157,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
               className="summary-link"
               onClick={() => c.navigate(metric.tab as Tab)}
             >
-              {metric.action}
+              {metric.action} <ArrowRight aria-hidden />
             </button>
           </article>
         ))}

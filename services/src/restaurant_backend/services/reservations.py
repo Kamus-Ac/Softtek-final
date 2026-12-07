@@ -69,6 +69,10 @@ def list_reservations(db, rid):
     ]
 
 
+def confirmation_link(public_origin, row):
+    return f"{public_origin}/reserva/{row.id}#token={row.secret}"
+
+
 def reserve(db, rid, data, settings, customer_id=None):
     # Serializes allocation per restaurant in PostgreSQL; SQLite writes use BEGIN IMMEDIATE.
     catalog.restaurant(db, rid, lock=True)
@@ -94,13 +98,13 @@ def reserve(db, rid, data, settings, customer_id=None):
     )
     db.add(row)
     db.flush()
-    link = settings.public_origin + "/reserva/" + row.id + "?token=" + row.secret
+    link = confirmation_link(settings.public_origin, row)
     db.add(
         MailOutbox(
             restaurant_id=rid,
             recipient=row.email,
             subject="Reserva confirmada — " + catalog.restaurant(db, rid).name,
-            body=f"Hola {row.customer_name}. Reserva para {row.guests} personas. Consulta o cancela: {link}",
+            body=f"Confirmación simulada de reserva para {row.guests} personas.",
         )
     )
     db.flush()

@@ -32,7 +32,7 @@ def test_platform_and_team_boundaries(client, headers):
         "password": "demo1234",
         "role": "platform_admin",
     }
-    assert client.post(BASE + "/users", headers=manager, json=invalid).status_code == 422
+    assert client.post(BASE + "/users", headers=manager, json=invalid).status_code == 403
     invalid["role"] = "mesero"
     assert client.post(BASE + "/users", headers=manager, json=invalid).status_code == 201
     assert (

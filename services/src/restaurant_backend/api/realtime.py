@@ -1,7 +1,7 @@
 from fastapi import WebSocket
 
 from restaurant_backend.core.security import timestamp, utcnow
-from restaurant_backend.services.auth import authenticate
+from restaurant_backend.services.auth import authenticate, can_access_restaurant
 
 
 class Hub:
@@ -13,12 +13,7 @@ class Hub:
         for socket, (token, tenant) in list(self.connections.items()):
             try:
                 with self.database.sessions() as db:
-                    user = authenticate(db, "Bearer " + token)
-                    allowed = (
-                        user
-                        and user.role != "customer"
-                        and (user.role == "platform_admin" or user.restaurant_id == tenant)
-                    )
+                    allowed = can_access_restaurant(authenticate(db, "Bearer " + token), tenant)
                 if not allowed:
                     await socket.close(1008, "Sesión expirada")
                     self.connections.pop(socket, None)

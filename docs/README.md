@@ -8,9 +8,11 @@ El repositorio contiene tres proyectos independientes:
 | Web pública — React/Next/TypeScript | apps/publica | [Web pública](publica.md) |
 | Backend y visión — Python           | services     | [Servicios](services.md)  |
 
+La [guía de despliegue](deployment.md) documenta los dos proyectos de Vercel y la configuración de FastAPI.
+
 ## Inicio local conjunto
 
-Requisitos: Node.js 24+, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Desde la raíz de **Softtek-final**, en la rama **Beta**:
+Requisitos: Node.js 24.x, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Desde la raíz de **Softtek-final**, en la rama **Beta**:
 
     npm run setup
     npm start

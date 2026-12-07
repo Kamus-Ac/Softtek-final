@@ -8,6 +8,7 @@ from pydantic.alias_generators import to_camel
 Name = Annotated[str, Field(min_length=1, max_length=200)]
 Email = Annotated[str, Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)]
 Coordinate = Annotated[float, Field(ge=0, le=1)]
+Role = Literal["platform_admin", "owner", "gerente", "mesero", "cocina", "customer"]
 
 
 class Input(BaseModel):
@@ -27,7 +28,7 @@ class Register(Login):
 
 
 class UserCreate(Register):
-    role: Literal["gerente", "mesero", "cocina"]
+    role: Role
 
 
 class Profile(Input):

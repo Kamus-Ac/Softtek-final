@@ -266,7 +266,9 @@ export function useWorkspace() {
   }, [refresh]);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator)
-      void navigator.serviceWorker.register('/sw.js');
+      void navigator.serviceWorker.register(
+        '/sw.js?v=' + encodeURIComponent(process.env.ZOMAK_SW_VERSION || ''),
+      );
   }, []);
   useEffect(() => {
     if (!toast) return;

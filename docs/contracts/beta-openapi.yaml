@@ -22,7 +22,7 @@
       ],
       "get": {
         "operationId": "getVisionLive",
-        "description": "Requiere sesión de gerente del restaurante o administrador de plataforma. El último cuadro activo caduca a los 5 s desde la captura como máximo, se entrega con Cache-Control: no-store y desaparece al revocar el dispositivo.",
+        "description": "Requiere sesión de propietario o gerente del restaurante, o administrador de plataforma. El último cuadro activo caduca a los 5 s desde la captura como máximo, se entrega con Cache-Control: no-store y desaparece al revocar el dispositivo.",
         "responses": {
           "200": {
             "description": "Último cuadro de la cámara o señal ausente",
@@ -933,6 +933,7 @@
       },
       "post": {
         "operationId": "create_users",
+        "description": "El administrador global puede crear propietarios, gerentes, meseros y cocina. El propietario puede crear gerentes, meseros y cocina de su restaurante. El gerente puede crear meseros y cocina. Un segundo propietario activo devuelve 409. Un rol válido sin autorización devuelve 403.",
         "parameters": [
           {
             "name": "restaurantId",
@@ -944,8 +945,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Resultado de la operación"
+          "201": {
+            "description": "Cuenta de personal creada"
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -985,6 +986,7 @@
     "/api/restaurants/{restaurantId}/users/{id}": {
       "delete": {
         "operationId": "delete_users",
+        "description": "Baja lógica de una cuenta de menor jerarquía. Se prohíben la autobaja y la baja de un propietario activo. Si se trata del último gerente, solo se permite la baja cuando queda un propietario activo.",
         "parameters": [
           {
             "name": "restaurantId",
@@ -2734,6 +2736,7 @@
         },
         "x-roles": [
           "platform_admin",
+          "owner",
           "gerente"
         ]
       },
@@ -2787,6 +2790,7 @@
         },
         "x-roles": [
           "platform_admin",
+          "owner",
           "gerente"
         ]
       }
@@ -2856,6 +2860,7 @@
         },
         "x-roles": [
           "platform_admin",
+          "owner",
           "gerente"
         ]
       }
@@ -3252,9 +3257,12 @@
           },
           "role": {
             "enum": [
+              "platform_admin",
+              "owner",
               "gerente",
               "mesero",
-              "cocina"
+              "cocina",
+              "customer"
             ]
           }
         }

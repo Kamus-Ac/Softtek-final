@@ -52,11 +52,7 @@ def customer_reservations(request: Request, db: DB, user: CurrentUser):
         {
             **reservations.reservation_view(db, row),
             "restaurant": catalog.profile_view(db, row.restaurant_id),
-            "confirmationUrl": request.app.state.settings.public_origin
-            + "/reserva/"
-            + row.id
-            + "?token="
-            + row.secret,
+            "confirmationUrl": reservations.confirmation_link(request.app.state.settings.public_origin, row),
         }
         for row in rows
     ]
