@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Image as ImageIcon, Layers2, Radio, Video, VideoOff } from 'lucide-react';
+import {
+  Image as ImageIcon,
+  Layers2,
+  Radio,
+  Video,
+  VideoOff,
+} from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { ApiError } from '@/lib/api-client';
 import { VisionPanel } from './VisionPanel';

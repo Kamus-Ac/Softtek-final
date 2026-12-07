@@ -10,9 +10,12 @@ import { useFloorState } from '../hooks/use-floor-state';
 import { serviceQueue } from '../service-signals';
 import { elapsed } from '../elapsed';
 import { DashboardIcon } from '@/features/dashboard/components/DashboardIcon';
+import { useCameraTables } from '@/features/vision/hooks/use-camera-tables';
+import { CameraFloorStrip } from '@/features/vision/components/CameraFloorStrip';
 
 export function FloorScreen({ c }: { c: Workspace }) {
   const snapshot = useFloorState(c);
+  const camera = useCameraTables(c);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const rows = snapshot.state?.tables || c.data.tables || [];
@@ -166,9 +169,11 @@ export function FloorScreen({ c }: { c: Workspace }) {
             <span className="signal-finishing">Terminando · confirmado</span>
             <span className="signal-bill">Cuenta</span>
           </div>
+          <CameraFloorStrip camera={camera} onSelect={openTable} />
           <p className="floor-help">
-            Las señales usan registros operativos y observaciones del personal,
-            no detección de cámara. Al tocar una mesa abres su ficha.
+            Las señales del plano usan registros operativos y observaciones del
+            personal; la franja «Según la cámara» muestra lo que detecta la
+            visión. Al tocar una mesa abres su ficha.
           </p>
         </section>
         <FloorServiceBoard
