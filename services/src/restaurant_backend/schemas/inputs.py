@@ -60,7 +60,7 @@ class ProductInput(Input):
     name: Name
     category: Name = "General"
     description: str = Field(default="", max_length=1000)
-    price_cents: int = Field(ge=0, le=2_147_483_647, strict=True)
+    price_cents: int = Field(ge=0, strict=True)
     active: bool = True
 
 

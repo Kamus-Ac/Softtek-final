@@ -17,7 +17,7 @@ def upgrade():
         sa.Column("visit_id", sa.String(36), sa.ForeignKey("table_visits.id"), nullable=False),
         sa.Column("account_id", sa.String(40), nullable=False),
         sa.Column("account_label", sa.String(80), nullable=False),
-        sa.Column("amount_cents", sa.Integer(), nullable=False),
+        sa.Column("amount_cents", sa.BigInteger().with_variant(sa.Integer(), "sqlite"), nullable=False),
         sa.Column("method", sa.String(16), nullable=False),
         sa.Column("refunded_payment_id", sa.String(36), sa.ForeignKey("ordering_account_payments.id")),
         sa.Column("actor_id", sa.String(36), sa.ForeignKey("users.id"), nullable=False),

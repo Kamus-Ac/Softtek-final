@@ -105,7 +105,7 @@ El servidor calcula los precios desde SQL, valida producto/opciones/mesa y compa
 
 La selección por línea conserva lo vendido; las entregas por preparación se explican en Cocina y la organización de cuentas abajo. Inventario sigue pendiente. No hay escrituras offline ni reenvío automático. La página pública continúa mostrando su catálogo base, sin un carrito de opciones.
 
-Migración aditiva: `ordering_0008`, en `services/migrations/versions/0008_ordering_options.py`. Validar URL/respaldo y aplicar `migrate` antes de usar código nuevo con una base existente. Las pruebas migran únicamente sus bases temporales.
+Migración aditiva: `ordering_0008`, en `services/migrations/versions/0010_ordering_options.py`. Validar URL/respaldo y aplicar `migrate` antes de usar código nuevo con una base existente. Las pruebas migran únicamente sus bases temporales.
 
 ### Historial y envíos
 
@@ -117,7 +117,7 @@ Las transiciones de Pedidos/Cocina y la entrega rápida de Mesas envían `expect
 
 **Cancelar** abre una confirmación con motivo obligatorio. Conserva la revisión del pedido al abrirla: si otra sesión lo cambió, el servidor rechaza la intención anterior y el motivo queda visible para revisarlo. El historial conserva autor, fecha y motivo; Cocina no obtiene permiso de cancelación. Esta obligación también se aplica a clientes anteriores de la API.
 
-Requiere la migración aditiva `ordering_0009` en `services/migrations/versions/0009_ordering_history.py`. GET `/api/restaurants/{rid}/orders/{oid}/history` consulta el historial autorizado; GET `/api/restaurants/{rid}/order-requests/{request_id}` solo devuelve el recibo al usuario que registró ese envío. Los esquemas y respuestas se documentan en `docs/contracts/beta-openapi.yaml` y se contrastan con los DTO en las pruebas. G03-T02 quedó comprobada el 5 de diciembre de 2026. No se certifica PostgreSQL real.
+Requiere la migración aditiva `ordering_0009` en `services/migrations/versions/0011_ordering_history.py`. GET `/api/restaurants/{rid}/orders/{oid}/history` consulta el historial autorizado; GET `/api/restaurants/{rid}/order-requests/{request_id}` solo devuelve el recibo al usuario que registró ese envío. Los esquemas y respuestas se documentan en `docs/contracts/beta-openapi.yaml` y se contrastan con los DTO en las pruebas. G03-T02 quedó comprobada el 5 de diciembre de 2026. No se certifica PostgreSQL real.
 
 ### Comandas, precuenta y comprobantes
 

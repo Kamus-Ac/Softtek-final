@@ -4,7 +4,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from restaurant_backend.core.security import utcnow
-from restaurant_backend.database.models import Base, new_id
+from restaurant_backend.database.models import MONEY_CENTS, Base, new_id
 
 
 class AccountPayment(Base):
@@ -22,7 +22,7 @@ class AccountPayment(Base):
     visit_id: Mapped[str] = mapped_column(ForeignKey("table_visits.id"), index=True)
     account_id: Mapped[str] = mapped_column(String(40))
     account_label: Mapped[str] = mapped_column(String(80))
-    amount_cents: Mapped[int]
+    amount_cents: Mapped[int] = mapped_column(MONEY_CENTS)
     method: Mapped[str] = mapped_column(String(16))
     refunded_payment_id: Mapped[str | None] = mapped_column(ForeignKey("ordering_account_payments.id"))
     actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))

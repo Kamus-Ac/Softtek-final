@@ -8,7 +8,7 @@ from restaurant_backend.schemas.inputs import Input
 
 class PaymentPart(Input):
     method: Literal["cash", "card", "transfer"]
-    amount_cents: int = Field(ge=1, le=2_147_483_647, strict=True)
+    amount_cents: int = Field(ge=1, strict=True)
 
 
 class PaymentInput(Input):
@@ -27,7 +27,7 @@ class PaymentInput(Input):
 
 class RefundInput(Input):
     client_request_id: UUID
-    amount_cents: int = Field(ge=1, le=2_147_483_647, strict=True)
+    amount_cents: int = Field(ge=1, strict=True)
     reason: str = Field(min_length=1, max_length=500)
 
     @model_validator(mode="after")

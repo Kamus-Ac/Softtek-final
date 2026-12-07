@@ -354,6 +354,7 @@ def test_owner_migration_preserves_legacy_data(owner_migration_target):
                 )
             )
 
+        command.downgrade(config, "0007_restaurant_owner")
         with pytest.raises(RuntimeError, match="Downgrade bloqueado"):
             command.downgrade(config, "0006_money_cents")
         with db.sessions.begin() as session:

@@ -142,7 +142,7 @@ def resolve_lines(db, rid, lines):
             }
         )
     require(
-        sum(row["unit"] * row["quantity"] for row in result) <= 2_147_483_647,
+        sum(row["unit"] * row["quantity"] for row in result) <= 9_223_372_036_854_775_807,
         "El total supera el límite permitido",
     )
     return result
