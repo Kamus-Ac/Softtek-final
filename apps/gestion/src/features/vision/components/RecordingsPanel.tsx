@@ -102,9 +102,9 @@ export function RecordingsPanel({
 
   return (
     <VisionPanel title="Grabaciones" icon={Film}>
-      <div className={styles.actions}>
+      <div className={styles.formGrid}>
         <label>
-          Día{' '}
+          Día
           <input
             type="date"
             value={day}

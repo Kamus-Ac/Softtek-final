@@ -272,7 +272,8 @@ async def publish_tables_state(rid: str, request: Request):
     return {"ok": True}
 
 
-@router.post("/vision/recordings", status_code=201)
+# El límite general de la API es 2 MB; un bloque de 60 s pesa varios MB.
+@router.post("/vision/recordings", status_code=201, max_body_size=vision_recordings.MAX_SEGMENT_BYTES)
 async def upload_recording(rid: str, request: Request, startedAt: str, endedAt: str, frames: str):
     """Bloque MP4 de la cámara (cuerpo video/mp4 crudo, máx. 50 MB) con token del dispositivo."""
     authorization = request.headers.get("authorization", "")

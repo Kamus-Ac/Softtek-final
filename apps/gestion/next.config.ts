@@ -40,6 +40,8 @@ const config: NextConfig = {
         ? '.next-e2e'
         : '.next',
   turbopack: { root: import.meta.dirname },
+  // La guía local abre Gestión en 127.0.0.1:5174; sin esto Next bloquea su HMR.
+  allowedDevOrigins: ['127.0.0.1'],
   experimental: { cpus: 2 },
 };
 export default config;

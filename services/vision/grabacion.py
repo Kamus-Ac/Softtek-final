@@ -147,7 +147,7 @@ class SegmentRecorder:
         self.keep_local = keep_local
         self.encoder = encoder
         self.log = log or (lambda message: print(message, file=sys.stderr))
-        self.stats = {"segments": 0, "uploaded": 0, "pending": 0, "errors": 0}
+        self.stats = {"segments": 0, "uploaded": 0, "pending": 0, "rejected": 0, "errors": 0}
         self._frames: list[bytes] = []
         self._first: str | None = None
         self._last: str | None = None
@@ -206,7 +206,10 @@ class SegmentRecorder:
                     self.uploader.upload(mp4, json.loads(meta_path.read_text(encoding="utf-8")))
                 except RecordingError as error:
                     self.stats["errors"] += 1
-                    self.log(f"Grabación: {mp4.name} queda en cola ({error})")
+                    if error.retryable:
+                        self.log(f"Grabación: {mp4.name} queda en cola para reintentar ({error})")
+                    else:
+                        self.log(f"Grabación: {mp4.name} rechazado, se aparta como rechazado-* ({error})")
                     if not error.retryable:
                         # Rechazo permanente (formato, tamaño, fecha): apartarlo y seguir.
                         mp4.replace(mp4.with_name("rechazado-" + mp4.name))
@@ -223,6 +226,7 @@ class SegmentRecorder:
                     mp4.unlink()
                     meta_path.unlink()
             self.stats["pending"] = len(list(self.queue_dir.glob("rec-*.json")))
+            self.stats["rejected"] = len(list(self.queue_dir.glob("rechazado-*.json")))
 
     def close(self) -> None:
         self._close_segment(block=True)

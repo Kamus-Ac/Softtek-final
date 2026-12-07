@@ -96,6 +96,18 @@ def test_upload_list_play_and_permissions(setup):
     assert client.get(f"{url}/20991231T000000Z-deadbeef", headers=manager).status_code == 404
 
 
+def test_blocks_larger_than_the_general_body_limit_are_accepted(setup):
+    client, manager, _, device, _ = setup
+    big = MP4 + b"\x00" * (3 * 1024 * 1024)  # 3 MB: un bloque de 30 s a 640x480
+    response = _upload(client, device, datetime.now(UTC) - timedelta(minutes=3), body=big)
+    assert response.status_code == 201, response.text
+    assert response.json()["sizeBytes"] == len(big)
+    too_big = _upload(
+        client, device, datetime.now(UTC) - timedelta(minutes=2), body=MP4 + b"\x00" * (51 * 1024 * 1024)
+    )
+    assert too_big.status_code == 413
+
+
 def test_retention_and_space_limit_remove_oldest(setup):
     client, manager, _, device, tmp_path = setup
     root = tmp_path / "recordings"
