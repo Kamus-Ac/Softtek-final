@@ -1,0 +1,45 @@
+.cash-close-date {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.cash-close-meta {
+  color: var(--muted, #555);
+  font-size: 0.875rem;
+}
+.cash-close-block {
+  margin-top: 1rem;
+}
+.cash-close-block table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cash-close-block th,
+.cash-close-block td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+.cash-close-block td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media print {
+  body:has(.cash-close-root) * {
+    visibility: hidden;
+  }
+  body:has(.cash-close-root) .cash-close-root,
+  body:has(.cash-close-root) .cash-close-root * {
+    visibility: visible;
+  }
+  .cash-close-root {
+    position: absolute;
+    inset: 0;
+    color: #000;
+    background: #fff;
+  }
+  .cash-close-root button,
+  .cash-close-date {
+    display: none !important;
+  }
+}

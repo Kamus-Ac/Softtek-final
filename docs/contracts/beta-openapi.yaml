@@ -1793,6 +1793,66 @@
         }
       }
     },
+    "/api/restaurants/{restaurantId}/reports/cash-close": {
+      "get": {
+        "operationId": "getCashClose",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Día de negocio AAAA-MM-DD; por defecto, hoy.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Corte de caja",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashClose"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          }
+        },
+        "description": "Corte de caja demo del día de negocio (America/Mexico_City): ventas cerradas, cobros por método (efectivo incluye cobros rápidos sin desglose), devoluciones del día y desglose por producto, personal y hora. Solo propietario, gerente o administrador."
+      }
+    },
     "/api/restaurants/{restaurantId}/mail": {
       "get": {
         "operationId": "getDemoMail",
@@ -6634,6 +6694,171 @@
         ],
         "additionalProperties": false,
         "description": "version es una huella del estado consultado, no una revision incremental. No contiene el token publico."
+      },
+      "CashClose": {
+        "type": "object",
+        "required": [
+          "date",
+          "timezone",
+          "paymentMode",
+          "grossSalesCents",
+          "refundsCents",
+          "netSalesCents",
+          "collectedCents",
+          "paidOrders",
+          "cancelledOrders",
+          "closedVisits",
+          "averageTicketCents",
+          "byMethod",
+          "quickCheckoutCents",
+          "byProduct",
+          "byStaff",
+          "byHour",
+          "openTables",
+          "pendingCents"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "paymentMode": {
+            "const": "demo"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grossSalesCents": {
+            "type": "integer"
+          },
+          "refundsCents": {
+            "type": "integer"
+          },
+          "netSalesCents": {
+            "type": "integer"
+          },
+          "collectedCents": {
+            "type": "integer"
+          },
+          "paidOrders": {
+            "type": "integer"
+          },
+          "cancelledOrders": {
+            "type": "integer"
+          },
+          "closedVisits": {
+            "type": "integer"
+          },
+          "averageTicketCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "byMethod": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "method",
+                "label",
+                "totalCents"
+              ],
+              "properties": {
+                "method": {
+                  "enum": [
+                    "cash",
+                    "card",
+                    "transfer"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "totalCents": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "quickCheckoutCents": {
+            "type": "integer"
+          },
+          "byProduct": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "totalCents",
+                "quantity"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "totalCents": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "byStaff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "totalCents",
+                "orders"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "totalCents": {
+                  "type": "integer"
+                },
+                "orders": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "byHour": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "hour",
+                "totalCents"
+              ],
+              "properties": {
+                "hour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "totalCents": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "openTables": {
+            "type": "integer"
+          },
+          "pendingCents": {
+            "type": "integer"
+          }
+        }
       }
     }
   }

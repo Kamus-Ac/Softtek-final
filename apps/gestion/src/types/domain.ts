@@ -146,6 +146,33 @@ export interface Reports {
   alerts: number;
   averageFirstServiceSeconds: number | null;
 }
+export interface CashCloseRow {
+  name: string;
+  totalCents: number;
+  quantity?: number;
+  orders?: number;
+}
+export interface CashClose {
+  date: string;
+  timezone: string;
+  paymentMode: 'demo';
+  generatedAt: string;
+  grossSalesCents: number;
+  refundsCents: number;
+  netSalesCents: number;
+  collectedCents: number;
+  paidOrders: number;
+  cancelledOrders: number;
+  closedVisits: number;
+  averageTicketCents: number | null;
+  byMethod: { method: string; label: string; totalCents: number }[];
+  quickCheckoutCents: number;
+  byProduct: CashCloseRow[];
+  byStaff: CashCloseRow[];
+  byHour: { hour: number; totalCents: number }[];
+  openTables: number;
+  pendingCents: number;
+}
 export interface VisionEvent {
   id: string;
   tableId: string | null;
