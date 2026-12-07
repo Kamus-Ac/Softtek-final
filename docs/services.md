@@ -15,6 +15,10 @@ La carga seed-demo es explícita e idempotente, y está deshabilitada fuera de d
 
 Para configurar el arranque de producción y los health checks, consulta la [guía de despliegue](deployment.md).
 
+## Zomak AI
+
+El backend usa HTTPX para enviar una petición REST asíncrona al modelo `gemini-3.5-flash-lite`. Ante un fallo recuperable puede usar `gemini-3.1-flash-lite` una sola vez dentro del mismo plazo, con una reserva de cuota independiente. La integración requiere `ZOMAK_AI_ENABLED=true` y `GEMINI_API_KEY` de un proyecto Free Tier. El editor manual y los health checks funcionan con la IA deshabilitada o sin clave. El límite de consumo vive en memoria y presupone un solo proceso de FastAPI. [Variables, privacidad y prueba manual](zomak-ai.md).
+
 ## Provisionamiento administrativo y demo pública
 
 Con el esquema migrado y un `DATABASE_URL` explícito, ejecuta `bootstrap-admin --name "Nombre" --email "operador@example.org"` mediante el CLI desde `services/`. Introduce la contraseña en la terminal cuando se solicite. El comando usa Argon2 y crea únicamente el primer `platform_admin`. Repetirlo o reutilizar el correo de otra cuenta falla sin modificar usuarios ni privilegios. Ejecuta `seed-public-demo --confirm-demo` para cargar el catálogo ficticio y las páginas publicadas. La carga no crea cuentas ni reemplaza cambios y puede repetirse para verificar que informa cero altas. Usa `seed-demo` y `seed-simulation` solo en los flujos locales previstos. [Comandos completos, secretos y controles de la demo](deployment.md#provisionar-una-instalación-de-demostración)

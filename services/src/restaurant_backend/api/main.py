@@ -85,6 +85,7 @@ def create_app(settings: Settings | None = None):
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Reservation-Token"],
+        expose_headers=["Retry-After"],
         allow_credentials=False,
     )
 
@@ -114,7 +115,9 @@ def create_app(settings: Settings | None = None):
         return JSONResponse(
             {"error": str(error), "code": error.code, "requestId": request.state.request_id},
             status_code=error.status,
-            headers={"Retry-After": str(retry)} if error.status == 429 else {},
+            headers={"Retry-After": str(retry)}
+            if error.status == 429 or error.retry_after is not None
+            else {},
         )
 
     @app.exception_handler(IntegrityError)

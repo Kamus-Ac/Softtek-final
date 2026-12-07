@@ -153,9 +153,16 @@ Configura el primer comando como build y el segundo como start, con `services/` 
 | `CORS_ORIGINS` | Array JSON explícito con los orígenes de Pública y Gestión, por ejemplo `["https://publica.example.invalid","https://gestion.example.invalid"]`. Usa el origen canónico del navegador, sin barra final, ruta, comodín ni credenciales. |
 | `INITIALIZE_TEST_DATABASE` | `false` u omitida. Está disponible únicamente en `ENVIRONMENT=test`. |
 | `FORWARDED_ALLOW_IPS` | Opcional y leído del entorno del proceso. Solo utiliza una lista de IPs o CIDR de proxies verificados. |
-| `GEMINI_API_KEY` | Opcional. Omítela para arrancar la demo con el editor manual y la generación deshabilitada. |
+| `ZOMAK_AI_ENABLED` | `false` para publicar con el editor manual. Usa `true` cuando se autorice habilitar Gemini con un proyecto Free Tier verificado. |
+| `GEMINI_API_KEY` | Opcional. Secreto del servicio FastAPI para un proyecto Gemini Free Tier dedicado. |
 
 El arranque de producción solo inicia la API. Las migraciones y los seeds se ejecutarán por separado en un proceso controlado. Alembic comparte `Settings`. Si el trabajo de migración usa `ENVIRONMENT=production`, también debe proporcionar los orígenes requeridos y su propio `DATABASE_URL`. El productor de visión es independiente y se ejecuta localmente cuando se necesita.
+
+### Zomak AI en Railway o Render
+
+En Railway, abre **Variables** del servicio FastAPI y del entorno elegido. Guarda `GEMINI_API_KEY` como variable sellada y configura `ZOMAK_AI_ENABLED` y el modelo en ese mismo servicio. En Render, agrega las variables en **Environment** del Web Service de FastAPI. Vercel solo necesita la URL pública del backend. Conserva un proceso y una réplica de FastAPI para compartir los límites internos de 5 intentos por minuto, 20 por ventana de 24 horas y una generación simultánea. Para desactivar el servicio de IA, fija `ZOMAK_AI_ENABLED=false`, retira la clave y aplica el cambio al backend. `/health` y `/ready` son independientes de Gemini. [Variables de Railway](https://docs.railway.com/variables) · [Variables de Render](https://render.com/docs/configure-environment-variables) · [Configuración completa y prueba manual](zomak-ai.md).
+
+En DEP-06 queda verificar desde el hosting los orígenes, TLS y WebSockets, configurar la observabilidad sin cuerpos ni secretos y comprobar el egreso a Google con una sola propuesta ficticia autorizada. Valida en AI Studio el acceso gratuito del proyecto y el modelo antes de habilitar el asistente. Si se añade otra réplica o se necesita una cuota que sobreviva a reinicios, evalúa un contador compartido.
 
 ### Provisionar una instalación de demostración
 

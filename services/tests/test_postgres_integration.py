@@ -76,6 +76,66 @@ from test_workflows import (
 from test_workflows import (
     test_reservation_conflict_mail_and_cancel as test_reservation_conflict_mail_and_cancel,
 )
+from test_zomak_ai import (
+    test_accepts_local_anchor_existing_asset_and_css_without_external_loads as test_accepts_local_anchor_existing_asset_and_css_without_external_loads,
+)
+from test_zomak_ai import (
+    test_ai_optional_preserves_health_and_manual_editor as test_ai_optional_preserves_health_and_manual_editor,
+)
+from test_zomak_ai import (
+    test_authorization_and_restaurant_isolation as test_authorization_and_restaurant_isolation,
+)
+from test_zomak_ai import (
+    test_bounds_and_private_input as test_bounds_and_private_input,
+)
+from test_zomak_ai import (
+    test_component_widget_stays_in_scope_and_avoids_existing_ids as test_component_widget_stays_in_scope_and_avoids_existing_ids,
+)
+from test_zomak_ai import (
+    test_concurrent_limit_does_not_block_health_or_other_routes as test_concurrent_limit_does_not_block_health_or_other_routes,
+)
+from test_zomak_ai import (
+    test_distinguishes_unsafe_content_and_unsupported_markup as test_distinguishes_unsafe_content_and_unsupported_markup,
+)
+from test_zomak_ai import (
+    test_existing_widget_requires_its_original_slot as test_existing_widget_requires_its_original_slot,
+)
+from test_zomak_ai import (
+    test_global_daily_limit_counts_failures_and_expires as test_global_daily_limit_counts_failures_and_expires,
+)
+from test_zomak_ai import (
+    test_global_minute_limit_across_users_and_restaurants as test_global_minute_limit_across_users_and_restaurants,
+)
+from test_zomak_ai import (
+    test_provider_error_status_without_retries as test_provider_error_status_without_retries,
+)
+from test_zomak_ai import (
+    test_provider_finish_reasons_and_attempts as test_provider_finish_reasons_and_attempts,
+)
+from test_zomak_ai import (
+    test_rejects_invalid_output as test_rejects_invalid_output,
+)
+from test_zomak_ai import (
+    test_repair_respects_remaining_quota as test_repair_respects_remaining_quota,
+)
+from test_zomak_ai import (
+    test_repair_uses_remaining_time_of_single_deadline as test_repair_uses_remaining_time_of_single_deadline,
+)
+from test_zomak_ai import (
+    test_repair_with_both_public_demo_drafts as test_repair_with_both_public_demo_drafts,
+)
+from test_zomak_ai import (
+    test_repairs_redesign_with_existing_id_used_on_different_tag as test_repairs_redesign_with_existing_id_used_on_different_tag,
+)
+from test_zomak_ai import (
+    test_two_invalid_proposals_stop_and_keep_draft as test_two_invalid_proposals_stop_and_keep_draft,
+)
+from test_zomak_ai import (
+    test_user_limit_is_shared_across_restaurants as test_user_limit_is_shared_across_restaurants,
+)
+from test_zomak_ai import (
+    test_uses_unsaved_layout_and_catalogue_without_sending_private_copy as test_uses_unsaved_layout_and_catalogue_without_sending_private_copy,
+)
 
 from restaurant_backend import cli
 from restaurant_backend.api.main import create_app

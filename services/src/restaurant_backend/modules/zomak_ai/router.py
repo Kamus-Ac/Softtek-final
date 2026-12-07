@@ -25,7 +25,6 @@ def restaurant_context(rid: str, request: Request):
                 "name": restaurant.name,
                 "city": restaurant.city,
                 "cuisine": restaurant.cuisine,
-                "description": restaurant.description,
             },
         )
 
@@ -36,4 +35,4 @@ async def propose(
     request: Request,
     context: Annotated[RestaurantContext, Depends(restaurant_context)],
 ):
-    return await request.app.state.zomak_ai.propose(data, context)
+    return await request.app.state.zomak_ai.propose(data, context, request.state.request_id)

@@ -30,6 +30,44 @@ const apiMessages: Record<number, string> = {
   504: 'La generación tardó demasiado. Puedes intentarlo de nuevo.',
 };
 
+const aiMessages: Record<string, string> = {
+  ai_disabled:
+    'Zomak AI está deshabilitada. Puedes seguir editando manualmente.',
+  ai_unconfigured:
+    'Zomak AI todavía no está configurada. Puedes seguir editando manualmente.',
+  ai_provider_auth:
+    'La configuración de Zomak AI requiere revisión. Puedes seguir editando manualmente.',
+  ai_model_unavailable:
+    'El modelo configurado no está disponible. Puedes seguir editando manualmente.',
+  ai_private_input: 'Retira los datos sensibles de la instrucción y el estilo.',
+  ai_input_limit:
+    'El contexto es demasiado grande. Acorta el contenido antes de generar.',
+  ai_provider_quota:
+    'Gemini alcanzó su cuota. Puedes seguir editando manualmente.',
+  ai_daily_limit: 'Se alcanzó el límite diario de Zomak AI.',
+  ai_global_rate_limit: 'Se alcanzó el límite por minuto de Zomak AI.',
+  ai_busy: 'Ya hay una generación en curso. Inténtalo en unos segundos.',
+};
+
+function generationError(failure: unknown) {
+  if (!(failure instanceof ApiError))
+    return 'No se pudo conectar con Gestión para generar la propuesta.';
+  const codeMessage =
+    failure.code && Object.hasOwn(aiMessages, failure.code)
+      ? aiMessages[failure.code]
+      : undefined;
+  const message =
+    codeMessage ||
+    apiMessages[failure.status] ||
+    'No se pudo generar la propuesta.';
+  if (!failure.retryAfter) return message;
+  const wait =
+    failure.retryAfter < 60
+      ? `${failure.retryAfter} s`
+      : `${Math.ceil(failure.retryAfter / 60)} min`;
+  return `${message} Vuelve a intentarlo en ${wait} o más.`;
+}
+
 interface Message {
   id: number;
   role: 'Tú' | 'Zomak AI';
@@ -136,10 +174,7 @@ export function AiPanel({
       if (flight.current !== controller) return;
       flight.current = null;
       setPending(null);
-      const message =
-        failure instanceof ApiError
-          ? (apiMessages[failure.status] ?? errorMessage(failure))
-          : 'No se pudo conectar con Gestión para generar la propuesta.';
+      const message = generationError(failure);
       setError(message);
       addMessage('Zomak AI', message);
       return;
@@ -210,6 +245,15 @@ export function AiPanel({
     <div className={styles.panel}>
       <div className={workspaceStyles.paneHeader}>
         <h2>Zomak AI</h2>
+        {waiting && (
+          <button
+            type="button"
+            className={workspaceStyles.button}
+            onClick={cancel}
+          >
+            <Square size={14} /> Cancelar espera
+          </button>
+        )}
       </div>
       <div
         className={styles.conversation}
@@ -285,6 +329,10 @@ export function AiPanel({
             {error}
           </p>
         )}
+        <p className={styles.meta}>
+          Parte del diseño y las instrucciones se envían a Gemini. Usa solo
+          datos ficticios o públicos.
+        </p>
         <label>
           Alcance
           <select
@@ -324,23 +372,15 @@ export function AiPanel({
             rows={3}
           />
         </label>
-        {waiting ? (
-          <button
-            type="button"
-            className={workspaceStyles.button}
-            onClick={cancel}
-          >
-            <Square size={14} /> Cancelar espera
-          </button>
-        ) : (
-          <button
-            type="submit"
-            className={workspaceStyles.primaryButton}
-            disabled={!editor || !instruction.trim() || requiresSelection}
-          >
-            <Send size={14} /> Generar propuesta
-          </button>
-        )}
+        <button
+          type="submit"
+          className={workspaceStyles.primaryButton}
+          disabled={
+            waiting || !editor || !instruction.trim() || requiresSelection
+          }
+        >
+          <Send size={14} /> Generar propuesta
+        </button>
       </form>
       {dialog === 'preview' && proposal && (
         <Modal

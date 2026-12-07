@@ -21,6 +21,8 @@ const env = {
   ...process.env,
   RESTAURANT_E2E: '1',
   ENVIRONMENT: 'test',
+  ZOMAK_AI_ENABLED: 'false',
+  GEMINI_API_KEY: '',
   ...(databasePath
     ? { DATABASE_URL: 'sqlite:///' + databasePath.replaceAll('\\', '/') }
     : {}),

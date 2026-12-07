@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, String
 WIDGETS = json.loads(Path(__file__).with_name("widget_catalog.json").read_text(encoding="utf-8"))
 WIDGET_CLASS = "builder-restaurant-widget"
 WIDGET_MARKER = "zomak-widget-v1-"
+WIDGET_DECLARATION = "data-zomak-widget"
+MAX_WIDGETS = 24
 Scope = Literal["page", "component"]
 ElementId = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z_][a-zA-Z0-9_-]{0,79}$")]
 
@@ -59,7 +61,7 @@ class DesignRequest(Contract):
     css: str = Field(max_length=250_000)
     component: Component | None = None
     preferences: Preferences = Field(default_factory=Preferences)
-    widgets: list[Widget] = Field(default_factory=list, max_length=24)
+    widgets: list[Widget] = Field(default_factory=list, max_length=MAX_WIDGETS)
 
     @model_validator(mode="after")
     def check_scope(self):
@@ -70,12 +72,15 @@ class DesignRequest(Contract):
         return self
 
 
-class DesignProposal(Contract):
+class GeneratedProposal(Contract):
     scope: Scope
     html: str = Field(min_length=1, max_length=500_000)
     css: str = Field(max_length=250_000)
     summary: str = Field(min_length=1, max_length=600)
-    widgets: list[Widget] = Field(max_length=24)
+
+
+class DesignProposal(GeneratedProposal):
+    widgets: list[Widget] = Field(max_length=MAX_WIDGETS)
 
 
 def _object(properties):
@@ -88,36 +93,11 @@ def _object(properties):
 
 
 def proposal_schema(scope: Scope):
-    def options(fields):
-        return _object(
-            {
-                key: (
-                    {"type": "string", "enum": field["options"]}
-                    if "options" in field
-                    else {"type": "boolean" if isinstance(field["initial"], bool) else "string"}
-                )
-                for key, field in fields.items()
-            }
-        )
-
-    variants = [
-        _object(
-            {
-                "elementId": {"type": "string"},
-                "type": {"type": "string", "enum": [kind]},
-                "options": options(spec["fields"]),
-            }
-        )
-        for kind, spec in WIDGETS.items()
-    ]
     return _object(
         {
             "scope": {"type": "string", "enum": [scope]},
             "html": {"type": "string"},
             "css": {"type": "string"},
             "summary": {"type": "string"},
-            # The bound multiplies the widget variants in Gemini's decoding grammar.
-            # DesignProposal enforces the limit when it validates the response.
-            "widgets": {"type": "array", "items": {"anyOf": variants}},
         }
     )
