@@ -211,6 +211,7 @@ class SegmentRecorder:
                     else:
                         self.log(f"Grabación: {mp4.name} rechazado, se aparta como rechazado-* ({error})")
                     if not error.retryable:
+                        self.stats["rejected"] += 1
                         # Rechazo permanente (formato, tamaño, fecha): apartarlo y seguir.
                         mp4.replace(mp4.with_name("rechazado-" + mp4.name))
                         meta_path.replace(meta_path.with_name("rechazado-" + meta_path.name))
@@ -226,7 +227,6 @@ class SegmentRecorder:
                     mp4.unlink()
                     meta_path.unlink()
             self.stats["pending"] = len(list(self.queue_dir.glob("rec-*.json")))
-            self.stats["rejected"] = len(list(self.queue_dir.glob("rechazado-*.json")))
 
     def close(self) -> None:
         self._close_segment(block=True)
