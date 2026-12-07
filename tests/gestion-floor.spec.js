@@ -1,7 +1,24 @@
 import { test, expect } from '@playwright/test';
+import { createRequire } from 'node:module';
+// Use the app's pinned renderer for projection math, not a second dependency.
+const { PerspectiveCamera, Vector3 } = createRequire(
+  new URL('../apps/gestion/package.json', import.meta.url),
+)('three');
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 const path = API + '/api/restaurants/demo';
+
+let setupAccessToken;
+async function fixtureHeaders(request) {
+  if (!setupAccessToken) {
+    const response = await request.post(API + '/api/auth/login', {
+      data: { email: 'admin@demo.local', password: 'demo1234' },
+    });
+    expect(response.ok()).toBe(true);
+    setupAccessToken = (await response.json()).accessToken;
+  }
+  return { authorization: 'Bearer ' + setupAccessToken };
+}
 
 async function login(page) {
   await page.goto(GESTION);
@@ -16,12 +33,7 @@ async function login(page) {
   await expect(page.locator('.tables .table')).toHaveCount(6);
 }
 async function saveLayout(request) {
-  const session = await (
-    await request.post(API + '/api/auth/login', {
-      data: { email: 'admin@demo.local', password: 'demo1234' },
-    })
-  ).json();
-  const headers = { authorization: 'Bearer ' + session.accessToken };
+  const headers = await fixtureHeaders(request);
   const current = await (
     await request.get(path + '/floor-layout', { headers })
   ).json();
@@ -288,18 +300,14 @@ test('visita mantiene fecha tras recargar y distingue comensales desconocidos de
     .filter({ has: page.getByText('Comensales declarados', { exact: true }) })
     .locator('dd');
   await expect(count).toHaveText('Desconocido');
+  await region.getByLabel('Comensales presentes', { exact: true }).fill('0');
   await region
-    .getByLabel('Registrar comensales declarados', { exact: true })
-    .fill('0');
-  await region
-    .getByRole('button', { name: 'Guardar conteo declarado', exact: true })
+    .getByRole('button', { name: 'Guardar comensales', exact: true })
     .click();
   await expect(count).toHaveText('0');
+  await region.getByLabel('Comensales presentes', { exact: true }).fill('2');
   await region
-    .getByLabel('Registrar comensales declarados', { exact: true })
-    .fill('2');
-  await region
-    .getByRole('button', { name: 'Guardar conteo declarado', exact: true })
+    .getByRole('button', { name: 'Guardar comensales', exact: true })
     .click();
   await expect(count).toHaveText('2');
   const getVisit = () =>
@@ -327,6 +335,7 @@ test('visita mantiene fecha tras recargar y distingue comensales desconocidos de
   const after = await getVisit();
   expect(after.id).toBe(before.id);
   expect(after.openedAt).toBe(before.openedAt);
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
     .click();
@@ -335,19 +344,23 @@ test('visita mantiene fecha tras recargar y distingue comensales desconocidos de
   await expect(region).toContainText('Sin fecha');
   await expect(
     region.getByRole('button', {
-      name: 'Guardar conteo declarado',
+      name: 'Guardar comensales',
       exact: true,
     }),
   ).toHaveCount(0);
 });
 
-test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa', async ({
+test('bloqueo, limpieza y asignación se guardan sin cerrar la ficha ni ocupar la mesa', async ({
   page,
 }) => {
   await login(page);
   const card = page.locator('[data-action="table-detail"][data-id="t6"]');
   await card.click();
-  const availability = page.getByRole('form', {
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByRole('tab', { name: 'Administración', exact: true })
+    .click();
+  const availability = dialog.getByRole('form', {
     name: 'Disponibilidad operativa',
     exact: true,
   });
@@ -360,16 +373,17 @@ test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa'
   await availability
     .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(availability).toContainText('Disponibilidad actualizada');
+  await expect(dialog).toBeVisible();
   await expect(card).toContainText('Bloqueada');
-  await card.click();
   await expect(
-    page.getByRole('button', { name: 'Ocupar mesa', exact: true }),
+    dialog.getByRole('button', { name: 'Ocupar mesa', exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByRole('button', { name: 'Tomar pedido', exact: true }),
+    dialog.getByRole('button', { name: 'Tomar pedido', exact: true }),
   ).toBeDisabled();
-  const assignment = page.getByRole('form', {
+  await dialog.getByRole('tab', { name: 'Servicio', exact: true }).click();
+  const assignment = dialog.getByRole('form', {
     name: 'Asignación de mesero',
     exact: true,
   });
@@ -379,37 +393,33 @@ test('bloqueo, limpieza y asignación se reflejan sin ocupar ni liberar la mesa'
   await assignment
     .getByRole('button', { name: 'Guardar asignación', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(assignment).toContainText('Responsable actualizado');
+  await expect(dialog).toBeVisible();
   await expect(card).toContainText('Mesero Demo');
-  await card.click();
+  await dialog
+    .getByRole('tab', { name: 'Administración', exact: true })
+    .click();
   await availability
     .getByRole('combobox', { name: 'Disponibilidad de mesa', exact: true })
     .selectOption('cleaning');
   await availability
     .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(card).toContainText('En limpieza');
-  await card.click();
   await availability
     .getByRole('combobox', { name: 'Disponibilidad de mesa', exact: true })
     .selectOption('ready');
   await availability
     .getByRole('button', { name: 'Guardar disponibilidad', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(card).toContainText('Libre');
   await expect(card).not.toContainText('En limpieza');
+  await expect(card).toContainText('Libre');
+  await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
 });
 
 async function prepare3D(request) {
   await saveLayout(request);
-  const session = await (
-    await request.post(API + '/api/auth/login', {
-      data: { email: 'admin@demo.local', password: 'demo1234' },
-    })
-  ).json();
-  const headers = { authorization: 'Bearer ' + session.accessToken };
+  const headers = await fixtureHeaders(request);
   let state = await (
     await request.get(path + '/floor-state', { headers })
   ).json();
@@ -438,7 +448,7 @@ async function prepare3D(request) {
   };
 }
 
-test('vistas 2D y 3D comparten plano y conteo, sin movimiento automático', async ({
+test('vistas 2D y 3D comparten plano y conteo, respetando reducción de movimiento', async ({
   page,
   request,
 }, testInfo) => {
@@ -455,6 +465,15 @@ test('vistas 2D y 3D comparten plano y conteo, sin movimiento automático', asyn
   });
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(canvas).toHaveAttribute('data-guest-figures', '2');
+  await expect(canvas).toHaveAttribute('data-motion', 'reduced');
+  await expect(canvas).toHaveAttribute('data-animation-frames', '0');
+  await expect(canvas).toHaveAttribute(
+    'data-scene-style',
+    'restaurant-diorama',
+  );
+  expect(
+    Number(await canvas.getAttribute('data-chair-figures')),
+  ).toBeGreaterThanOrEqual(2);
   expect(Number(await canvas.getAttribute('data-draw-calls'))).toBeLessThan(30);
   const position = await canvas.getAttribute('data-camera-position');
   await canvas.scrollIntoViewIfNeeded();
@@ -484,10 +503,41 @@ test('vistas 2D y 3D comparten plano y conteo, sin movimiento automático', asyn
   await page
     .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })
     .selectOption('t1');
+  await page
+    .getByRole('button', { name: 'Ubicar siguiente en 3D', exact: true })
+    .click();
   await expect(canvas).toHaveAttribute('data-detail-table', 't1');
   await page
     .getByRole('combobox', { name: 'Globo informativo de mesa', exact: true })
     .selectOption('');
+  await page
+    .getByRole('button', { name: 'Centrar plano', exact: true })
+    .click();
+  const area = prepared.layout.areas[0];
+  // Select both instanced tabletop shapes through their actual screen positions.
+  for (const [index, placement] of area.tables.entries()) {
+    const box = await canvas.boundingBox();
+    const camera = new PerspectiveCamera(45, box.width / box.height, 0.1, 1000);
+    camera.position.fromArray(
+      (await canvas.getAttribute('data-camera-position'))
+        .split(',')
+        .map(Number),
+    );
+    camera.lookAt(area.width / 2, 0, area.depth / 2);
+    camera.updateMatrixWorld();
+    const point = new Vector3(placement.x, 0.9, placement.z).project(camera);
+    await canvas.click({
+      position: {
+        x: ((point.x + 1) * box.width) / 2,
+        y: ((1 - point.y) * box.height) / 2,
+      },
+    });
+    await expect(page.getByRole('dialog')).toContainText('Mesa ' + (index + 1));
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Cerrar', exact: true })
+      .click();
+  }
   await page.getByRole('button', { name: 'Vista 2D', exact: true }).click();
   await expect(
     page.getByRole('img', {

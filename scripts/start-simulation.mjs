@@ -5,16 +5,34 @@ import { resolve } from 'node:path';
 import { root, python, launch, stopOwned, waitForUrl } from './processes.mjs';
 import {
   simulationEnvironment,
-  simulationPorts,
+  simulationPorts as normalPorts,
+  simulationQaPorts,
 } from '../apps/gestion/simulation/profile.mjs';
 
 const flags = process.argv.slice(2);
-if (flags.some((flag) => !['--fresh', '--prepare-only'].includes(flag)))
-  throw new Error('Opciones admitidas: --fresh y --prepare-only');
-const filename = flags.includes('--fresh')
-  ? 'gestion-simulation-' + randomUUID() + '.sqlite'
-  : 'gestion-simulation.sqlite';
-const env = simulationEnvironment(root, filename);
+if (
+  flags.some(
+    (flag) => !['--fresh', '--prepare-only', '--qa', '--visual'].includes(flag),
+  )
+)
+  throw new Error(
+    'Opciones admitidas: --fresh, --prepare-only, --qa y --visual',
+  );
+const simulationPorts = flags.includes('--qa')
+  ? simulationQaPorts
+  : normalPorts;
+const filename =
+  flags.includes('--fresh') ||
+  flags.includes('--qa') ||
+  flags.includes('--visual')
+    ? 'gestion-simulation-' + randomUUID() + '.sqlite'
+    : 'gestion-simulation.sqlite';
+const env = simulationEnvironment(
+  root,
+  filename,
+  process.env,
+  flags.includes('--qa'),
+);
 const children = [];
 let stopping = false;
 function stop(code = 0) {
@@ -73,7 +91,14 @@ try {
   for (const command of ['migrate', 'seed-simulation'])
     run(
       python,
-      ['-m', 'restaurant_backend.cli', command],
+      [
+        '-m',
+        'restaurant_backend.cli',
+        command,
+        ...(command === 'seed-simulation' && flags.includes('--visual')
+          ? ['--visual']
+          : []),
+      ],
       resolve(root, 'services'),
     );
   process.stdout.write('Base de simulación: services/data/' + filename + '\n');
@@ -99,7 +124,10 @@ try {
         env,
       }),
     );
-    await waitForUrl('http://127.0.0.1:3151/health', api);
+    await waitForUrl(
+      'http://127.0.0.1:' + simulationPorts.api + '/health',
+      api,
+    );
     for (const app of ['gestion', 'publica']) {
       if (stopping) break;
       const child = watch(
@@ -121,7 +149,11 @@ try {
     }
     if (!stopping)
       process.stdout.write(
-        'SIMULACIÓN · Gestión http://127.0.0.1:5184 · Pública http://127.0.0.1:5185/la-terraza-simulacion\nCtrl+C para detener.\n',
+        'SIMULACIÓN · Gestión http://127.0.0.1:' +
+          simulationPorts.gestion +
+          ' · Pública http://127.0.0.1:' +
+          simulationPorts.publica +
+          '/la-terraza-simulacion\nAcceso: admin@simulation.test · simula1234 · Ctrl+C para detener.\n',
       );
   }
 } catch (error) {

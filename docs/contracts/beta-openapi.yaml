@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Restaurant Platform Beta",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "API SQL local de la beta funcional. Sesiones Bearer con roles y ámbito por restaurante. Correos y visión funcionan en modo demo explícito."
   },
   "servers": [
@@ -18,7 +18,14 @@
   "paths": {
     "/api/restaurants/{restaurantId}/vision/live": {
       "parameters": [
-        { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "string" } }
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
       ],
       "get": {
         "operationId": "getVisionLive",
@@ -28,37 +35,77 @@
             "description": "Último cuadro de la cámara o señal ausente",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/VisionLiveResponse" },
+                "schema": {
+                  "$ref": "#/components/schemas/VisionLiveResponse"
+                },
                 "examples": {
-                  "offline": { "value": { "status": "offline" } }
+                  "offline": {
+                    "value": {
+                      "status": "offline"
+                    }
+                  }
                 }
               }
             }
           },
-          "401": { "description": "Sesión inválida o revocada" },
-          "403": { "description": "Rol o restaurante fuera de permiso" }
+          "401": {
+            "description": "Sesión inválida o revocada"
+          },
+          "403": {
+            "description": "Rol o restaurante fuera de permiso"
+          }
         }
       },
       "post": {
         "operationId": "publishVisionLive",
-        "security": [{ "visionDevice": [] }],
+        "security": [
+          {
+            "visionDevice": []
+          }
+        ],
         "description": "Publicación local mediante Authorization: Bearer del dispositivo registrado para este restaurante. Una cámara activa por restaurante, máximo 32 restaurantes en el búfer en memoria por proceso. Intervalo mínimo 200 ms entre cuadros aceptados. Cuerpo máximo 1870000 B. Cada JPEG tiene un máximo de 700000 B y 4096 píxeles por lado. Publica solo cuadros frescos, con hasta 1 s de diferencia de reloj hacia el futuro. Si el mismo dispositivo aún tiene señal, capturedAt y frameSeq (cuando ambos cuadros lo incluyen) deben avanzar. Una nueva captura reemplaza todo el cuadro anterior, incluida su máscara. Nunca envíes una anotación de otro cuadro. Los estados pending, disabled y degraded llevan solo el original. La publicación no cambia mesas ni crea alertas.",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VisionLiveUpload" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisionLiveUpload"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
             "description": "Cuadro aceptado",
-            "content": { "application/json": { "example": { "ok": true } } }
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true
+                }
+              }
+            }
           },
-          "400": { "description": "Cuadro, fecha, JPEG, estado o máscara inválidos" },
-          "401": { "description": "Credencial de dispositivo inválida o revocada" },
-          "403": { "description": "Restaurante inactivo o fuera del alcance del dispositivo" },
-          "409": { "description": "Otra cámara activa, cuadro vencido o fuera de orden" },
-          "413": { "description": "Cuerpo o JPEG por encima del límite" },
-          "429": { "description": "Cadencia excedida, vuelve a intentar con el siguiente cuadro" },
-          "503": { "description": "Búfer ocupado, vuelve a intentar con un cuadro fresco" }
+          "400": {
+            "description": "Cuadro, fecha, JPEG, estado o máscara inválidos"
+          },
+          "401": {
+            "description": "Credencial de dispositivo inválida o revocada"
+          },
+          "403": {
+            "description": "Restaurante inactivo o fuera del alcance del dispositivo"
+          },
+          "409": {
+            "description": "Otra cámara activa, cuadro vencido o fuera de orden"
+          },
+          "413": {
+            "description": "Cuerpo o JPEG por encima del límite"
+          },
+          "429": {
+            "description": "Cadencia excedida, vuelve a intentar con el siguiente cuadro"
+          },
+          "503": {
+            "description": "Búfer ocupado, vuelve a intentar con un cuadro fresco"
+          }
         }
       }
     },
@@ -1341,7 +1388,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderResponse"
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1380,8 +1437,15 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Resultado de la operación"
+          "201": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1415,7 +1479,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Un clientRequestId repetido por el mismo usuario con contenido idéntico devuelve el pedido existente con replayed: true (201). Sin identificador no hay garantía de deduplicación. El recibo no guarda un carrito nuevo ni persiste su borrador al recargar."
       }
     },
     "/api/restaurants/{restaurantId}/orders/{id}": {
@@ -1441,7 +1506,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1471,11 +1543,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Status"
+                "$ref": "#/components/schemas/OrderTransition"
               }
             }
           }
-        }
+        },
+        "description": "Transiciones: new → preparing/cancelled; preparing → ready/cancelled; ready → served. paid se registra mediante checkout demo. Cocina prepara/marca listo; servicio entrega/cancela. expectedRevision desactualizada produce 409 sin mutación. Cancelar requiere motivo no vacio (400 si se omite), tambien para clientes anteriores sin expectedRevision."
       }
     },
     "/api/restaurants/{restaurantId}/reservations": {
@@ -1493,47 +1566,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
-          },
-          "400": {
-            "description": "Validación o transición inválida",
+            "description": "Resultado de la operación",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationRecord"
+                  }
                 }
               }
             }
-          },
-          "401": {
-            "description": "Sesión requerida"
-          },
-          "403": {
-            "description": "Sin permisos"
-          },
-          "404": {
-            "description": "Recurso inexistente"
-          },
-          "409": {
-            "description": "Conflicto de disponibilidad o estado"
-          }
-        }
-      },
-      "post": {
-        "operationId": "create_reservations",
-        "parameters": [
-          {
-            "name": "restaurantId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Resultado de la operación"
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1558,6 +1601,56 @@
             "description": "Conflicto de disponibilidad o estado"
           }
         },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ]
+      },
+      "post": {
+        "operationId": "create_reservations",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          },
+          "201": {
+            "description": "Reserva creada; incluye token, confirmationUrl y emailMode demo-outbox"
+          }
+        },
         "requestBody": {
           "required": true,
           "content": {
@@ -1567,7 +1660,17 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ]
       }
     },
     "/api/restaurants/{restaurantId}/reservations/{id}": {
@@ -1593,7 +1696,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la operación"
+            "description": "Estado actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRecord"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validación o transición inválida",
@@ -1623,11 +1733,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Status"
+                "$ref": "#/components/schemas/ReservationTransition"
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "description": "Solo confirmed permite arrived o cancelled. expectedVersion compara el estado consultado; opcional solo por compatibilidad. Llegada valida horario, mesa libre/lista y capacidad, y abre visita con comensales declarados de reserva."
       }
     },
     "/api/restaurants/{restaurantId}/reports": {
@@ -1670,6 +1791,66 @@
             "description": "Conflicto de disponibilidad o estado"
           }
         }
+      }
+    },
+    "/api/restaurants/{restaurantId}/reports/cash-close": {
+      "get": {
+        "operationId": "getCashClose",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Día de negocio AAAA-MM-DD; por defecto, hoy.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Corte de caja",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashClose"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          }
+        },
+        "description": "Corte de caja demo del día de negocio (America/Mexico_City): ventas cerradas, cobros por método (efectivo incluye cobros rápidos sin desglose), devoluciones del día y desglose por producto, personal y hora. Solo propietario, gerente o administrador."
       }
     },
     "/api/restaurants/{restaurantId}/mail": {
@@ -2976,6 +3157,1061 @@
           }
         }
       }
+    },
+    "/api/restaurants/{restaurantId}/ordering-menu": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "ordering_menu",
+        "description": "Catálogo para personal de servicio, con opciones y disponibilidad de selecciones requeridas.",
+        "responses": {
+          "200": {
+            "description": "Productos activos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderingMenuProduct"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Personal de servicio requerido"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/products/{productId}/options": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "productId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "ordering_get_options",
+        "description": "Configuración de gerencia. Revisión 0 y grupos vacíos si no hay configuración.",
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "Producto/restaurante no encontrado"
+          },
+          "409": {
+            "description": "Revisión, precio o disponibilidad cambiaron"
+          },
+          "422": {
+            "description": "Datos inválidos"
+          }
+        }
+      },
+      "put": {
+        "operationId": "ordering_save_options",
+        "description": "Solo gerencia. Guarda con expectedRevision. Los pedidos previos conservan sus precios y selecciones.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingOptionsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "Producto/restaurante no encontrado"
+          },
+          "409": {
+            "description": "Revisión, precio o disponibilidad cambiaron"
+          },
+          "422": {
+            "description": "Datos inválidos"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/history": {
+      "get": {
+        "operationId": "get_order_history",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de revisión o envío"
+          },
+          "422": {
+            "description": "Datos de entrada inválidos"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/order-requests/{requestId}": {
+      "get": {
+        "operationId": "get_order_request_receipt",
+        "description": "Consulta el estado actual del pedido tras una respuesta incierta. Solo el usuario que creó el envío puede recuperar su recibo; los demás reciben 404.",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de revisión o envío"
+          },
+          "422": {
+            "description": "Datos de entrada inválidos"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/floor-visits/{visitId}/accounts": {
+      "get": {
+        "operationId": "get_visit_accounts",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingAccountView"
+                }
+              }
+            }
+          }
+        },
+        "description": "Consulta agrupaciones por visita y auditoria. Nuevas lineas se incorporan a la primera cuenta; lineas canceladas/trasladadas salen de la proyeccion. Los snapshots historicos permanecen en SQL. complete=false impide dividir pedidos anteriores sin lineas."
+      },
+      "put": {
+        "operationId": "save_visit_accounts",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingAccountView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingAccountsInput"
+              }
+            }
+          }
+        },
+        "description": "Divide/unifica por unidades vendidas; la suma de cada linea debe coincidir exactamente. Precios/totales calculados por servidor. Requiere revision y token de pedidos; cambio concurrente devuelve 409. No duplica pedidos, cobra ni cierra visitas. Visitas cerradas son solo consulta."
+      }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/transfer": {
+      "post": {
+        "operationId": "transfer_order",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingTransferInput"
+              }
+            }
+          }
+        },
+        "description": "Mueve el pedido completo a una mesa activa/lista del mismo restaurante. Conserva ID, estado, snapshots y total; actualiza visita/revision y registra origen/destino/motivo. No mueve comensales; visita de origen queda abierta. Rechaza pagados, cancelados y pedidos sin visita identificada."
+      }
+    },
+    "/api/restaurants/{restaurantId}/floor-visits/{visitId}/accounts/{accountId}/payments": {
+      "post": {
+        "operationId": "record_demo_payment",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "201": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingPaymentReceipt"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingPaymentInput"
+              }
+            }
+          }
+        },
+        "description": "Registro operativo DEMO, sin procesador de pagos. Acepta abonos por cuenta con hasta tres metodos mixtos; no admite sobrepago. UUID obligatorio: mismo usuario/contenido recupera la operacion, reutilizacion distinta devuelve 409. El cierre de mesa exige entrega y saldo cero. Reorganizar/cancelar/trasladar requiere devolver antes los abonos netos."
+      }
+    },
+    "/api/restaurants/{restaurantId}/floor-visits/{visitId}/payments/{paymentId}/refund": {
+      "post": {
+        "operationId": "refund_demo_payment",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "201": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingPaymentReceipt"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingRefundInput"
+              }
+            }
+          }
+        },
+        "description": "Devolucion DEMO parcial o total enlazada al abono original; exige motivo y UUID de reintento. No puede superar el importe no devuelto. Permitida tras cierre sin reabrir la visita; ventas registradas restan las devoluciones posteriores al cierre. No borra pagos ni modifica pedidos vendidos."
+      }
+    },
+    "/api/restaurants/{restaurantId}/account-requests/{requestId}": {
+      "get": {
+        "operationId": "get_demo_payment_receipt",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "responses": {
+          "401": {
+            "description": "Sesion requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso no encontrado"
+          },
+          "409": {
+            "description": "La visita, cuenta o pedido cambio"
+          },
+          "422": {
+            "description": "Entrada invalida"
+          },
+          "400": {
+            "description": "Cantidades incompatibles"
+          },
+          "200": {
+            "description": "Resultado de la operacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingPaymentReceipt"
+                }
+              }
+            }
+          }
+        },
+        "description": "Recupera un envio de abono/devolucion tras respuesta incierta. Solo el usuario que lo creo; 404 para otros usuarios."
+      }
+    },
+    "/api/restaurants/{restaurantId}/products/{productId}/kitchen-profile": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "productId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Consultar declaracion de preparacion",
+        "responses": {
+          "200": {
+            "description": "Ficha actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenProfileResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol no autorizado"
+          },
+          "404": {
+            "description": "Producto fuera del restaurante"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Gerencia declara alergenos, estacion y estimacion para pedidos nuevos",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitchenProfileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ficha actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenProfileResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision obsoleta"
+          },
+          "422": {
+            "description": "Declaracion invalida"
+          },
+          "403": {
+            "description": "Solo gerencia"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/production/{itemId}": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "itemId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Preparar/listar unidades por componente; Servicio entrega y Cocina cambia estacion con motivo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitchenProductionAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pedido con revision y cantidades actualizadas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol no autorizado para esta accion"
+          },
+          "404": {
+            "description": "Preparacion ajena o inexistente"
+          },
+          "409": {
+            "description": "Revision, cantidad o visita cambiaron"
+          },
+          "422": {
+            "description": "Cuerpo invalido"
+          }
+        },
+        "description": "Recuperar unidades requiere gerencia, motivo, estado de origen y visita conocida abierta. Nunca recupera pagados/cancelados; conserva bitacora y no modifica pagos. Fechas de fin desconocidas permanecen null."
+      }
+    },
+    "/api/restaurants/{restaurantId}/orders/{id}/production-history": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Auditoria por preparacion con autor, revision y cantidades antes/despues",
+        "responses": {
+          "200": {
+            "description": "Movimientos registrados; no reconstruye eventos antiguos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KitchenProductionEvent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/kitchen/clock": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Hora UTC del servidor para contadores de registros; no modifica pedidos",
+        "responses": {
+          "200": {
+            "description": "Hora consultada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenClockResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo personal autorizado"
+          },
+          "404": {
+            "description": "Restaurante no encontrado"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/reservation-availability": {
+      "parameters": [
+        {
+          "name": "restaurantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Consultar mesas para una reserva con las mismas reglas de P?blica",
+        "description": "Personal de servicio. Horario CDMX, duraci?n 90 minutos, horizonte de 90 d?as. Respeta capacidad, reservas superpuestas, bloqueo/limpieza y ocupaci?n inmediata; se revalida bajo bloqueo al registrar.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Hora local CDMX, HH:mm"
+          },
+          {
+            "name": "guests",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          },
+          {
+            "name": "reservationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Reserva confirmada del mismo restaurante que se excluye al consultar un cambio; no permite saltar validacion al guardar."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mesas elegibles en esta consulta; una lista vac?a significa ninguna disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationAvailableTable"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fuera del horario u horizonte"
+          },
+          "401": {
+            "description": "Sesi?n requerida"
+          },
+          "403": {
+            "description": "Rol o restaurante fuera de alcance"
+          },
+          "422": {
+            "description": "Fecha, hora o personas inv?lidas"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{restaurantId}/reservations/{id}/schedule": {
+      "put": {
+        "operationId": "rescheduleReservation",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationSchedule"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-roles": [
+          "platform_admin",
+          "gerente",
+          "mesero"
+        ],
+        "description": "Solo confirmed permite cambiar fecha/hora/personas/mesa con expectedVersion requerido. Comparte reglas de Publica, excluye la propia reserva al comprobar solapamiento y serializa por restaurante. Conserva cliente e identidad de confirmacion; genera aviso en bandeja demo."
+      }
     }
   },
   "components": {
@@ -2994,52 +4230,152 @@
       "VisionLiveUpload": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["source", "capturedAt", "jpeg"],
+        "required": [
+          "source",
+          "capturedAt",
+          "jpeg"
+        ],
         "properties": {
-          "source": { "enum": ["sample", "usb"] },
-          "capturedAt": { "type": "string", "format": "date-time", "examples": ["2026-12-02T17:05:00.000Z"] },
-          "jpeg": { "type": "string", "contentEncoding": "base64", "contentMediaType": "image/jpeg" },
+          "source": {
+            "enum": [
+              "sample",
+              "usb"
+            ]
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2026-12-02T17:05:00.000Z"
+            ]
+          },
+          "jpeg": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "contentMediaType": "image/jpeg"
+          },
           "annotatedJpeg": {
             "type": "string",
             "contentEncoding": "base64",
             "contentMediaType": "image/jpeg",
             "description": "Máscaras del cuadro original de esta misma publicación, con iguales dimensiones."
           },
-          "frameSeq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "examples": [12] },
+          "frameSeq": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              12
+            ]
+          },
           "analysisStatus": {
-            "enum": ["disabled", "pending", "ready", "degraded"],
+            "enum": [
+              "disabled",
+              "pending",
+              "ready",
+              "degraded"
+            ],
             "description": "Si se omite, se infiere ready con JPEG anotado y pending sin JPEG anotado."
           },
-          "sourceLabel": { "type": "string", "minLength": 1, "maxLength": 80, "examples": ["simulacion.1"] }
+          "sourceLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "examples": [
+              "simulacion.1"
+            ]
+          }
         }
       },
       "VisionLiveResponse": {
         "oneOf": [
           {
             "type": "object",
-            "required": ["status"],
-            "properties": { "status": { "const": "offline" } }
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "offline"
+              }
+            }
           },
           {
             "type": "object",
-            "required": ["status", "frame"],
+            "required": [
+              "status",
+              "frame"
+            ],
             "properties": {
-              "status": { "const": "live" },
+              "status": {
+                "const": "live"
+              },
               "frame": {
                 "type": "object",
-                "required": ["restaurantId", "cameraId", "source", "capturedAt", "expiresAt", "expiresInMs", "jpeg", "analysisStatus"],
+                "required": [
+                  "restaurantId",
+                  "cameraId",
+                  "source",
+                  "capturedAt",
+                  "expiresAt",
+                  "expiresInMs",
+                  "jpeg",
+                  "analysisStatus"
+                ],
                 "properties": {
-                  "restaurantId": { "type": "string" },
-                  "cameraId": { "type": "string", "description": "Identificador del dispositivo que publicó el cuadro." },
-                  "source": { "enum": ["sample", "usb"] },
-                  "sourceLabel": { "type": "string", "maxLength": 80 },
-                  "capturedAt": { "type": "string", "format": "date-time" },
-                  "expiresAt": { "type": "string", "format": "date-time" },
-                  "expiresInMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
-                  "jpeg": { "type": "string", "contentEncoding": "base64", "contentMediaType": "image/jpeg" },
-                  "annotatedJpeg": { "type": "string", "contentEncoding": "base64", "contentMediaType": "image/jpeg" },
-                  "frameSeq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                  "analysisStatus": { "enum": ["disabled", "pending", "ready", "degraded"] }
+                  "restaurantId": {
+                    "type": "string"
+                  },
+                  "cameraId": {
+                    "type": "string",
+                    "description": "Identificador del dispositivo que publicó el cuadro."
+                  },
+                  "source": {
+                    "enum": [
+                      "sample",
+                      "usb"
+                    ]
+                  },
+                  "sourceLabel": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "capturedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expiresInMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5000
+                  },
+                  "jpeg": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "contentMediaType": "image/jpeg"
+                  },
+                  "annotatedJpeg": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "contentMediaType": "image/jpeg"
+                  },
+                  "frameSeq": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "analysisStatus": {
+                    "enum": [
+                      "disabled",
+                      "pending",
+                      "ready",
+                      "degraded"
+                    ]
+                  }
                 }
               }
             }
@@ -3171,11 +4507,13 @@
             "type": "string"
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 500
           },
           "items": {
             "type": "array",
             "minItems": 1,
+            "maxItems": 40,
             "items": {
               "type": "object",
               "required": [
@@ -3190,9 +4528,45 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 99
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "choices": {
+                  "type": "array",
+                  "maxItems": 160,
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "IDs de opciones activas del producto; no se aceptan duplicados."
+                },
+                "optionsRevision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "expectedUnitCents": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Comprobación de precio consultado. El servidor calcula el importe real y rechaza diferencias con 409."
                 }
               }
             }
+          },
+          "clientRequestId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "default": null,
+            "description": "Identificador opcional de reintento vinculado al restaurante, usuario y contenido. Reutilizarlo con otro contenido o usuario produce conflicto 409."
           }
         }
       },
@@ -3634,6 +5008,1855 @@
                 }
               }
             }
+          }
+        }
+      },
+      "OrderingChoice": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "priceDeltaCents": {
+            "default": 0,
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "Pricedeltacents",
+            "type": "integer"
+          },
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "OrderingOptionGroup": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "variant",
+              "extra"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minSelections": {
+            "default": 0,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Minselections",
+            "type": "integer"
+          },
+          "maxSelections": {
+            "default": 1,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Maxselections",
+            "type": "integer"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingChoice"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Choices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "choices"
+        ],
+        "title": "OptionGroup",
+        "type": "object"
+      },
+      "OrderingOptionsInput": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingOptionGroup"
+            },
+            "maxItems": 8,
+            "title": "Groups",
+            "type": "array"
+          },
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ],
+        "title": "OptionsInput",
+        "type": "object"
+      },
+      "OrderingOptions": {
+        "type": "object",
+        "required": [
+          "revision",
+          "groups"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderingOptionGroup"
+            }
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderingMenuProduct": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Product"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "options",
+              "orderable"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "options": {
+                "$ref": "#/components/schemas/OrderingOptions"
+              },
+              "orderable": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "OrderTransition": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "default": null,
+            "description": "Revisión observada; omitirla desactiva la comprobación de concurrencia para clientes anteriores."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "default": ""
+          }
+        }
+      },
+      "OrderEvent": {
+        "type": "object",
+        "required": [
+          "revision",
+          "fromStatus",
+          "toStatus",
+          "actorId",
+          "actorName",
+          "source",
+          "reason",
+          "occurredAt"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fromStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "toStatus": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderHistory": {
+        "type": "object",
+        "required": [
+          "revision",
+          "events",
+          "hasLegacyGap"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderEvent"
+            }
+          },
+          "hasLegacyGap": {
+            "type": "boolean",
+            "description": "No existe un evento de creación registrado para el pedido."
+          }
+        }
+      },
+      "OrderReceipt": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "status",
+          "revision"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "OrderLineSnapshot": {
+        "type": "object",
+        "required": [
+          "id",
+          "productId",
+          "name",
+          "quantity",
+          "priceCents",
+          "notes",
+          "choices"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "priceCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "groupId",
+                "groupName",
+                "name",
+                "priceDeltaCents"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "groupId": {
+                  "type": "string"
+                },
+                "groupName": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceDeltaCents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "variant",
+                    "extra"
+                  ],
+                  "description": "Tipo capturado al vender; opcional para snapshots anteriores."
+                }
+              }
+            }
+          },
+          "kitchen": {
+            "$ref": "#/components/schemas/KitchenSnapshot",
+            "description": "Declaracion capturada al vender; ausente en lineas antiguas. null en allergens significa no revisado; [] es una declaracion vacia, no certificacion."
+          }
+        }
+      },
+      "OrderResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "tableId",
+          "tableLabel",
+          "item",
+          "quantity",
+          "status",
+          "notes",
+          "totalCents",
+          "createdAt",
+          "updatedAt",
+          "revision",
+          "visitId",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "tableLabel": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "visitId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineSnapshot"
+            }
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "Solo presente en una respuesta de reintento recuperado."
+          },
+          "production": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KitchenProductionSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preparaciones fisicas (platillo y extras tipados). No modifica cantidades/importes comerciales; opciones antiguas sin tipo permanecen con el platillo."
+          }
+        }
+      },
+      "OrderingAccount": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-zA-Z0-9-]{1,40}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingAccountLine"
+            },
+            "maxItems": 2000,
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "Account",
+        "type": "object"
+      },
+      "OrderingAccountLine": {
+        "properties": {
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 99,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itemId",
+          "quantity"
+        ],
+        "title": "AccountLine",
+        "type": "object"
+      },
+      "OrderingAccountsInput": {
+        "properties": {
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "expectedOrdersToken": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expectedorderstoken",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingAccount"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Accounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "expectedOrdersToken",
+          "reason",
+          "accounts"
+        ],
+        "title": "AccountsInput",
+        "type": "object"
+      },
+      "OrderingTransferInput": {
+        "properties": {
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "destinationTableId": {
+            "title": "Destinationtableid",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "destinationTableId",
+          "reason"
+        ],
+        "title": "TransferInput",
+        "type": "object"
+      },
+      "OrderingAccountView": {
+        "type": "object",
+        "required": [
+          "visitId",
+          "tableId",
+          "tableLabel",
+          "closed",
+          "revision",
+          "ordersToken",
+          "orders",
+          "complete",
+          "lines",
+          "accounts",
+          "totalCents",
+          "events",
+          "paidCents",
+          "balanceCents",
+          "paymentMode",
+          "legacySettlement",
+          "payments"
+        ],
+        "properties": {
+          "visitId": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "tableLabel": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ordersToken": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "revision"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/OrderLineSnapshot"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "orderId",
+                    "status"
+                  ],
+                  "properties": {
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/OrderingAccount"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "totalCents",
+                    "paidCents",
+                    "balanceCents"
+                  ],
+                  "properties": {
+                    "totalCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "paidCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "balanceCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "visitId",
+                "kind",
+                "actorId",
+                "actorName",
+                "reason",
+                "occurredAt",
+                "details"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "visitId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "actorId": {
+                  "type": "string"
+                },
+                "actorName": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "details": {
+                  "type": "object",
+                  "description": "Snapshot inmutable de la operacion: distribucion antes/despues y precios vendidos, origen/destino de traslado o referencias de movimientos demo.",
+                  "properties": {
+                    "before": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderingAccount"
+                      }
+                    },
+                    "after": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderingAccount"
+                      }
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderLineSnapshot"
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderLineSnapshot"
+                      }
+                    },
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "fromTableId": {
+                      "type": "string"
+                    },
+                    "fromTableLabel": {
+                      "type": "string"
+                    },
+                    "fromVisitId": {
+                      "type": "string"
+                    },
+                    "toTableId": {
+                      "type": "string"
+                    },
+                    "toTableLabel": {
+                      "type": "string"
+                    },
+                    "toVisitId": {
+                      "type": "string"
+                    },
+                    "totalCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "amountCents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "entryIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "entryId": {
+                      "type": "string"
+                    },
+                    "originalEntryId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "paidCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "balanceCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paymentMode": {
+            "type": "string",
+            "const": "demo"
+          },
+          "legacySettlement": {
+            "type": "boolean"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderingPaymentEntry"
+            }
+          }
+        }
+      },
+      "OrderingPaymentPart": {
+        "properties": {
+          "method": {
+            "enum": [
+              "cash",
+              "card",
+              "transfer"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "amountCents": {
+            "minimum": 1,
+            "title": "Amountcents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "amountCents"
+        ],
+        "title": "PaymentPart",
+        "type": "object"
+      },
+      "OrderingPaymentInput": {
+        "properties": {
+          "clientRequestId": {
+            "format": "uuid",
+            "title": "Clientrequestid",
+            "type": "string"
+          },
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "expectedOrdersToken": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expectedorderstoken",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/OrderingPaymentPart"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clientRequestId",
+          "expectedRevision",
+          "expectedOrdersToken",
+          "reason",
+          "parts"
+        ],
+        "title": "PaymentInput",
+        "type": "object"
+      },
+      "OrderingRefundInput": {
+        "properties": {
+          "clientRequestId": {
+            "format": "uuid",
+            "title": "Clientrequestid",
+            "type": "string"
+          },
+          "amountCents": {
+            "minimum": 1,
+            "title": "Amountcents",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientRequestId",
+          "amountCents",
+          "reason"
+        ],
+        "title": "RefundInput",
+        "type": "object"
+      },
+      "OrderingPaymentReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "entryIds",
+          "paymentMode",
+          "replayed"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paymentMode": {
+            "type": "string",
+            "const": "demo"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OrderingPaymentEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "visitId",
+          "accountId",
+          "accountLabel",
+          "amountCents",
+          "method",
+          "refundedPaymentId",
+          "actorId",
+          "actorName",
+          "reason",
+          "createdAt",
+          "refundableCents"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "visitId": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "accountLabel": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "card",
+              "transfer"
+            ]
+          },
+          "refundedPaymentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundableCents": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "KitchenProfileInput": {
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Allergens"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Estimatedminutes"
+          },
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ],
+        "title": "ProfileInput",
+        "type": "object"
+      },
+      "KitchenProfileResponse": {
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Allergens"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Estimatedminutes"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ProfileResponse",
+        "type": "object"
+      },
+      "KitchenSnapshot": {
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Allergens"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Estimatedminutes"
+          },
+          "profileRevision": {
+            "minimum": 0,
+            "title": "Profilerevision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "profileRevision"
+        ],
+        "title": "KitchenSnapshot",
+        "type": "object"
+      },
+      "KitchenProductionAction": {
+        "properties": {
+          "expectedRevision": {
+            "minimum": 0,
+            "title": "Expectedrevision",
+            "type": "integer"
+          },
+          "componentId": {
+            "default": "base",
+            "pattern": "^[a-z0-9-]{1,50}$",
+            "title": "Componentid",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "prepare",
+              "ready",
+              "serve",
+              "station",
+              "recover"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "fromStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "preparing",
+                  "ready",
+                  "served"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fromstatus"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 99,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stationlabel"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "action"
+        ],
+        "title": "ProductionAction",
+        "type": "object"
+      },
+      "KitchenProductionLine": {
+        "properties": {
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "componentId": {
+            "title": "Componentid",
+            "type": "string"
+          },
+          "componentName": {
+            "title": "Componentname",
+            "type": "string"
+          },
+          "componentKind": {
+            "enum": [
+              "dish",
+              "extra"
+            ],
+            "title": "Componentkind",
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "pending": {
+            "minimum": 0,
+            "title": "Pending",
+            "type": "integer"
+          },
+          "preparing": {
+            "minimum": 0,
+            "title": "Preparing",
+            "type": "integer"
+          },
+          "ready": {
+            "minimum": 0,
+            "title": "Ready",
+            "type": "integer"
+          },
+          "served": {
+            "minimum": 0,
+            "title": "Served",
+            "type": "integer"
+          },
+          "stationLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stationlabel"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          },
+          "readyAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Readyat"
+          },
+          "servedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Servedat"
+          }
+        },
+        "required": [
+          "itemId",
+          "componentId",
+          "componentName",
+          "componentKind",
+          "quantity",
+          "pending",
+          "preparing",
+          "ready",
+          "served",
+          "stationLabel",
+          "startedAt"
+        ],
+        "title": "ProductionLine",
+        "type": "object"
+      },
+      "KitchenProductionSummary": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/KitchenProductionLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "tracked": {
+            "title": "Tracked",
+            "type": "boolean"
+          },
+          "hasLegacyOptions": {
+            "title": "Haslegacyoptions",
+            "type": "boolean"
+          },
+          "soldQuantity": {
+            "minimum": 1,
+            "title": "Soldquantity",
+            "type": "integer"
+          },
+          "quantity": {
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "pending": {
+            "minimum": 0,
+            "title": "Pending",
+            "type": "integer"
+          },
+          "preparing": {
+            "minimum": 0,
+            "title": "Preparing",
+            "type": "integer"
+          },
+          "ready": {
+            "minimum": 0,
+            "title": "Ready",
+            "type": "integer"
+          },
+          "served": {
+            "minimum": 0,
+            "title": "Served",
+            "type": "integer"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          }
+        },
+        "required": [
+          "lines",
+          "tracked",
+          "hasLegacyOptions",
+          "soldQuantity",
+          "quantity",
+          "pending",
+          "preparing",
+          "ready",
+          "served",
+          "startedAt"
+        ],
+        "title": "ProductionSummary",
+        "type": "object"
+      },
+      "KitchenProductionEvent": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "componentId": {
+            "title": "Componentid",
+            "type": "string"
+          },
+          "orderRevision": {
+            "minimum": 1,
+            "title": "Orderrevision",
+            "type": "integer"
+          },
+          "actorId": {
+            "title": "Actorid",
+            "type": "string"
+          },
+          "actorName": {
+            "title": "Actorname",
+            "type": "string"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "title": "Occurredat",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/KitchenProductionLine"
+          },
+          "after": {
+            "$ref": "#/components/schemas/KitchenProductionLine"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "componentId",
+          "orderRevision",
+          "actorId",
+          "actorName",
+          "action",
+          "quantity",
+          "reason",
+          "occurredAt",
+          "before",
+          "after"
+        ],
+        "title": "ProductionEvent",
+        "type": "object"
+      },
+      "KitchenClockResponse": {
+        "properties": {
+          "serverNow": {
+            "format": "date-time",
+            "title": "Servernow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serverNow"
+        ],
+        "title": "ClockResponse",
+        "type": "object"
+      },
+      "ReservationAvailableTable": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "seats": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Seats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "seats"
+        ],
+        "title": "AvailableTable",
+        "type": "object"
+      },
+      "ReservationTransition": {
+        "properties": {
+          "status": {
+            "enum": [
+              "arrived",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expectedversion"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ReservationTransition",
+        "type": "object"
+      },
+      "ReservationSchedule": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "time": {
+            "format": "time",
+            "title": "Time",
+            "type": "string"
+          },
+          "guests": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Guests",
+            "type": "integer"
+          },
+          "tableId": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Tableid",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "time",
+          "guests",
+          "tableId",
+          "expectedVersion"
+        ],
+        "title": "ReservationSchedule",
+        "type": "object"
+      },
+      "ReservationRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "tableLabel": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "guests": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "arrived",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "tableId",
+          "tableLabel",
+          "name",
+          "email",
+          "guests",
+          "status",
+          "startsAt",
+          "endsAt",
+          "createdAt",
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "version es una huella del estado consultado, no una revision incremental. No contiene el token publico."
+      },
+      "CashClose": {
+        "type": "object",
+        "required": [
+          "date",
+          "timezone",
+          "paymentMode",
+          "grossSalesCents",
+          "refundsCents",
+          "netSalesCents",
+          "collectedCents",
+          "paidOrders",
+          "cancelledOrders",
+          "closedVisits",
+          "averageTicketCents",
+          "byMethod",
+          "quickCheckoutCents",
+          "byProduct",
+          "byStaff",
+          "byHour",
+          "openTables",
+          "pendingCents"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "paymentMode": {
+            "const": "demo"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grossSalesCents": {
+            "type": "integer"
+          },
+          "refundsCents": {
+            "type": "integer"
+          },
+          "netSalesCents": {
+            "type": "integer"
+          },
+          "collectedCents": {
+            "type": "integer"
+          },
+          "paidOrders": {
+            "type": "integer"
+          },
+          "cancelledOrders": {
+            "type": "integer"
+          },
+          "closedVisits": {
+            "type": "integer"
+          },
+          "averageTicketCents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "byMethod": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "method",
+                "label",
+                "totalCents"
+              ],
+              "properties": {
+                "method": {
+                  "enum": [
+                    "cash",
+                    "card",
+                    "transfer"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "totalCents": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "quickCheckoutCents": {
+            "type": "integer"
+          },
+          "byProduct": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "totalCents",
+                "quantity"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "totalCents": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "byStaff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "totalCents",
+                "orders"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "totalCents": {
+                  "type": "integer"
+                },
+                "orders": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "byHour": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "hour",
+                "totalCents"
+              ],
+              "properties": {
+                "hour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "totalCents": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "openTables": {
+            "type": "integer"
+          },
+          "pendingCents": {
+            "type": "integer"
           }
         }
       }

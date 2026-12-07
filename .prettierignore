@@ -2,6 +2,7 @@
 .next/
 .next-e2e/
 .next-simulation/
+.next-simulation-qa/
 .migration-backup/
 .sites-runtime/
 .venv/

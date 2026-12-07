@@ -28,6 +28,32 @@ export interface ActiveVisit {
   guestCount: number | null;
   guestSource: 'manual' | 'reservation' | null;
   guestUpdatedAt: string | null;
+  visual?: {
+    revision: number;
+    updatedAt: string;
+    source: 'manual';
+    places: PlaceObservation[];
+  } | null;
+  meal?: {
+    phase: 'unknown' | 'dining' | 'finishing';
+    revision: number;
+    updatedAt: string;
+  } | null;
+}
+export type PlaceStatus = 'waiting' | 'eating' | 'finished' | 'dirty' | 'clear';
+export interface PlaceObservation {
+  place: number;
+  state: PlaceStatus;
+}
+export interface ServiceOrder {
+  id: string;
+  revision?: number;
+  item: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  readyPreparations?: number | null;
+  servedPreparations?: number | null;
 }
 export interface FloorTable {
   id: string;
@@ -43,6 +69,7 @@ export interface FloorTable {
   controlRevision: number;
   activeOrders: number;
   activeVisit: ActiveVisit | null;
+  serviceOrders?: ServiceOrder[];
 }
 export interface FloorState {
   schemaVersion: 1;

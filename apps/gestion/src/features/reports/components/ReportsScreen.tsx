@@ -1,6 +1,7 @@
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Panel } from '@/components/ui/Controls';
 import { money } from '@/lib/format';
+import { CashClosePanel } from './CashClosePanel';
 export function ReportsScreen({ c }: { c: Workspace }) {
   const r = c.data.reports;
   if (!r) return null;
@@ -27,6 +28,7 @@ export function ReportsScreen({ c }: { c: Workspace }) {
           </article>
         ))}
       </div>
+      <CashClosePanel c={c} />
       <Panel
         title="Recorrido de prueba"
         actions={

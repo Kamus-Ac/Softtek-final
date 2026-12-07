@@ -1,0 +1,412 @@
+/* Scoped ordering UI; does not restyle the remaining management sections. */
+.accounts-dialog {
+  width: min(850px, 95vw);
+  box-sizing: border-box;
+}
+.accounts-dialog form,
+.accounts-dialog fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  max-width: none;
+}
+.accounts-dialog fieldset {
+  border: 1px solid #b8cdbd;
+  padding: 14px;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+.accounts-dialog legend,
+.accounts-dialog p,
+.accounts-dialog li {
+  overflow-wrap: anywhere;
+}
+.accounts-dialog input,
+.accounts-dialog textarea,
+.accounts-dialog select {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 10px;
+}
+.account-quantity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+.accounts-dialog button,
+.account-actions button {
+  min-height: 44px;
+}
+.account-payments .list-row {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account-payments .list-row > span {
+  min-width: 0;
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+.account-payments button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.account-payments li {
+  padding: 12px 0;
+  border-bottom: 1px solid #b8cdbd;
+}
+.account-audit-detail {
+  overflow-wrap: anywhere;
+}
+.account-audit-detail summary {
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.account-audit-detail dd {
+  margin: 4px 0 12px;
+}
+.order-document-dialog {
+  width: min(760px, 95vw);
+  box-sizing: border-box;
+}
+.order-document-paper {
+  color: #182b20;
+  background: #fff;
+  border: 1px solid #c6d5cb;
+  padding: clamp(12px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.order-document-paper ul {
+  list-style: none;
+  padding: 0;
+}
+.order-document-paper li {
+  display: grid;
+  gap: 5px;
+  margin: 14px 0;
+}
+.document-order {
+  border-top: 1px dashed #799780;
+  padding-top: 10px;
+  break-inside: avoid;
+}
+.document-id {
+  font-size: 0.8rem;
+}
+.document-copy,
+.document-warning,
+.document-total {
+  font-weight: 750;
+}
+.document-controls {
+  flex-wrap: wrap;
+}
+.document-controls p {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+}
+.order-document-dialog button,
+.order-document-actions button {
+  min-height: 44px;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body:has(.order-document-root) > :not(.order-document-root) {
+    display: none !important;
+  }
+  .order-document-root,
+  .order-document-dialog {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #000;
+    background: #fff;
+  }
+  .order-document-dialog::backdrop,
+  .order-document-dialog > h2,
+  .document-controls {
+    display: none !important;
+  }
+  .order-document-paper {
+    padding: 0;
+    border: 0;
+    color: #000;
+    font-size: 11pt;
+  }
+}
+.order-history {
+  margin: 14px 0;
+  padding: 10px 14px;
+  background: #f5f8f4;
+  border: 1px solid #d5e1d6;
+  border-radius: 12px;
+}
+.order-history summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.order-history ol {
+  list-style: none;
+  padding: 0 0 0 16px;
+  border-left: 2px solid #b8cdbd;
+}
+.order-history li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.order-history li span,
+.order-history time {
+  font-size: 0.875rem;
+  color: #385642;
+}
+.order-history button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 9px;
+}
+.order-composer .dialog-actions .secondary,
+.product-options-editor .dialog-actions .secondary {
+  background: #edf2ed;
+  color: #234a35;
+  border: 1px solid #b8cdbd;
+}
+.order-product > button {
+  background: #235638;
+  color: white;
+  font-weight: 650;
+}
+.order-composer select,
+.product-options-editor select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23385d45' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  background-repeat: no-repeat;
+  padding-right: 38px;
+}
+dialog.order-composer {
+  width: min(1100px, 95vw);
+  box-sizing: border-box;
+}
+dialog.order-composer form {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+}
+.order-composer h3 {
+  margin: 0 0 16px;
+}
+.order-compose-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.order-catalog,
+.order-cart {
+  min-width: 0;
+}
+.order-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.order-catalog-list,
+.order-cart-lines {
+  max-height: 34rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.order-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #d5e1d6;
+}
+.order-product div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-product strong,
+.order-product small {
+  display: block;
+}
+.order-product small {
+  color: #526959;
+  font-size: 0.875rem;
+  margin-top: 4px;
+}
+.order-product p {
+  margin: 6px 0;
+}
+.order-product button,
+.order-composer button,
+.product-options-editor button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 9px;
+}
+.order-line {
+  border: 1px solid #b8cdbd;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.order-line legend,
+.options-group > legend {
+  font-weight: 700;
+  padding: 0 6px;
+  color: #234a35;
+  overflow-wrap: anywhere;
+}
+.order-line-top {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.order-line-top label {
+  max-width: 140px;
+}
+.order-line-top > span {
+  padding-bottom: 12px;
+  font-size: 0.875rem;
+}
+.order-extras {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.order-extras legend {
+  font-size: 0.875rem;
+  margin-bottom: 8px;
+}
+.order-extras label,
+.order-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.order-composer textarea,
+.product-options-editor input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 12px;
+  border: 1px solid #b9ccbd;
+  border-radius: 10px;
+}
+.order-composer textarea {
+  resize: vertical;
+  font-size: 1rem;
+}
+.order-composer input[type='checkbox'],
+.product-options-editor input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.order-compose-footer {
+  position: sticky;
+  bottom: -25px;
+  background: white;
+  border-top: 1px solid #d5e1d6;
+  padding: 16px 0;
+  margin-top: 8px;
+}
+.order-compose-footer strong {
+  font-size: 1.25rem;
+}
+.order-compose-footer p {
+  margin: 6px 0 12px;
+  font-size: 0.875rem;
+}
+.order-line-brief {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.order-line-brief li {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.order-line-brief li span {
+  font-size: 0.9375rem;
+}
+.product-options-editor {
+  width: min(780px, 95vw);
+  box-sizing: border-box;
+}
+.product-options-editor form {
+  min-width: 0;
+  max-width: none;
+}
+.options-group {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #b8cdbd;
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.options-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #d5e1d6;
+}
+.order-composer :focus-visible,
+.product-options-editor :focus-visible {
+  outline: 3px solid #397b54;
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  .order-compose-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .order-catalog-list {
+    max-height: 20rem;
+  }
+  .order-compose-footer {
+    position: static;
+  }
+  .order-search,
+  .options-choice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dialog.order-composer,
+  .product-options-editor {
+    padding: 18px;
+  }
+}

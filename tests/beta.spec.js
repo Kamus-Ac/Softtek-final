@@ -83,8 +83,13 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
 
   await nav(page, 'Mesas');
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
-  await page.getByRole('button', { name: 'Tomar pedido', exact: true }).click();
-  await page.getByLabel(/Tacos de temporada/).fill('1');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Tomar pedido', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Añadir Tacos de temporada', exact: true })
+    .click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Guardar', exact: true })
@@ -101,10 +106,12 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
     .click();
   await nav(page, 'Mesas');
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Solicitar cuenta', exact: true })
     .click();
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
     .click();

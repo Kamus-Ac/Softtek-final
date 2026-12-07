@@ -8,6 +8,7 @@ export default defineConfig([
     '.next/**',
     '.next-e2e/**',
     '.next-simulation/**',
+    '.next-simulation-qa/**',
     'dist/**',
     'next-env.d.ts',
   ]),
