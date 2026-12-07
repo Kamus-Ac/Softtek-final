@@ -9,9 +9,9 @@
     "eventId": {"type": "string", "format": "uuid"},
     "analysisId": {"type": "string", "format": "uuid"},
     "tableId": {"type": "string", "minLength": 1, "maxLength": 200},
-    "eventType": {"enum": ["table_unattended", "table_attended"]},
+    "eventType": {"enum": ["table_unattended", "table_attended", "table_occupied"]},
     "occurredAt": {"type": "string", "format": "date-time"},
-    "source": {"const": "sam2-annotated-video"},
+    "source": {"enum": ["sam2-annotated-video", "sam2-live"]},
     "payload": {
       "type": "object",
       "additionalProperties": false,
@@ -27,6 +27,8 @@
   "allOf": [
     {"if": {"properties": {"eventType": {"const": "table_attended"}}},
      "then": {"properties": {"payload": {"required": ["reason"]}}},
-     "else": {"properties": {"payload": {"not": {"required": ["reason"]}}}}}
+     "else": {"properties": {"payload": {"not": {"required": ["reason"]}}}}},
+    {"if": {"properties": {"eventType": {"const": "table_occupied"}}},
+     "then": {"properties": {"source": {"const": "sam2-live"}}}}
   ]
 }
