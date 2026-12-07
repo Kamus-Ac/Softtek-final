@@ -12,23 +12,23 @@ function InfoCards() {
                 <div className="infocard">
                     <div className="infocard-head">
                         <BoxDashed className="infocard-icon" />
-                        <h3 className="infocard-title">Info Card 1</h3>
+                        <h3 className="infocard-title">AI-Powered vision</h3>
                     </div>
-                    <p className="infocard-description">This is the description for Info Card 1.</p>
+                    <p className="infocard-description">Automated monitoring that detects unattended tables and optimizes service response times in real time.</p>
                 </div>
                 <div className="infocard">
                     <div className="infocard-head">
                         <CookingPot className="infocard-icon" />
-                        <h3 className="infocard-title">Info Card 2</h3>
+                        <h3 className="infocard-title">Centralized Management</h3>
                     </div>
-                    <p className="infocard-description">This is the description for Info Card 2.</p>
+                    <p className="infocard-description">Manage tables, orders, and reservations through an intuitive platform with real-time updates and alerts.</p>
                 </div>
                 <div className="infocard">
                     <div className="infocard-head">
                         <Users className="infocard-icon" />
-                        <h3 className="infocard-title">Info Card 3</h3>
+                        <h3 className="infocard-title">Public platform</h3>
                     </div>
-                    <p className="infocard-description">This is the description for Info Card 3.</p>
+                    <p className="infocard-description">Discover restaurants, check availability, and book your next dining experience from anywhere.</p>
                 </div>
             </div>
         </section>
