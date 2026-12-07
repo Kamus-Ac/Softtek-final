@@ -29,6 +29,8 @@ En desarrollo se usa `services/data/beta.sqlite` cuando no se configura `DATABAS
 
 Para seleccionar PostgreSQL, usa `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5433/DATABASE` con tus valores locales. Codifica los caracteres especiales de la contraseña antes de insertarla en la URL y conserva el valor original en el `.env` de Compose. No versiones la URL real. [Migrar y verificar PostgreSQL local](deployment.md#migrar-y-verificar-postgresql-local).
 
+Para Neon Production, FastAPI usa la conexión pooled de `zomak_app`. Las migraciones, respaldos y tareas administrativas usan la conexión directa de `zomak_owner` desde otro proceso. [Administración y recuperación de Neon](postgresql-neon.md).
+
 Para volver a SQLite, quita `DATABASE_URL` de `services/.env` y del entorno del proceso (`Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue` en PowerShell), y reinicia el backend con `ENVIRONMENT=development`. Los datos de ambos motores quedan en sus ubicaciones respectivas.
 
 Reservas y escrituras se agrupan en transacciones. SQLite usa BEGIN IMMEDIATE para evitar asignaciones concurrentes; PostgreSQL bloquea la fila del restaurante durante asignaciones/transiciones. Los precios se calculan desde los productos del servidor.

@@ -55,9 +55,9 @@ Hobby solo es aplicable si la demo cumple las condiciones de uso personal y no c
 
 ### Orden, validación y reversión
 
-1. **DEP-07 propuesto.** Preparar Neon y el servicio FastAPI en Railway o Render, verificar el destino y aplicar Alembic por separado. Confirmar `/ready`, HTTPS y upgrade WSS. Aprovisionar solo los datos de demostración autorizados.
-2. **DEP-08 propuesto.** Confirmar la elegibilidad de Hobby y los permisos de Kamus-Ac. Crear los dos proyectos y sus orígenes, configurar los entornos y conectar Git. Cargar el CORS exacto y el origen público en FastAPI antes de habilitar pruebas desde los navegadores. Validar ambos builds de Vercel, sus URLs y Preview en `develop`.
-3. **DEP-09 propuesto.** Probar en hosting los flujos de usuario y el aislamiento con datos ficticios. Validar reserva, edición/publicación, sitemap y canónica, PWA instalada, reconexión tras reiniciar la API, límites, logs y rollback. Habilitar Gemini solo con autorización y cuota verificadas. Medir el primer acceso tras inactividad en el backend elegido.
+1. **DEP-07.** Neon Testing y Production quedaron migrados y aprovisionados según las pruebas manuales reportadas. Consulta la [guía de PostgreSQL en Neon](postgresql-neon.md) para conocer el inventario, la separación de roles, los respaldos y las verificaciones pendientes.
+2. **DEP-08 previsto.** Preparar FastAPI en Railway, con Render como alternativa. Configurar solo la conexión pooled de aplicación en el entorno de ejecución. Validar `/health`, `/ready`, TLS, conexiones tras inactividad y upgrade WSS. Completar los ensayos de permisos y respaldo pendientes en entornos aislados.
+3. **DEP-09 previsto.** Confirmar elegibilidad de Hobby y acceso de Kamus-Ac, crear ambos proyectos Vercel y validar Preview en `develop`. Ajustar CORS y el origen público de FastAPI con las URLs definitivas. Validar reserva, edición y publicación, sitemap, canónica, aislamiento, PWA, reconexión, límites, logs y rollback. Habilitar Gemini solo con autorización y cuota verificadas.
 4. **Rollback.** En cada proyecto afectado, selecciona el despliegue anterior conocido en **Deployments → Instant Rollback**. Hobby permite volver al inmediatamente anterior. Comprueba primero que ese build usa orígenes, versión de API y esquema compatibles. El rollback conserva las variables de ese build y no revierte la base. Si cambiaron los orígenes, recompila con valores correctos. Verifica el shell PWA con recarga en línea y posterior consulta offline. Restaura la automatización según el estado de **Production Deployments** y verifica el siguiente push a `main`. [Instant Rollback](https://vercel.com/docs/instant-rollback).
 
 Para reproducir instalación y compilación de los proyectos desde la raíz, usa Node 24 y estas órdenes. `npm run build` coordina los dos builds y utiliza los mismos scripts que cada proyecto de Vercel.
@@ -227,7 +227,7 @@ Configura el primer comando como build y el segundo como start, con `services/` 
 | --- | --- |
 | `ENVIRONMENT` | `production`. Activa las validaciones y el arranque en la interfaz del hosting. |
 | `PORT` | Puerto TCP inyectado en el entorno del proceso por Railway o Render. |
-| `DATABASE_URL` | Secreto con URL PostgreSQL explícita, host y base de datos. Usa `postgresql+psycopg` y la configuración TLS de tu proveedor. |
+| `DATABASE_URL` | Secreto del entorno de ejecución con la conexión pooled Neon de `zomak_app`, el driver `postgresql+psycopg` y las opciones TLS del proveedor. [Separación de conexiones](postgresql-neon.md#handoff-a-railway). |
 | `PUBLIC_ORIGIN` | Origen HTTPS de Pública, usado para generar enlaces. |
 | `CORS_ORIGINS` | Array JSON explícito con los orígenes de Pública y Gestión, por ejemplo `["https://publica.example.invalid","https://gestion.example.invalid"]`. Usa el origen canónico del navegador, sin barra final, ruta, comodín ni credenciales. |
 | `INITIALIZE_TEST_DATABASE` | `false` u omitida. Está disponible únicamente en `ENVIRONMENT=test`. |
@@ -235,7 +235,7 @@ Configura el primer comando como build y el segundo como start, con `services/` 
 | `ZOMAK_AI_ENABLED` | `false` para publicar con el editor manual. Usa `true` cuando se autorice habilitar Gemini con un proyecto Free Tier verificado. |
 | `GEMINI_API_KEY` | Opcional. Secreto del servicio FastAPI para un proyecto Gemini Free Tier dedicado. |
 
-El arranque de producción solo inicia la API. Las migraciones y los seeds se ejecutarán por separado en un proceso controlado. Alembic comparte `Settings`. Si el trabajo de migración usa `ENVIRONMENT=production`, también debe proporcionar los orígenes requeridos y su propio `DATABASE_URL`. El productor de visión es independiente y se ejecuta localmente cuando se necesita.
+El arranque de producción solo inicia la API. Ejecuta las migraciones y el provisionamiento autorizado en un proceso separado, con la conexión directa de `zomak_owner` en Neon Production. Alembic comparte `Settings`. Si el trabajo de migración usa `ENVIRONMENT=production`, también debe proporcionar los orígenes requeridos y su propio `DATABASE_URL`. El productor de visión es independiente y se ejecuta localmente cuando se necesita.
 
 ### Zomak AI en Railway o Render
 
@@ -281,4 +281,4 @@ Referencias de configuración del proveedor [Railway Healthchecks](https://docs.
 2. Para comprobar el perfil de producción en local, inyecta las variables de la tabla y usa una instancia PostgreSQL desechable, preparada por separado. Ejecuta el comando de producción y comprueba ambos endpoints en el `PORT` elegido. Con la base detenida o sin tablas, `/health` debe seguir respondiendo y `/ready` devolver `503`.
 3. Deja `GEMINI_API_KEY` ausente y comprueba que el servidor responde. Desde Gestión, valida WSS con el origen permitido y vuelve a conectar tras reiniciar el backend.
 
-DEP-03 valida el historial de Alembic en PostgreSQL local y `/ready` con el esquema preparado. Para el hosting quedan TLS y el pool de Neon, interrupciones, arranques en frío, WSS y encabezados del proxy.
+DEP-03 validó Alembic en PostgreSQL local. Las [pruebas manuales de DEP-07](postgresql-neon.md#inventario-y-evidencia-de-cierre) reportan conexiones directa y pooled y `/ready` con Neon. Desde el hosting quedan por verificar la conexión pooled real y su comportamiento tras inactividad, interrupciones, WSS y encabezados del proxy.
