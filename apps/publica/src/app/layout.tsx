@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { CustomerSession } from '@/features/auth/components/CustomerSession';
-import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicChrome } from '@/components/layout/PublicChrome';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
@@ -16,11 +16,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="es">
       <body>
         <CustomerSession>
-          <PublicHeader />
-          <main className="public-main">{children}</main>
-          <footer className="public-footer">
-            Beta · Reservas de prueba · Horario de Ciudad de México
-          </footer>
+          <PublicChrome>{children}</PublicChrome>
         </CustomerSession>
       </body>
     </html>

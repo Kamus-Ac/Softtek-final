@@ -1,29 +1,21 @@
+'use client';
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Image, { type StaticImageData } from 'next/image';
 import { Undo2 } from 'lucide-react';
 import '../../../../App.css'
 import './landing.css'
 
-import HeroI1 from '../../assets/images/landing-page/hero-carousel/louis-hansel-wVoP_Q2Bg_A-unsplash.webp'
-import HeroI2 from '../../assets/images/landing-page/hero-carousel/imin-technology-p7UtCeog33Q-unsplash.webp'
-import HeroI3 from '../../assets/images/landing-page/hero-carousel/caroline-hernandez-3-CbMmMiNYQ-unsplash.webp'
+import HeroI1 from '../../../../assets/images/landing-page/hero-carousel/louis-hansel-wVoP_Q2Bg_A-unsplash.webp'
+import HeroI2 from '../../../../assets/images/landing-page/hero-carousel/imin-technology-p7UtCeog33Q-unsplash.webp'
+import HeroI3 from '../../../../assets/images/landing-page/hero-carousel/caroline-hernandez-3-CbMmMiNYQ-unsplash.webp'
 
 type HeroSlide = {
-  image: string;
+  image: StaticImageData;
   heading: ReactNode;
   content?: ReactNode;
 };
 
-const Heading1 = (
-  <>
-    An <span className="tracking-normal">OPTIMIZED</span> <br></br> service for you, <br></br> and your <br></br> customers.
-  </>
-);
-
-const Heading2 = (
-  <>
-    A <span className="tracking-normal">MODERN</span> <br></br> approach to <br></br> your business.
-  </>
-);
 const Heading3 = (
   <>
     Just focus <br></br> on what matters.
@@ -36,9 +28,9 @@ const Content1 = (
 );
 
 const slides: HeroSlide[] = [
-  { image: HeroI1.src, heading: Heading3, content: Content1 },
-  { image: HeroI2.src, heading: Heading3, content: Content1 },
-  { image: HeroI3.src, heading: Heading3, content: Content1 },
+  { image: HeroI1, heading: Heading3, content: Content1 },
+  { image: HeroI2, heading: Heading3, content: Content1 },
+  { image: HeroI3, heading: Heading3, content: Content1 },
 ];
 const slideDuration = 8000;
 const heroPositionYRange = { start: 0, end: 100 };
@@ -131,19 +123,20 @@ function Hero() {
     <section ref={heroRef} id="landing-hero" className="Landing-hero">
       {slides.map((slide, index) => {
         const isCurrent = index === currentSlide;
-        const isLoaded = loadedImages.has(slide.image);
+        const isLoaded = loadedImages.has(slide.image.src);
 
         return (
-          <div key={slide.image}>
-            <img
+          <div key={slide.image.src}>
+            <Image
               src={slide.image}
+              priority={index === 0}
               alt="Hero Content"
               className={`Hero-image transition-[opacity,filter] duration-300 ease-out ${
                 isCurrent && isLoaded ? 'opacity-100 [--hero-blur:0px]' : 'opacity-0 [--hero-blur:8px]'
               }`}
               style={{ objectPosition: `0% 50%` }}
               onLoad={() => {
-                setLoadedImages((loaded) => new Set(loaded).add(slide.image));
+                setLoadedImages((loaded) => new Set(loaded).add(slide.image.src));
               }}
             />
             {isCurrent && !isLoaded && <div className="hero-skeleton" aria-hidden="true" />}
@@ -175,7 +168,7 @@ function Hero() {
       <div className="carousel-ports" role="group" aria-label="Carousel navigation">
         {slides.map((slide, index) => (
           <button
-            key={slide.image}
+            key={slide.image.src}
             type="button"
             className={`carousel-port${index === currentSlide ? ' current' : ''}`}
             aria-label={`Go to slide ${index + 1}`}

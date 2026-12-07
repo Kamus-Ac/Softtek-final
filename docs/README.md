@@ -26,7 +26,7 @@ El setup instala los tres entornos, aplica migraciones y carga datos demo de for
 npm start compila las apps y ejecuta Next y FastAPI. npm run dev inicia desarrollo con recarga. Ctrl+C detiene los procesos iniciados por ese comando.
 
 - Gestión: http://127.0.0.1:5174
-- Pública: http://127.0.0.1:5175
+- Pública: http://127.0.0.1:5175 (directorio de restaurantes en `/`, landing para negocios en `/business`)
 - API/Swagger: http://127.0.0.1:3150/docs
 
 Los accesos y el recorrido están en [beta.md](beta.md). Los puertos de pruebas de navegador son distintos: 13150/15174/15175.
@@ -50,6 +50,13 @@ npm.cmd run dev
 ```
 
 La migración actualiza el esquema y la carga demo crea Casa Demo y sus accesos si no existen. Para entrar como gerente: `admin@demo.local`, contraseña `demo1234`. La base SQLite predeterminada está en `services/data/beta.sqlite`; si configuraste `DATABASE_URL`, los comandos usan esa otra base. Ejecuta esta preparación únicamente sobre tu entorno local de desarrollo. Que `/health` responda no comprueba que la base tenga tablas ni usuarios.
+
+### Todo a la vez (API, Gestión, Pública y visión)
+
+1. Base local preparada (PostgreSQL de Compose o SQLite, nunca Neon de producción) con `migrate` y `seed-demo`.
+2. Terminal 1, desde la raíz: `npm run dev` (en PowerShell `npm.cmd run dev`). Levanta FastAPI (3150), Gestión (5174) y Pública (5175) con la landing de negocios en `/business`; no hay un frontend adicional.
+3. Terminal 2: piloto de visión con la API ya en marcha, siguiendo [beta.md, sección de visión](beta.md): registrar el dispositivo con `services/vision/bridge.py` y publicar cuadros con `services/vision/live.py --source sample ...`. Se ve en Gestión, en **Visión y zonas**.
+4. Recorrido rápido: `http://127.0.0.1:5175/business` → `http://127.0.0.1:5175/` (directorio) → ficha y reserva → Gestión con `admin@demo.local` / `demo1234`.
 
 Para recorrer Gestión con un restaurante precargado y una base separada: **npm.cmd run simulation** en PowerShell. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
 

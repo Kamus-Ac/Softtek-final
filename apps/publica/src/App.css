@@ -15,16 +15,16 @@
 }
 
 .secondary-button {
-    @apply h-8 lg:h-10 rounded-[3px] border-2 border-white text-sm lg:text-base font-medium text-white
+    @apply bg-transparent h-8 lg:h-10 rounded-[3px] border-2 border-white text-sm lg:text-base font-medium text-white
     cursor-default lg:cursor-pointer hover:bg-white/30 transition-colors duration-300 flex flex-row items-center justify-center gap-1;
 }
 
 .invisible-accent-button {
-    @apply h-8 lg:h-10 rounded-[3px] text-sm lg:text-base font-medium text-blue-400 hover:text-white cursor-default lg:cursor-pointer
+    @apply bg-transparent h-8 lg:h-10 rounded-[3px] text-sm lg:text-base font-medium text-blue-400 hover:text-white cursor-default lg:cursor-pointer
     transition-colors duration-300 flex flex-row items-center justify-center gap-1;
 }
 
 .invisible-secondary-button {
-    @apply h-8 lg:h-10 rounded-[3px] border-2 border-white text-sm lg:text-base font-medium text-white cursor-default lg:cursor-pointer
+    @apply bg-transparent h-8 lg:h-10 rounded-[3px] border-2 border-white text-sm lg:text-base font-medium text-white cursor-default lg:cursor-pointer
     hover:bg-white/30 transition-colors duration-300 flex flex-row items-center justify-center gap-1;
 }

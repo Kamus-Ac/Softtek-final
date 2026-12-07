@@ -1,3 +1,5 @@
+'use client';
+
 import '../../../../App.css'
 
 import { BoxDashed, CookingPot, Users } from 'lucide-react';

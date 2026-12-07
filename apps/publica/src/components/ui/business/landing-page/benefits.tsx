@@ -1,6 +1,7 @@
+'use client';
+
 import '../../../../App.css'
 
-import { BoxDashed, CookingPot, Users } from 'lucide-react';
 import useSectionReveal from './use-section-reveal';
 
 function InfoCards() {

@@ -1,4 +1,4 @@
-import '../App.css'
+import '../../App.css'
 
 import Header from '../../components/layout/BusinessGuestHeader'
 
@@ -10,7 +10,7 @@ import CallToAction from '../../components/ui/business/landing-page/calltoaction
 
 function Landing() {
   return (
-    <>
+    <div className="business-landing">
       <Header />
 
       <main>
@@ -20,7 +20,7 @@ function Landing() {
         <Benefits />
         <CallToAction />
       </main>
-    </>
+    </div>
   )
 }
 

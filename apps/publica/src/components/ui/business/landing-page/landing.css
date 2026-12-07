@@ -1,6 +1,12 @@
 @import '../../../../index.css';
 
 
+/* La landing se monta dentro de la app pública: fondo oscuro propio y sin heredar
+   el estilo base de <button> de globals.css. */
+.business-landing {
+    @apply relative isolate min-h-screen bg-text text-white;
+}
+
 .landing-section {
     @apply min-w-full flex flex-col justify-center items-center;
 }
@@ -34,7 +40,7 @@
     animation: hero-skeleton-shimmer 8000ms linear infinite;
 }
 .carousel-port {
-    @apply relative block h-4 w-4 overflow-hidden rounded-full border-3 border-white cursor-pointer transition-[width] duration-300;
+    @apply p-0 bg-transparent relative block h-4 w-4 overflow-hidden rounded-full border-3 border-white cursor-pointer transition-[width] duration-300;
 }
 .carousel-port.current {
     @apply w-12 bg-white/30;

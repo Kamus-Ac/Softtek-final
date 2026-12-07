@@ -1,3 +1,5 @@
+'use client';
+
 import '../../../../App.css'
 
 import { Undo2 } from 'lucide-react';
