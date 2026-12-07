@@ -1,0 +1,11 @@
+# Solo entra en la imagen lo necesario para la API.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!alembic.ini
+!docker-entrypoint.sh
+!migrations/
+!src/
+**/__pycache__
+**/*.pyc
