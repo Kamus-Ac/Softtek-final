@@ -62,6 +62,7 @@ export function useWorkspace() {
         client().request<T>(path, options),
       post: <T>(path: string, body: unknown = {}) =>
         client().post<T>(path, body),
+      blob: (path: string, signal?: AbortSignal) => client().blob(path, signal),
     };
   }, [session, invalidate]);
   const refresh = useCallback(() => {

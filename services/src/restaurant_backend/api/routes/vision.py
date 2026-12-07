@@ -230,8 +230,8 @@ async def device_ingest(rid: str, request: Request, db: DB):
 
 @router.get("/vision/tables-state")
 def tables_state(rid: str, request: Request, db: DB, user: CurrentUser):
-    """Conteo de mesas y ocupación según la cámara; lo ven meseros y gerencia."""
-    auth.authorize(user, rid, auth.SERVICE)
+    """Conteo de mesas y ocupación según la cámara; lo ven meseros, cocina y gerencia."""
+    auth.authorize(user, rid, auth.STAFF)
     require(catalog.restaurant(db, rid).active, "Restaurante inactivo", 403)
     item = request.app.state.table_states.latest(rid)
     if item:

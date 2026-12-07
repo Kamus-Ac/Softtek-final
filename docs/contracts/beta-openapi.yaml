@@ -126,9 +126,10 @@
           "platform_admin",
           "owner",
           "gerente",
-          "mesero"
+          "mesero",
+          "cocina"
         ],
-        "description": "Conteo de mesas, ocupación y espera según la cámara (live.py --mesas). Lo ven meseros y gerencia. Es una vista en memoria que caduca a los 10 min y desaparece al revocar el dispositivo.",
+        "description": "Conteo de mesas, ocupación y espera según la cámara (live.py --mesas). Lo ven meseros, cocina y gerencia. Es una vista en memoria que caduca a los 10 min y desaparece al revocar el dispositivo.",
         "responses": {
           "200": {
             "description": "Último estado o señal ausente",

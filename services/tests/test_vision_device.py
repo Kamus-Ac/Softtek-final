@@ -313,7 +313,7 @@ def test_tables_state_snapshot_roles_and_validation(client, headers):
     kitchen = headers("cocina@demo.local")
     url = "/api/restaurants/demo/vision/tables-state"
     assert client.get(url, headers=waiter).json() == {"status": "offline"}
-    assert client.get(url, headers=kitchen).status_code == 403
+    assert client.get(url, headers=kitchen).json() == {"status": "offline"}
 
     dev = client.post("/api/restaurants/demo/vision/devices", headers=manager, json={"name": "Cam"}).json()
     dev_headers = {"Authorization": "Bearer " + dev["token"]}
