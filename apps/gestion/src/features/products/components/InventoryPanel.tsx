@@ -44,7 +44,6 @@ function StockRow({ c, item }: { c: Workspace; item: StockItem }) {
             min={0}
             inputMode="numeric"
             value={quantity}
-            disabled={!item.tracked}
             onChange={(event) => setQuantity(event.target.value)}
           />
         </label>
@@ -55,7 +54,6 @@ function StockRow({ c, item }: { c: Workspace; item: StockItem }) {
             min={0}
             inputMode="numeric"
             value={threshold}
-            disabled={!item.tracked}
             onChange={(event) => setThreshold(event.target.value)}
           />
         </label>
