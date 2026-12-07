@@ -28,6 +28,7 @@ from restaurant_backend.modules.zomak_ai import router as zomak_ai
 from restaurant_backend.modules.zomak_ai.service import ZomakAI
 from restaurant_backend.services.auth import authenticate, authorize
 from restaurant_backend.services.vision_live import LiveVision
+from restaurant_backend.services.vision_tables import TableStates
 
 READINESS_TIMEOUT_SECONDS = 4
 
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None):
         title="Restaurant Platform API", version="0.3.0", lifespan=lifespan, max_body_size=2_000_000
     )
     app.state.live_vision = LiveVision()
+    app.state.table_states = TableStates()
     app.state.zomak_ai = ZomakAI(settings)
     app.state.database, app.state.settings, app.state.hub, app.state.rate = (
         database,

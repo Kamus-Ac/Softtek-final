@@ -681,7 +681,7 @@ def test_diagnoses_proposal_validation(client, headers, caplog, patch, reason):
         ({"summary": "Contacto privado ejemplo@privado.test"}, "sensitive_data"),
         ({"summary": "fixture-provider-key"}, "sensitive_data"),
         ({"scope": "component", "html": "<p>Contacto ejemplo@privado.test</p>"}, "sensitive_data"),
-        ({"widgets": "bad", "html": "<script>dato-privado</script>"}, "unsafe_content"),
+        ({"widgets": "no-es-lista", "html": "<script>dato-privado</script>"}, "unsafe_content"),
         ({"css": "p { background: url(https://example.invalid/image); }"}, "unsafe_content"),
     ],
 )

@@ -51,7 +51,7 @@ def validate_loopback_url(url: str) -> str:
 @dataclass(frozen=True)
 class CapturedFrame:
     seq: int
-    source: str  # "sample" | "usb"
+    source: str  # "sample" | "usb" | "webcam" | "rtsp"
     source_label: str
     captured_at: str
     jpeg: bytes
@@ -263,3 +263,118 @@ class DigiCamControlSource:
             f"Cuadro repetido durante {elapsed:.1f} s sin señal nueva; se evita publicar JPEG congelado"
         )
         return None
+
+
+def _encode_jpeg(frame_bgr, max_bytes: int, max_width: int = 1280) -> bytes:
+    """Codifica un cuadro BGR de OpenCV a JPEG dentro del límite de bytes del contrato."""
+    import cv2
+
+    height, width = frame_bgr.shape[:2]
+    if width > max_width:
+        scale = max_width / float(width)
+        frame_bgr = cv2.resize(
+            frame_bgr, (max_width, int(round(height * scale))), interpolation=cv2.INTER_AREA
+        )
+    for quality in (82, 70, 58, 45):
+        ok, buf = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+        if ok and len(buf) <= max_bytes:
+            return buf.tobytes()
+    raise CaptureError(f"El cuadro no cabe en {max_bytes} bytes ni con calidad mínima")
+
+
+class OpenCVSource:
+    """Webcam USB/integrada (índice 0, 1...) o cámara IP por RTSP/HTTP, vía OpenCV.
+
+    La URL de una cámara IP puede llevar usuario y contraseña: nunca se imprime ni
+    se publica; la etiqueta visible es `label`. Si la cámara deja de entregar
+    cuadros se reabre con espera exponencial acotada.
+    """
+
+    def __init__(
+        self,
+        device: int | str,
+        *,
+        source: str = "webcam",
+        label: str | None = None,
+        max_bytes: int = MAX_JPEG_BYTES,
+        max_width: int = 1280,
+        min_backoff: float = 0.5,
+        max_backoff: float = 10.0,
+        opener=None,
+    ) -> None:
+        if source not in ("webcam", "rtsp"):
+            raise CaptureError("Fuente OpenCV inválida")
+        self.device = device
+        self.source = source
+        self.label = label or ("Webcam" if source == "webcam" else "Cámara IP")
+        self.max_bytes = max_bytes
+        self.max_width = max_width
+        self.min_backoff = min_backoff
+        self.max_backoff = max_backoff
+        self._opener = opener
+        self._capture = None
+        self._seq = 0
+        self._consecutive_failures = 0
+        self.last_signal = "initializing"
+        self.last_error: str | None = None
+
+    @property
+    def next_retry_delay(self) -> float:
+        if self._consecutive_failures <= 0:
+            return 0.0
+        return min(self.max_backoff, self.min_backoff * (2 ** (self._consecutive_failures - 1)))
+
+    def _open(self):
+        if self._opener is not None:
+            return self._opener(self.device)
+        import cv2
+
+        capture = cv2.VideoCapture(self.device)
+        if self.source == "rtsp":
+            capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # siempre el cuadro más reciente
+        return capture
+
+    def _fail(self, signal: str, message: str) -> None:
+        self._consecutive_failures += 1
+        self.last_signal = signal
+        self.last_error = message
+        if self._capture is not None:
+            try:
+                self._capture.release()
+            finally:
+                self._capture = None
+
+    def next_frame(self) -> CapturedFrame | None:
+        if self._capture is None:
+            self._capture = self._open()
+            if not self._capture.isOpened():
+                self._fail("disconnected", f"No se pudo abrir la cámara ({self.label})")
+                return None
+        ok, image = self._capture.read()
+        if not ok or image is None:
+            self._fail("disconnected", f"La cámara no entregó cuadro ({self.label})")
+            return None
+        try:
+            jpeg = _encode_jpeg(image, self.max_bytes, self.max_width)
+        except CaptureError as err:
+            self._fail("disconnected", str(err))
+            return None
+        self._consecutive_failures = 0
+        self.last_signal = "live"
+        self.last_error = None
+        frame = CapturedFrame(
+            seq=self._seq,
+            source=self.source,
+            source_label=self.label,
+            captured_at=utc_now_iso(),
+            jpeg=jpeg,
+            digest=hashlib.sha256(jpeg).hexdigest(),
+            signal="live",
+        )
+        self._seq += 1
+        return frame
+
+    def close(self) -> None:
+        if self._capture is not None:
+            self._capture.release()
+            self._capture = None

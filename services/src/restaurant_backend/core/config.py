@@ -34,6 +34,10 @@ class Settings(BaseSettings):
         "http://localhost:5175",
     ]
     frames_directory: Path = REPOSITORY_ROOT / "simulacion.1/simulacion"
+    # Grabaciones de cámara (bloques MP4). Fuera de Git; se borran al vencer la retención.
+    recordings_directory: Path = SERVICES_ROOT / "data/recordings"
+    recordings_retention_hours: int = Field(default=24, ge=1, le=24 * 30)
+    recordings_max_gb: float = Field(default=5.0, gt=0, le=1000)
     session_hours: int = Field(default=12, ge=1, le=72)
     environment: Literal["development", "test", "production"] = "development"
     initialize_test_database: bool = False
