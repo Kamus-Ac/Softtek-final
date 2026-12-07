@@ -9,13 +9,15 @@ Guía corta para publicar la demo: Gestión y Pública en Vercel, la API FastAPI
 | Gestión (`apps/gestion`) | Vercel, proyecto propio                                       | Next.js. Ya preparado, sin `vercel.json`.                                                   |
 | Pública (`apps/publica`) | Vercel, proyecto propio                                       | Next.js con SSR. Necesita los archivos de `apps/gestion`.                                   |
 | API (`services/`)        | **Railway** con [services/Dockerfile](../services/Dockerfile) | Proceso continuo con WebSocket (`/ws`) y disco para grabaciones. Vercel no sirve para esto. |
-| PostgreSQL               | Neon (ya migrado y aprovisionado, DEP-07)                     | Conexión pooled para la API y directa para migrar.                                          |
+| PostgreSQL               | **Neon** (ya migrado y aprovisionado, DEP-07)                 | Conexión pooled con `zomak_app` para la API y directa con `zomak_owner` para migrar.        |
 | Visión (cámara, SAM)     | Equipo local                                                  | Envía cuadros y grabaciones a la API pública por HTTPS.                                     |
 
 ### Recomendación de backend
 
 - **Railway (recomendado).** El plan Free da 5 USD de uso al mes sin tarjeta y volúmenes de hasta 0,5 GB. Hobby cuesta 5 USD al mes (incluye 5 USD de uso) y admite volúmenes de 5 GB. No duerme la API, soporta WebSocket y permite volumen persistente para las grabaciones. [Planes](https://docs.railway.com/pricing/plans) · [Volúmenes](https://docs.railway.com/volumes)
 - **Render Free (alternativa sin costo).** La API se duerme tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar. No tiene disco persistente, así que **las grabaciones se pierden** en cada reinicio o despliegue. Sirve para enseñar Gestión y Pública, no para la parte de grabaciones. [Render Free](https://render.com/docs/free)
+
+La base vive en Neon. **No añadas PostgreSQL de Railway ni de Render**: el backend solo recibe la cadena de conexión de Neon. Roles, permisos y respaldos están en [postgresql-neon.md](postgresql-neon.md).
 
 ## Orden de despliegue
 
@@ -36,28 +38,31 @@ Las variables `NEXT_PUBLIC_*` se fijan al compilar. Si cambia la URL de la API, 
 3. **Volumen** (para grabaciones): **Add Volume**, montado en `/data`. Añade la variable `RAILWAY_RUN_UID=0`, porque Railway monta el volumen como root y la imagen usa un usuario sin privilegios.
 4. **Variables**:
 
-| Variable                     | Valor                                                                                                                                                                   |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`               | Conexión **pooled** de Neon con el rol de aplicación, `postgresql+psycopg://…?sslmode=require&channel_binding=require`                                                  |
-| `MIGRATION_DATABASE_URL`     | Opcional. Conexión **directa** de Neon con el rol propietario. Si existe, cada arranque aplica `alembic upgrade head` antes de servir. Si no, migra a mano (ver abajo). |
-| `PUBLIC_ORIGIN`              | URL de Pública, por ejemplo `https://zomak-publica.vercel.app`                                                                                                          |
-| `CORS_ORIGINS`               | `["https://zomak-publica.vercel.app","https://zomak-gestion.vercel.app"]` (orígenes exactos, sin barra final)                                                           |
-| `RECORDINGS_MAX_GB`          | `0.4` con el volumen Free de 0,5 GB, o `4` con 5 GB en Hobby                                                                                                            |
-| `RECORDINGS_RETENTION_HOURS` | `24`                                                                                                                                                                    |
-| `ZOMAK_AI_ENABLED`           | `false` (o `true` con `GEMINI_API_KEY` si se autoriza)                                                                                                                  |
-| `RAILWAY_RUN_UID`            | `0` si hay volumen                                                                                                                                                      |
+| Variable                     | Valor                                                                                                                                                                                                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`               | Neon Console → **Connect** → rol `zomak_app`, **Connection pooling activado** (host con `-pooler`). Cambia el prefijo `postgresql://` por `postgresql+psycopg://…?sslmode=require&channel_binding=require`                                                                   |
+| `MIGRATION_DATABASE_URL`     | **No la uses con Neon Production.** Ahí migra a mano con `zomak_owner` (ver abajo), porque cada tabla nueva necesita sus `GRANT` a `zomak_app`. Solo es cómoda con un único rol, como Neon Testing con `neondb_owner`: entonces cada arranque aplica `alembic upgrade head`. |
+| `PUBLIC_ORIGIN`              | URL de Pública, por ejemplo `https://zomak-publica.vercel.app`                                                                                                                                                                                                               |
+| `CORS_ORIGINS`               | `["https://zomak-publica.vercel.app","https://zomak-gestion.vercel.app"]` (orígenes exactos, sin barra final)                                                                                                                                                                |
+| `RECORDINGS_MAX_GB`          | `0.4` con el volumen Free de 0,5 GB, o `4` con 5 GB en Hobby                                                                                                                                                                                                                 |
+| `RECORDINGS_RETENTION_HOURS` | `24`                                                                                                                                                                                                                                                                         |
+| `ZOMAK_AI_ENABLED`           | `false` (o `true` con `GEMINI_API_KEY` si se autoriza)                                                                                                                                                                                                                       |
+| `RAILWAY_RUN_UID`            | `0` si hay volumen                                                                                                                                                                                                                                                           |
 
 `ENVIRONMENT=production` y `RECORDINGS_DIRECTORY=/data/recordings` ya vienen en la imagen. `PORT` lo pone Railway. En el primer arranque, hasta tener las URLs de Vercel, usa valores provisionales `https://…` en `PUBLIC_ORIGIN` y `CORS_ORIGINS`: la API exige que existan.
 
 5. Comprueba `https://<api>/health` y `https://<api>/ready` (deben responder `200`).
 
-**Migrar a mano** (si no usas `MIGRATION_DATABASE_URL`), desde `services/` en un equipo con la URL directa del propietario:
+**Migrar a mano en Neon**, desde `services/`, con la conexión **directa** (sin `-pooler`) de `zomak_owner` y el prefijo `postgresql+psycopg://`. Según [postgresql-neon.md](postgresql-neon.md), Neon Testing y Production están en `0007_restaurant_owner`, y `develop` llega a `0017` (mesas, pedidos, cuentas, pagos, Cocina e inventario). Hay que subirlas **antes** de arrancar la API nueva, con respaldo previo:
 
 ```powershell
 $env:DATABASE_URL = '<conexión directa de Neon>'
+uv run --locked --no-sync alembic current
 uv run --locked --no-sync alembic upgrade head
 Remove-Item Env:DATABASE_URL
 ```
+
+Después de migrar, concede a `zomak_app` los permisos sobre las tablas y secuencias nuevas como indica [postgresql-neon.md](postgresql-neon.md). Sin esos permisos la API responde con errores al usar esas funciones.
 
 Los datos de demo (`bootstrap-admin`, `seed-public-demo --confirm-demo`) se cargan aparte, una sola vez, como indica [deployment.md](deployment.md#provisionar-una-instalación-de-demostración).
 
