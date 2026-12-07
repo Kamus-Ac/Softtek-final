@@ -43,3 +43,20 @@
     display: none !important;
   }
 }
+.stock-actions label {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+.stock-actions input {
+  width: 5.5rem;
+}
+.stock-low .stock-status {
+  color: #9a5b00;
+  font-weight: 600;
+}
+.stock-sold_out .stock-status {
+  color: #b3261e;
+  font-weight: 600;
+}

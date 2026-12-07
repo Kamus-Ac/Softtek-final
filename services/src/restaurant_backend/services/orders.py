@@ -12,6 +12,7 @@ from restaurant_backend.database.models import (
     VisionState,
 )
 from restaurant_backend.modules.floor.availability import require_ready
+from restaurant_backend.modules.inventory import service as inventory
 from restaurant_backend.modules.kitchen import production
 from restaurant_backend.modules.ordering import history
 from restaurant_backend.modules.ordering import service as ordering
@@ -128,6 +129,9 @@ def create_order(db, rid, data, actor=None):
     if existing is not None:
         return {**order_view(db, existing), "replayed": True}
     lines = ordering.resolve_lines(db, rid, data.items)
+    inventory.consume(
+        db, rid, [(line["product"].id, line["quantity"], line["product"].name) for line in lines]
+    )
     ensure_visit(db, rid, data.table_id)
     total = sum(line["unit"] * line["quantity"] for line in lines)
     order = Order(
@@ -201,6 +205,7 @@ def transition(db, rid, oid, status, user, expected_revision=None, reason=""):
         )
         state = db.get(OrderState, oid)
         guard_changes(db, rid, state.visit_id if state else None)
+        inventory.restock_order(db, rid, row.id)
     old_status = row.status
     if status in {"preparing", "ready", "served"}:
         production.bulk(db, row, status, user)

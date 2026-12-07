@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Product } from '@/types/domain';
 import { ProductOptionsEditor } from './ProductOptionsEditor';
+import { InventoryPanel } from './InventoryPanel';
 import { ProductKitchenEditor } from '@/features/kitchen/components/ProductKitchenEditor';
 import { Panel } from '@/components/ui/Controls';
 import { money } from '@/lib/format';
@@ -87,6 +88,7 @@ export function ProductsScreen({ c }: { c: Workspace }) {
           ))}
         </div>
       </Panel>
+      <InventoryPanel c={c} />
     </>
   );
 }

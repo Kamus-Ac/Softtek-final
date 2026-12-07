@@ -146,6 +146,17 @@ export interface Reports {
   alerts: number;
   averageFirstServiceSeconds: number | null;
 }
+export interface StockItem {
+  productId: string;
+  name: string;
+  category: string;
+  active: boolean;
+  tracked: boolean;
+  quantity: number;
+  lowThreshold: number;
+  status: 'untracked' | 'ok' | 'low' | 'sold_out';
+  updatedAt: string | null;
+}
 export interface CashCloseRow {
   name: string;
   totalCents: number;
