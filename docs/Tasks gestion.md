@@ -2,7 +2,7 @@
 
 Responsable: Brandon. Proyecto: apps/gestion, dentro de Softtek-final. Este archivo convierte el [plan de Gestión](plan-gestion-brandon.md) en tareas verificables; se actualizará durante el desarrollo, no solo al final.
 
-Última actualización: 2026-12-06. Rama de trabajo actual: feat/PWA-improvement. No trabajar en restaurant-pos ni publicar directamente sobre main.
+Última actualización: 2026-12-08. Rama de integración: develop. Las ramas de funcionalidad parten de develop y regresan a ella después de comprobarse. No trabajar en restaurant-pos ni publicar directamente sobre main.
 
 ## Reglas de avance y Git
 
@@ -21,6 +21,8 @@ El estado de las fases en este archivo refleja tareas verificadas localmente. La
 Continuidad (2026-12-06): fichas y fase05 Reservas publicadas hasta 4acb72a3 en origin/feat/PWA-improvement y la rama de propuesta de ambos repositorios. Regresión completa: 86 E2E, 139 Python, 37 Node y cuatro contratos correctos. [PR #7](https://github.com/Kamus-Ac/Softtek-final/pull/7) actualizado y abierto en borrador hacia PWA-impruvement; no se fusionó. Sigue fase06 Alertas.
 
 Sincronización solicitada por Brandon (2026-12-06): se permite adelantar las ramas del fork que sean ancestros de las del original, incluido main, exclusivamente a sus commits ya publicados. El desarrollo propio permanece en feat/PWA-improvement. Descargar todas las ramas no equivale a fusionar propuestas independientes entre sí.
+
+Integración solicitada por Brandon (2026-12-08): develop reúne las funcionalidades implementadas de las ramas vigentes, incluida feat/PWA-improvement. La conciliación desde integration/develop-all-20261208 se documenta en el [registro de integración](integracion-develop.md), con migración de compatibilidad integration_0018 y recuperación de los paneles/accesos de Resumen. Regresión: 95 E2E, 19 comprobaciones posteriores de Resumen/beta, seis de simulación y siete pruebas nuevas de aislamiento correctas. La propuesta para el original es el [PR #18](https://github.com/Kamus-Ac/Softtek-final/pull/18). Esta decisión sustituye la separación anterior entre PWA e integración; las fases pendientes de este plan conservan sus casillas hasta verificar todo su alcance.
 
 ## Qué significa terminar
 

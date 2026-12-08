@@ -1,4 +1,26 @@
-ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
+ACTUALIZACION DE CONTINUIDAD - 8 DE DICIEMBRE DE 2026
+
+- Brandon solicito reunir las funcionalidades implementadas en develop. La base
+  fue origin/develop 73bc30ed; incluye PWA, reservas, cocina, inventario, caja,
+  vision, equipo y pagina digital. Se conciliaron todas las ramas vigentes.
+- Se conservaron los estilos actuales de Gestion y se recuperaron los paneles
+  de mesas/cocina y Nuevo pedido en Resumen. La simulacion detecto su ausencia.
+- Revision integration_0018: recupera el indice de propietario activo y los
+  BIGINT de PostgreSQL omitidos por bases PWA con revisiones ya aplicadas.
+  Antes de actualizar una base, verificar destino y respaldo. No se migraron
+  bases compartidas ni la base local habitual como parte de esta integracion.
+- Publica empaqueta sus fuentes y su landing funciona en /business. Lint,
+  tipos, builds, 95 E2E, 19 recorridos posteriores de Resumen/beta y seis de
+  simulacion correctos. Pasan 43 Node, 277 Python locales y siete pruebas
+  nuevas de aislamiento. CI #38: 368 Python con PostgreSQL y los tres jobs
+  correctos. Ver alcance y comprobaciones en docs/integracion-develop.md.
+- PR original: https://github.com/Kamus-Ac/Softtek-final/pull/18 hacia develop.
+  El desarrollo siguiente debe partir de develop. Los registros anteriores
+  que indican trabajar solo en feat/PWA-improvement son historicos.
+- El plan Tasks gestion.md mantiene pendientes las fases cuyo alcance completo
+  aun no se ha verificado. Integrar una funcionalidad no completa toda su fase.
+
+REGISTRO HISTORICO - 6 DE DICIEMBRE DE 2026
 
 - G03-T02 comprobada: contrato beta de historial/recibos/revisiones y snapshots
   actualizado y contrastado con DTO/respuestas reales. 62 Python, 27 Node,

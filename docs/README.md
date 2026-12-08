@@ -2,6 +2,8 @@
 
 Para localizar código, base de datos, pantallas, API, Three.js y pruebas, empieza por el **[mapa de arquitectura del proyecto](arquitectura/arquitectura-proyecto.md)**. Incluye un índice de búsqueda rápida, árboles de carpetas y el recorrido entre frontend, backend y SQL.
 
+**develop es la rama que reúne las funcionalidades vigentes.** Crea las ramas de trabajo desde develop y dirige su integración a esa rama. El [registro de integración](integracion-develop.md) detalla los historiales conciliados, la compatibilidad de bases PWA anteriores y sus comprobaciones.
+
 El repositorio contiene tres proyectos independientes:
 
 | Proyecto                            | Carpeta      | Guía                      |
