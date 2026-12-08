@@ -6,8 +6,9 @@ import '../../App.css'
 function Header() {
   return (
     <header className="App-header">
-        <Link href="/">
+        <Link href="/" className="flex flex-row items-end justify-start">
           <Image src={brand_dark} alt="Zomak" className="header-brand" />
+          <span className="text-white text-sm pb-0.5 tracking-wider font-light">SYSTEM</span>
         </Link>
 
         <div className="hidden md:flex gap-4">
