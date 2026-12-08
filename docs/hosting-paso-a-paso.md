@@ -2,232 +2,158 @@
 
 Esta guía te lleva clic por clic. Al final tendrás:
 
-- **La API** (FastAPI) funcionando en **Railway**, con una dirección como `https://zomak-api-production.up.railway.app`.
-- **Pública** (directorio, fichas y `/business`) en **Vercel**, con una dirección como `https://zomak-publica.vercel.app`.
-- **La base de datos** en **Neon** (ya existe; solo hay que actualizarla).
-- **Gestión** corriendo en la computadora de cada restaurante y conectada a la API.
+- **La base de datos** en **Neon**. Ya existe y ya está migrada a `inventory_0017` (7 de diciembre de 2026).
+- **La API** (FastAPI) en **Railway**, con una dirección como `https://zomak-api-production.up.railway.app`.
+- **Pública** (directorio, fichas y `/business`) en **Vercel**, por ejemplo `https://zomak-publica.vercel.app`.
+- **Gestión** en **Vercel**, por ejemplo `https://zomak-gestion.vercel.app`. Hay una sola Gestión y cada restaurante entra con sus propias cuentas.
 
-Tiempo estimado: 1 a 2 horas la primera vez. Hazlo en este orden. La guía de referencia con más detalle técnico es [hosting-demo.md](hosting-demo.md).
+Hazlo en este orden. La guía de referencia con más detalle técnico es [hosting-demo.md](hosting-demo.md).
 
-> **Regla de oro con las contraseñas.** Las cadenas de conexión de Neon contienen contraseñas. Pégalas solo en los campos de variables de Railway. No las pegues en el chat, en GitHub, en Vercel ni en archivos del repositorio.
+> **Regla de oro con las contraseñas.** Las cadenas de conexión de Neon contienen contraseñas. Pégalas solo en el campo de variables de Railway. No las pegues en el chat, en GitHub, en Vercel ni en archivos del repositorio.
 
-## Antes de empezar: qué necesitas
+Anota (en un gestor de contraseñas, no en el repo) estos valores conforme los vayas obteniendo:
 
-1. Tu cuenta de **GitHub** (`Kamus-Ac`). Railway y Vercel se crean entrando con GitHub.
-2. **Acceso a Neon.** La base ya la creó quien configuró DEP-07, en dos proyectos: `zomak-testing` y `zomak-production`. Necesitas una de estas dos cosas:
-   - Que esa persona te invite a la organización de Neon (Neon → **Settings → People → Invite**) con permiso de **Editor** sobre `zomak-production`, **o**
-   - Que esa persona haga contigo los pasos de Neon y te pase las dos cadenas de conexión del paso 1.3 por un canal privado.
-3. Las **contraseñas** de los roles `zomak_owner` y `zomak_app` de Production. Las creó esa misma persona; Neon no siempre las muestra.
-4. Tu computadora con el repositorio (`C:\Users\acman\Desktop\Softtek-final`) y **Node 24** (solo para el paso 4, Gestión local).
+| Nombre           | Ejemplo                                                                                         | Lo obtienes en |
+| ---------------- | ----------------------------------------------------------------------------------------------- | -------------- |
+| `URL_APP_POOLED` | `postgresql+psycopg://zomak_app:…@ep-xxx-pooler.us-east-1.aws.neon.tech/zomak?sslmode=require…` | Paso 1         |
+| `URL_API`        | `https://zomak-api-production.up.railway.app`                                                   | Paso 2.3       |
+| `URL_PUBLICA`    | `https://zomak-publica.vercel.app`                                                              | Paso 3         |
+| `URL_GESTION`    | `https://zomak-gestion.vercel.app`                                                              | Paso 4         |
 
-Anota en un papel o un gestor de contraseñas (no en el repo) estos valores conforme los vayas obteniendo:
+## Paso 1 · Neon: copiar la dirección de conexión
 
-| Nombre              | Ejemplo                                                                                 | Lo obtienes en |
-| ------------------- | --------------------------------------------------------------------------------------- | -------------- |
-| `URL_DUENO_DIRECTA` | `postgresql://zomak_owner:…@ep-xxx.us-east-1.aws.neon.tech/zomak?sslmode=require…`      | Paso 1.3       |
-| `URL_APP_POOLED`    | `postgresql://zomak_app:…@ep-xxx-pooler.us-east-1.aws.neon.tech/zomak?sslmode=require…` | Paso 1.3       |
-| `URL_API`           | `https://zomak-api-production.up.railway.app`                                           | Paso 2.4       |
-| `URL_PUBLICA`       | `https://zomak-publica.vercel.app`                                                      | Paso 3.5       |
+1. Entra a <https://console.neon.tech>, organización **Zomak**, proyecto **`zomak-production`**.
+2. En **Dashboard** pulsa **Connect** y elige: **Branch** `production`, **Database** `zomak`, **Role** `zomak_app`, **Connection pooling** activado.
+3. Copia la cadena. El host debe contener `-pooler`.
+4. Cambia el inicio `postgresql://` por `postgresql+psycopg://`. Deja todo lo demás igual. Esa es tu `URL_APP_POOLED`.
 
-## Paso 1 · Neon (la base de datos)
-
-Neon es donde vive PostgreSQL. No vas a crear nada nuevo: solo un respaldo y copiar dos direcciones.
-
-### 1.1 Entrar
-
-1. Ve a <https://console.neon.tech> y entra con la cuenta que te invitaron.
-2. Arriba a la izquierda elige la organización y el proyecto **`zomak-production`**.
-
-### 1.2 Respaldo antes de tocar nada
-
-1. En el menú de la izquierda abre **Backup & restore**. Si no ves la opción de snapshots, activa el interruptor **Enhanced view**.
-2. Asegúrate de que la rama seleccionada es **`production`**.
-3. Pulsa **Create snapshot**. Espera a que aparezca en la lista como **Manual snapshot** con la fecha de hoy.
-
-El plan gratuito permite un snapshot manual. Si ya existe uno viejo, bórralo o pide a quien lo creó que confirme antes. Además, Neon guarda unas horas de historial para restaurar a un momento anterior.
-
-### 1.3 Copiar las dos direcciones de conexión
-
-1. En la página principal del proyecto (**Dashboard**) pulsa el botón **Connect**.
-2. En la ventana que se abre, elige:
-   - **Branch**: `production`
-   - **Database**: `zomak`
-   - **Role**: `zomak_owner`
-   - **Connection pooling**: **apagado**
-3. Copia la cadena que empieza con `postgresql://`. Esa es tu `URL_DUENO_DIRECTA`. Fíjate que el host **no** contiene `-pooler`.
-4. Cambia **Role** a `zomak_app` y **enciende** **Connection pooling**. Copia la cadena. Esa es tu `URL_APP_POOLED` (el host **sí** contiene `-pooler`).
-5. Si en lugar de la contraseña ves asteriscos o un marcador como `****`, pide la contraseña de ese rol a quien configuró Neon y ponla en su lugar.
-
-### 1.4 Adaptar las dos direcciones
-
-En las dos cadenas cambia el inicio `postgresql://` por `postgresql+psycopg://`. Deja todo lo demás igual, incluido el final `?sslmode=require&channel_binding=require` (si no lo trae, añade `?sslmode=require`).
-
-Listo con Neon. **La base ya está migrada** a `inventory_0017` en Testing y Production (7 de diciembre de 2026), con los permisos de `zomak_app`. En el paso 2.4 omite `MIGRATION_DATABASE_URL` y `APP_DATABASE_ROLE` y sáltate el paso 2.6. Solo las usarás cuando lleguen migraciones nuevas.
+No hay que migrar nada: Testing y Production ya están en `inventory_0017`, con snapshot previo `antes-migracion-0007-a-0017` y los permisos de `zomak_app`.
 
 ## Paso 2 · Railway (la API)
 
-Railway ejecuta la API en un servidor que está siempre encendido.
+### 2.1 Cuenta y proyecto
 
-### 2.1 Crear la cuenta y el proyecto
+1. Entra a <https://railway.com> → **Login with GitHub**.
+2. **New Project → Deploy from GitHub repo → `Kamus-Ac/Softtek-final`**. Si no aparece, **Configure GitHub App** y da acceso al repo.
+3. El primer intento fallará. Es normal: todavía no le dijiste dónde está la API.
 
-1. Ve a <https://railway.com> y pulsa **Login → Login with GitHub**. Acepta los permisos.
-2. Pulsa **New Project → Deploy from GitHub repo**.
-3. Si no aparece `Kamus-Ac/Softtek-final`, pulsa **Configure GitHub App**, da acceso a ese repositorio y vuelve.
-4. Elige **`Kamus-Ac/Softtek-final`**. Railway crea un servicio y empezará a construir. **Es normal que este primer intento falle**: aún no está configurado.
+### 2.2 Settings del servicio
 
-### 2.2 Configurar el servicio
+Haz clic en el recuadro del servicio → pestaña **Settings**:
 
-Haz clic en el recuadro del servicio y abre la pestaña **Settings**:
+1. **Source → Add Root Directory**: escribe `/services`. El repositorio tiene varias apps en carpetas (`apps/gestion`, `apps/publica`, `services`); esto le dice a Railway que la API está en `services`.
+2. **Branch connected to production**: elige **`develop`**. `main` está atrasada y no tiene el Dockerfile. Si más adelante fusionan `develop` en `main`, puedes volver a `main`.
+3. **Config-as-code → Railway Config File**: `/services/railway.json`. Así Railway usa el Dockerfile y comprueba `/ready` antes de dar por bueno un despliegue.
+4. **Wait for CI**: puedes dejarlo apagado.
 
-1. **Source → Root Directory**: escribe `/services`.
-2. **Source → Branch**: `develop` (o `main` si ya fusionaron a `main`).
-3. **Config-as-code → Railway Config File**: escribe `/services/railway.json`. Esto le dice a Railway que use el Dockerfile y que compruebe `/ready`.
-4. **Networking → Public Networking → Generate Domain**. Si te pregunta el puerto, escribe `8080`. Copia la dirección que aparece (por ejemplo `zomak-api-production.up.railway.app`) y anótala como `URL_API`, con `https://` delante.
+### 2.3 Dominio y disco
 
-### 2.3 Añadir el disco para grabaciones
-
-1. En el lienzo del proyecto (el fondo con los recuadros), haz clic derecho y elige **Volume** (o pulsa `Ctrl+K` y escribe "volume").
-2. Conéctalo a tu servicio de la API.
-3. **Mount path**: `/data`.
+1. **Networking → Generate Domain**. Si pide puerto, `8080`. Anota la dirección con `https://` delante: es tu `URL_API`.
+2. En el fondo del proyecto (el lienzo), clic derecho → **Volume** (o `Ctrl+K` y escribe "volume"). Conéctalo al servicio y pon **Mount path** `/data`. Ahí se guardan las grabaciones de cámara.
 
 ### 2.4 Variables
 
-Abre la pestaña **Variables** del servicio y pulsa **Raw Editor**. Pega esto, sustituyendo lo que está entre `<>`:
+Pestaña **Variables** → **Raw Editor**. Pega esto y sustituye `<URL_APP_POOLED>`:
 
 ```dotenv
 DATABASE_URL=<URL_APP_POOLED>
-MIGRATION_DATABASE_URL=<URL_DUENO_DIRECTA>
-APP_DATABASE_ROLE=zomak_app
-PUBLIC_ORIGIN=https://zomak-publica.vercel.app
-CORS_ORIGINS=["https://zomak-publica.vercel.app","http://127.0.0.1:5174","http://localhost:5174"]
 PORT=8080
+PUBLIC_ORIGIN=https://zomak-publica.vercel.app
+CORS_ORIGINS=["https://zomak-publica.vercel.app","https://zomak-gestion.vercel.app"]
 RAILWAY_RUN_UID=0
 RECORDINGS_MAX_GB=0.4
 RECORDINGS_RETENTION_HOURS=24
 ZOMAK_AI_ENABLED=false
 ```
 
-- `PUBLIC_ORIGIN` y `CORS_ORIGINS` llevan de momento un nombre provisional de Vercel. Lo corregirás en el paso 3.6 si Vercel te da otro.
-- `MIGRATION_DATABASE_URL` y `APP_DATABASE_ROLE` hacen que, al arrancar, la API actualice la base (migraciones `0007` → `inventory_0017`) y dé permisos a `zomak_app` sobre las tablas nuevas. Se quitan en el paso 2.6.
-- `RECORDINGS_MAX_GB=0.4` es para el disco gratuito de 0,5 GB. Si pagas Hobby (5 GB), usa `4`.
+- `PUBLIC_ORIGIN` y `CORS_ORIGINS` usan los nombres que pondrás en Vercel. Si Vercel te da otros, los corriges en el paso 5.
+- `RECORDINGS_MAX_GB=0.4` es para el disco gratuito de 0,5 GB. Con Hobby (5 GB), usa `4`.
 
-Pulsa **Update Variables** y luego **Deploy** (o el botón morado que aparezca para aplicar cambios).
+### 2.5 Desplegar y comprobar
 
-### 2.5 Ver que arrancó
+1. Pulsa **Deploy** en el aviso morado de arriba (aplica todos los cambios juntos).
+2. **Deployments** → el más reciente → **View logs**. Al final debe aparecer `Uvicorn running on http://0.0.0.0:8080`.
+3. Abre `<URL_API>/ready` en el navegador: debe decir `{"status":"ready"}`.
 
-1. Abre la pestaña **Deployments** y haz clic en el despliegue más reciente → **View logs**.
-2. En **Deploy Logs** deberías ver, en este orden:
-   - `Aplicando migraciones de Alembic antes de arrancar`
-   - `Permisos de la API concedidos a zomak_app.`
-   - `Uvicorn running on http://0.0.0.0:8080`
-3. Abre en el navegador `<URL_API>/ready`. Debe decir `{"status":"ready"}`.
+Si sale un error, copia solo el mensaje (sin contraseñas) y pásamelo.
 
-Si ves un error, copia **solo el mensaje de error** (sin contraseñas) y pásamelo.
+## Paso 3 · Vercel: Pública
 
-### 2.6 Quitar las variables de migración
+1. Entra a <https://vercel.com/signup> → **Hobby** → **Continue with GitHub**.
+2. **Add New… → Project** → busca `Softtek-final` → **Import**. Si no aparece, **Adjust GitHub App Permissions**.
+3. En **Configure Project**:
+   - **Project Name**: `zomak-publica`
+   - **Framework Preset**: `Next.js`
+   - **Root Directory**: **Edit** → `apps/publica` → **Continue**
+   - **Build and Output Settings → Install Command**: activa **Override** y escribe `npm ci --include=dev`
+   - **Environment Variables** (sin barra al final):
 
-Ya no hacen falta y es mejor que la contraseña del dueño no se quede en Railway.
+     | Key                          | Value                              |
+     | ---------------------------- | ---------------------------------- |
+     | `NEXT_PUBLIC_BETA_API`       | tu `URL_API`                       |
+     | `BETA_API_URL`               | tu `URL_API`                       |
+     | `PUBLIC_ORIGIN`              | `https://zomak-publica.vercel.app` |
+     | `NEXT_PUBLIC_GESTION_ORIGIN` | `https://zomak-gestion.vercel.app` |
 
-1. **Variables** → borra `MIGRATION_DATABASE_URL` y `APP_DATABASE_ROLE` (menú de tres puntos → **Remove**).
-2. Aplica el cambio (**Deploy**). Railway reinicia la API.
-3. Vuelve a abrir `<URL_API>/ready`: debe seguir diciendo `{"status":"ready"}`.
+4. **Deploy**. Al terminar, la dirección que aparece en **Domains** es tu `URL_PUBLICA`.
+5. **Settings → Build and Deployment**: **Node.js Version** `24.x`; en **Root Directory**, **Include files outside the root directory** activado y **Skip deployments when there are no changes** desactivado. Si cambiaste algo, **Deployments → ⋯ → Redeploy**.
 
-Cada vez que en el futuro se fusionen migraciones nuevas, repite 2.4 (solo esas dos variables) → 2.5 → 2.6.
+## Paso 4 · Vercel: Gestión
 
-## Paso 3 · Vercel (Pública y /business)
+Repite el paso 3 con otro proyecto del mismo repositorio:
 
-### 3.1 Crear la cuenta
+- **Project Name**: `zomak-gestion`
+- **Root Directory**: `apps/gestion`
+- **Install Command**: Override, `npm ci --include=dev`
+- **Environment Variables**:
 
-1. Ve a <https://vercel.com/signup>, elige **Hobby** y **Continue with GitHub**.
+  | Key                         | Value            |
+  | --------------------------- | ---------------- |
+  | `NEXT_PUBLIC_BETA_API`      | tu `URL_API`     |
+  | `NEXT_PUBLIC_PUBLIC_ORIGIN` | tu `URL_PUBLICA` |
 
-### 3.2 Importar el repositorio
+- **Node.js Version** `24.x` en Settings.
 
-1. En el panel, pulsa **Add New… → Project**.
-2. En **Import Git Repository**, busca `Softtek-final` y pulsa **Import**. Si no aparece, pulsa **Adjust GitHub App Permissions** y da acceso al repositorio.
+La dirección de **Domains** es tu `URL_GESTION`.
 
-### 3.3 Configurar antes de desplegar
+## Paso 5 · Ajustar las direcciones finales
 
-En la pantalla **Configure Project**:
+Si Vercel te dio nombres distintos a `zomak-publica.vercel.app` o `zomak-gestion.vercel.app`:
 
-1. **Project Name**: `zomak-publica` (así la dirección será `zomak-publica.vercel.app` si está libre).
-2. **Framework Preset**: `Next.js`.
-3. **Root Directory**: pulsa **Edit**, elige `apps/publica` y **Continue**.
-4. Despliega **Build and Output Settings** y activa **Override** en **Install Command**. Escribe `npm ci --include=dev`. Deja el resto como está.
-5. Despliega **Environment Variables** y añade estas cuatro (Key / Value), sin barra al final:
+1. **Railway → Variables**: pon tu `URL_PUBLICA` en `PUBLIC_ORIGIN`, y tus `URL_PUBLICA` y `URL_GESTION` en `CORS_ORIGINS`. Aplica con **Deploy**.
+2. **Vercel → zomak-publica → Settings → Environment Variables**: corrige `PUBLIC_ORIGIN` y `NEXT_PUBLIC_GESTION_ORIGIN`. **Redeploy**.
+3. **Vercel → zomak-gestion**: corrige `NEXT_PUBLIC_PUBLIC_ORIGIN`. **Redeploy**.
 
-| Key                          | Value                              |
-| ---------------------------- | ---------------------------------- |
-| `NEXT_PUBLIC_BETA_API`       | tu `URL_API`                       |
-| `BETA_API_URL`               | tu `URL_API`                       |
-| `PUBLIC_ORIGIN`              | `https://zomak-publica.vercel.app` |
-| `NEXT_PUBLIC_GESTION_ORIGIN` | `http://127.0.0.1:5174`            |
+Las variables `NEXT_PUBLIC_*` se fijan al compilar: cualquier cambio necesita **Redeploy**.
 
-6. Pulsa **Deploy**. Tarda unos minutos.
+## Paso 6 · Cuentas de cada restaurante
 
-### 3.4 Ajustes tras el primer despliegue
+Hay una sola Gestión. Cada cuenta pertenece a **un** restaurante y solo ve ese restaurante.
 
-En el proyecto, **Settings → Build and Deployment**:
+1. Abre tu `URL_GESTION` e inicia sesión con el **administrador de plataforma** que ya existe en Production. Lo creó Luis (DEP-07); pídele el correo y la contraseña.
+2. **Restaurantes → + Restaurante**: crea cada restaurante real (nombre, slug y ciudad). Los dos restaurantes ficticios de la demo ya están.
+3. En el restaurante: **Administrar → Equipo → + Usuario**, rol **Propietario**, con el correo del dueño y una contraseña nueva.
+4. Pasa al dueño la `URL_GESTION`, su correo y su contraseña. Él entra y en **Equipo** crea a sus gerentes, meseros y cocina.
 
-1. **Node.js Version**: `24.x`.
-2. En **Root Directory**, comprueba que **Include files outside the root directory in the Build Step** está **activado** y que **Skip deployments when there are no changes…** está **desactivado**.
+Un correo solo puede tener una cuenta, y una cuenta solo un restaurante. Si alguien maneja dos sucursales, necesita dos cuentas.
 
-Si cambiaste algo, ve a **Deployments**, abre los tres puntos del último y pulsa **Redeploy**.
-
-### 3.5 Anotar la dirección
-
-En la pestaña del proyecto verás **Domains**. Esa es tu `URL_PUBLICA`, por ejemplo `https://zomak-publica.vercel.app`.
-
-### 3.6 Si la dirección es distinta a la provisional
-
-Si Vercel te dio otra dirección (por ejemplo `zomak-publica-abc.vercel.app`):
-
-1. En **Vercel → Settings → Environment Variables**, cambia `PUBLIC_ORIGIN` a tu `URL_PUBLICA` y haz **Redeploy**.
-2. En **Railway → Variables**, cambia `PUBLIC_ORIGIN` y el primer valor de `CORS_ORIGINS` a tu `URL_PUBLICA`, y aplica.
-
-### 3.7 Comprobar
-
-Abre tu `URL_PUBLICA`: debe verse el directorio de restaurantes. Abre también `/business` y `/sitemap.xml`.
-
-## Paso 4 · Gestión en la computadora del restaurante
-
-Esto se hace en cada computadora donde se use Gestión. No necesita Docker ni la API local.
-
-1. Abre PowerShell en la carpeta del repositorio (`C:\Users\acman\Desktop\Softtek-final`) y actualízalo: `git pull`.
-2. Crea el archivo `apps\gestion\.env.local` (si existe, reemplaza su contenido) con:
-
-   ```dotenv
-   NEXT_PUBLIC_BETA_API=<URL_API>
-   NEXT_PUBLIC_PUBLIC_ORIGIN=<URL_PUBLICA>
-   ```
-
-3. Instala, compila y arranca:
-
-   ```powershell
-   npm.cmd --prefix apps/gestion ci --include=dev
-   npm.cmd --prefix apps/gestion run build
-   npm.cmd --prefix apps/gestion start
-   ```
-
-   No uses `npm run dev`: ese modo carga datos de prueba.
-
-4. Abre <http://127.0.0.1:5174> e inicia sesión con la cuenta del restaurante.
-5. Para apagarla, cierra la ventana de PowerShell. Para volver a usarla, repite solo `npm.cmd --prefix apps/gestion start`. Si cambia la `URL_API` o actualizas el código, repite los pasos 2 y 3.
-
-## Paso 5 · Prueba final
+## Paso 7 · Prueba final
 
 - [ ] `<URL_API>/ready` responde `{"status":"ready"}`.
-- [ ] Pública muestra el directorio, una ficha y `/business`.
+- [ ] Pública muestra el directorio, una ficha, `/business` y `/sitemap.xml`.
 - [ ] Una reserva de prueba (con datos ficticios) se completa.
-- [ ] Gestión local inicia sesión y en **Mesas** aparece el indicador **En vivo**.
-- [ ] En el navegador, `F12 → Console` no muestra errores en rojo de "CORS".
+- [ ] Un propietario entra a Gestión, ve **Mesas** y el indicador **En vivo**.
+- [ ] Con el propietario de otro restaurante (otra ventana de incógnito), no aparece el primer restaurante.
+- [ ] En el navegador, `F12 → Console` no muestra errores "CORS".
 
 ## Si algo sale mal
 
-| Síntoma                                     | Qué revisar                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Railway: el despliegue falla en el build    | Que **Root Directory** sea `/services` y **Railway Config File** `/services/railway.json`.                        |
-| Railway: `/ready` no responde 200           | Los logs del despliegue. Suele ser `DATABASE_URL` mal copiada (falta `+psycopg` o la contraseña).                 |
-| Railway: error de permisos en `/data`       | Que exista `RAILWAY_RUN_UID=0`.                                                                                   |
-| Vercel: "Configura … como origen HTTPS…"    | Una variable con barra final, con ruta o sin `https://`.                                                          |
-| Gestión o Pública: error CORS en la consola | Que el origen exacto (por ejemplo `https://zomak-publica.vercel.app`) esté en `CORS_ORIGINS` de Railway.          |
-| Hay que deshacer la migración               | Neon → **Backup & restore** → tu snapshot → **Restore → One-step restore**. Avísame antes para revisar el estado. |
+| Síntoma                                  | Qué revisar                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Railway falla en el build                | **Root Directory** `/services`, **Railway Config File** `/services/railway.json` y rama `develop`.       |
+| Railway: `/ready` no responde 200        | Los logs. Suele ser `DATABASE_URL` mal copiada (falta `+psycopg` o la contraseña).                       |
+| Railway: error de permisos en `/data`    | Que exista `RAILWAY_RUN_UID=0`.                                                                          |
+| Vercel: "Configura … como origen HTTPS…" | Una variable con barra final, con ruta o sin `https://`.                                                 |
+| Error CORS en la consola                 | Que el origen exacto (por ejemplo `https://zomak-gestion.vercel.app`) esté en `CORS_ORIGINS` de Railway. |
+| Gestión entra pero no marca **En vivo**  | Lo mismo: el WebSocket solo acepta los orígenes de `CORS_ORIGINS`.                                       |
+| Hay que deshacer la migración de la base | Neon → **Backup & restore** → snapshot `antes-migracion-0007-a-0017` → **Restore**. Avísame antes.       |
