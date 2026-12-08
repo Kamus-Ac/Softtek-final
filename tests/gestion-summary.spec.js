@@ -105,13 +105,21 @@ test('Resumen contrasta seis indicadores con la API y declara sus periodos', asy
 }) => {
   await login(page);
   await expect(page.getByTestId('metric-occupancy')).toBeVisible();
-  const report = await page.evaluate(async (api) => {
+  const { report, tables } = await page.evaluate(async (api) => {
     const session = JSON.parse(localStorage.getItem('rp-session'));
     const response = await fetch(api + '/api/restaurants/demo/reports', {
       headers: { authorization: 'Bearer ' + session.accessToken },
     });
     if (!response.ok) throw new Error('No se pudo contrastar el reporte');
-    return response.json();
+    const tableResponse = await fetch(api + '/api/restaurants/demo/tables', {
+      headers: { authorization: 'Bearer ' + session.accessToken },
+    });
+    if (!tableResponse.ok)
+      throw new Error('No se pudieron contrastar las mesas');
+    return {
+      report: await response.json(),
+      tables: await tableResponse.json(),
+    };
   }, API);
   const values = {
     occupancy: report.occupied + ' de ' + report.tables,
@@ -134,6 +142,10 @@ test('Resumen contrasta seis indicadores con la API y declara sus periodos', asy
     ).toHaveText(value);
   }
   await expect(page.getByTestId('metric-revenue')).toContainText('Acumulado');
+  const free = tables.filter((table) => table.status === 'free').length;
+  await expect(
+    page.getByRole('region', { name: 'Cada mesa cuenta', exact: true }),
+  ).toContainText(free + ' de ' + tables.length + ' mesas con estado Libre');
   await expect(page.getByTestId('metric-reservations')).toContainText(
     'todos los estados y fechas',
   );
@@ -334,8 +346,14 @@ test('fallo posterior y desconexión conservan datos con su fecha, no como actua
     page.getByRole('button', { name: 'Actualizar resumen', exact: true }),
   ).toBeDisabled();
   await expect(value).toHaveText(previousValue);
+  await expect(
+    page.getByRole('button', { name: 'Nuevo pedido', exact: true }),
+  ).toBeDisabled();
   await context.setOffline(false);
   await page.unroute(reportRoute);
+  await expect(
+    page.getByRole('button', { name: 'Nuevo pedido', exact: true }),
+  ).toBeEnabled();
   await expect(
     page.getByRole('button', { name: 'Actualizar resumen', exact: true }),
   ).toBeEnabled();
@@ -380,6 +398,22 @@ for (const width of [360, 768, 1440]) {
       ).not.toHaveText('—');
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('h1')).toHaveText('Resumen');
+      await expect(
+        page.getByRole('heading', { name: 'Cada mesa cuenta', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Servicio en marcha', exact: true }),
+      ).toBeVisible();
+      await page
+        .getByRole('button', { name: 'Nuevo pedido', exact: true })
+        .click();
+      await expect(
+        page.getByRole('dialog', { name: 'Nuevo pedido' }),
+      ).toBeVisible();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Cancelar', exact: true })
+        .click();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Clock3,
   LayoutGrid,
+  Plus,
   ReceiptText,
   RefreshCw,
   Wallet,
@@ -12,6 +13,7 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, money } from '@/lib/format';
 import type { Tab } from '@/types/domain';
 import { DashboardActivity } from './DashboardActivity';
+import { DashboardPulse } from './DashboardPulse';
 import { useDashboardSnapshot } from '../hooks/use-dashboard-snapshot';
 
 export function DashboardScreen({ c }: { c: Workspace }) {
@@ -87,6 +89,22 @@ export function DashboardScreen({ c }: { c: Workspace }) {
       >
         <h2 id="dashboard-intro-title">Indicadores</h2>
         <span className="dashboard-mode">Beta · registros de prueba</span>
+        <div
+          className="dashboard-actions"
+          role="group"
+          aria-label="Accesos de servicio"
+        >
+          <button
+            className="secondary"
+            disabled={c.busy || c.offline || !snapshot.online}
+            onClick={() => void c.run(() => c.newOrder())}
+          >
+            <Plus aria-hidden /> Nuevo pedido
+          </button>
+          <button className="secondary" onClick={() => c.navigate('kitchen')}>
+            Ver cocina
+          </button>
+        </div>
       </section>
       <div className="summary-toolbar">
         <div>
@@ -167,6 +185,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
         disponible; no equivalen a ventas o reservas de hoy. Las métricas no
         tienen filtro de fechas todavía.
       </p>
+      <DashboardPulse c={c} snapshot={snapshot} />
       <DashboardActivity c={c} snapshot={snapshot} />
     </div>
   );

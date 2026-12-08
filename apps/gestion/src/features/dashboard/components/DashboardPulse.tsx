@@ -11,6 +11,7 @@ export function DashboardPulse({
   snapshot: DashboardSnapshot;
 }) {
   const { reports, tables, orders } = snapshot.data;
+  const freeTables = tables?.filter((table) => table.status === 'free').length;
   const percentage =
     reports && reports.tables
       ? Math.round((reports.occupied / reports.tables) * 100)
@@ -46,7 +47,9 @@ export function DashboardPulse({
                 background:
                   percentage === null
                     ? undefined
-                    : 'conic-gradient(#bce87d ' + percentage + '%, #29463d 0)',
+                    : 'conic-gradient(var(--ui-accent) ' +
+                      percentage +
+                      '%, var(--ui-line) 0)',
               }}
               aria-label={
                 percentage === null
@@ -60,15 +63,14 @@ export function DashboardPulse({
               </div>
             </div>
             <p>
-              {reports
-                ? reports.tables -
-                  reports.occupied +
+              {tables
+                ? freeTables +
                   ' de ' +
-                  reports.tables +
-                  ' mesas libres'
-                : 'Esperando indicadores'}
+                  tables.length +
+                  ' mesas con estado Libre'
+                : 'Esperando mesas'}
             </p>
-            <span>Según el último reporte</span>
+            <span>Comprueba limpieza y bloqueos en Mesas.</span>
           </div>
           <div className="salon-overview">
             <div
