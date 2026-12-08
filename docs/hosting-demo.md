@@ -55,7 +55,7 @@ Si algo falla, detente y restaura el respaldo en una base nueva antes de tocar P
 2. En el servicio, **Settings**:
    - **Root Directory**: `/services`
    - **Railway Config File**: `/services/railway.json` (Railway no lo busca dentro del Root Directory). Fija build por Dockerfile, health check en `/ready` y una sola réplica.
-   - **Branch**: `develop` para la demo, o `main` cuando se fusione.
+   - **Branch**: `main`, la rama de hosting. Fusiona antes `develop` en `main`.
    - **Networking → Generate Domain**. Esa es la URL de la API, por ejemplo `https://zomak-api.up.railway.app`.
 3. **Volumen** (para grabaciones): **Add Volume**, montado en `/data`, y la variable `RAILWAY_RUN_UID=0`, porque Railway monta el volumen como root y la imagen usa un usuario sin privilegios.
 4. **Variables**:
