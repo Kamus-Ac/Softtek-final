@@ -42,6 +42,7 @@ select {
 }
 input[type='checkbox'] {
   width: auto;
+  accent-color: #0284c7;
 }
 form > button,
 .form-grid > button {
@@ -49,6 +50,10 @@ form > button,
   background: var(--ui-accent);
   color: white;
   padding: 12px;
+}
+form > button:hover,
+.form-grid > button:hover {
+  background: #0284c7;
 }
 nav {
   gap: 3px;
@@ -66,25 +71,28 @@ nav button {
 }
 .list-row small {
   display: block;
-  color: #68796c;
+  color: #64748b;
   margin-top: 5px;
 }
 .tag {
   display: inline-block;
   padding: 4px 8px;
   border-radius: 6px;
-  background: #edf1eb;
+  background: #f1f5f9;
+  color: #0f172a;
   font-size: 0.8rem;
 }
 .tag.waiting {
   background: #ffe2d9;
 }
 .tag.ready {
-  background: #dff3e4;
+  background: #e0f2fe;
+  color: #0369a1;
 }
 .tag.paid,
 .tag.completed {
-  background: #d9eaff;
+  background: #bae6fd;
+  color: #0c4a6e;
 }
 .board {
   display: grid;
@@ -106,7 +114,7 @@ nav button {
   gap: 12px;
 }
 .order-card small {
-  color: #6b796c;
+  color: #64748b;
 }
 .tenant-label {
   margin: 0 8px 18px;
@@ -123,8 +131,9 @@ nav button {
   right: 22px;
   max-width: 440px;
   padding: 16px;
-  border: 1px solid #aac9ab;
-  background: #e7f5e6;
+  border: 1px solid #7dd3fc;
+  background: #f0f9ff;
+  color: #0c4a6e;
   border-radius: 12px;
   z-index: 10000;
   box-shadow: 0 8px 30px #0002;
@@ -182,7 +191,7 @@ dialog input[type='checkbox'] {
 }
 .mail small {
   display: block;
-  color: #6a786d;
+  color: #64748b;
 }
 .mail p {
   overflow-wrap: anywhere;
@@ -338,11 +347,16 @@ dialog select {
   color: #fff;
   font-weight: 800;
 }
+.login-card button:hover,
+.dialog-actions button:hover,
+#publish-page:hover {
+  background: #0284c7;
+}
 .login-card small {
   display: block;
   text-align: center;
   margin-top: 14px;
-  color: #879087;
+  color: #64748b;
 }
 .error {
   padding: 10px;
@@ -355,7 +369,7 @@ dialog select {
   font-size: 0.7rem;
   letter-spacing: 0.13em;
   font-weight: 900;
-  color: #708078;
+  color: #0284c7;
 }
 .shell {
   display: grid;
@@ -363,7 +377,7 @@ dialog select {
   min-height: 100vh;
 }
 aside {
-  background: #17261d;
+  background: #0a0a0a;
   color: #fff;
   padding: 24px 16px;
   display: flex;
@@ -381,15 +395,15 @@ aside {
   width: 42px;
   height: 42px;
   border-radius: 14px;
-  background: #d9f99d;
-  color: #17261d;
+  background: #38bdf8;
+  color: #0a0a0a;
   font-weight: 900;
 }
 .brand div {
   display: grid;
 }
 .brand small {
-  color: #9fb1a5;
+  color: #94a3b8;
   margin-top: 3px;
 }
 nav {
@@ -404,12 +418,13 @@ nav button,
   padding: 13px 14px;
   border-radius: 12px;
   background: transparent;
-  color: #b8c8bd;
+  color: #cbd5e1;
   text-align: left;
 }
 nav button.active {
-  background: #2b4031;
-  color: white;
+  background: #18181b;
+  color: #38bdf8;
+  box-shadow: inset 3px 0 0 #38bdf8;
 }
 .aside-foot {
   margin-top: auto;
@@ -430,9 +445,9 @@ nav button.active {
 }
 .status {
   font-size: 0.8rem;
-  color: #526159;
+  color: #334155;
   background: white;
-  border: 1px solid #dde5db;
+  border: 1px solid #e2e8f0;
   padding: 9px 12px;
   border-radius: 999px;
 }
@@ -440,7 +455,7 @@ nav button.active {
   display: inline-block;
   width: 8px;
   height: 8px;
-  background: #22c55e;
+  background: #38bdf8;
   border-radius: 50%;
   margin-right: 7px;
 }
@@ -461,7 +476,7 @@ nav button.active {
 }
 .metrics span {
   display: block;
-  color: #748078;
+  color: #64748b;
   font-size: 0.78rem;
 }
 .metrics strong {
@@ -505,11 +520,11 @@ nav button.active {
   font-size: 0.78rem;
 }
 .table small {
-  color: #68736c;
+  color: #475569;
 }
 .table.free {
-  background: #effaf1;
-  border-color: #bbdfc1;
+  background: #f0f9ff;
+  border-color: #7dd3fc;
 }
 .table.occupied {
   background: #fff7e8;
@@ -520,8 +535,8 @@ nav button.active {
   border-color: #f3b0b0;
 }
 .table.bill {
-  background: #eef4ff;
-  border-color: #b9cdf4;
+  background: #e0f2fe;
+  border-color: #38bdf8;
 }
 .secondary,
 #public-page {
@@ -533,27 +548,33 @@ nav button.active {
   font-weight: 600;
   text-decoration: none;
 }
+.secondary:hover,
+#public-page:hover {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+  color: #0369a1;
+}
 .order {
   display: flex;
   justify-content: space-between;
   padding: 14px 0;
-  border-bottom: 1px solid #edf0ec;
+  border-bottom: 1px solid #e2e8f0;
 }
 .order small,
 .empty {
-  color: #7a847d;
+  color: #64748b;
 }
 .timeline article {
   display: flex;
   gap: 14px;
   padding: 16px 0;
-  border-bottom: 1px solid #edf0ec;
+  border-bottom: 1px solid #e2e8f0;
 }
 .timeline i {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #3b82f6;
+  background: #38bdf8;
   margin-top: 5px;
 }
 .timeline i.warning {
@@ -564,24 +585,25 @@ nav button.active {
 }
 .timeline p {
   margin: 4px 0;
-  color: #667168;
+  color: #475569;
 }
 .timeline small {
-  color: #8a948d;
+  color: #64748b;
 }
 .note {
   margin-top: 22px;
   padding: 16px;
   border-radius: 14px;
-  background: #f4f7f2;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
 }
 .note p {
   margin: 6px 0;
-  color: #647067;
+  color: #334155;
 }
 .editor-panel {
   background: #fff;
-  border: 1px solid #dde5db;
+  border: 1px solid #e2e8f0;
   border-radius: 20px;
   overflow: hidden;
 }
@@ -601,21 +623,21 @@ nav button.active {
 .editor-status {
   margin: 0;
   padding: 10px 18px;
-  color: #667168;
+  color: #475569;
   font-size: 0.78rem;
 }
 .gjs-one-bg {
-  background-color: #24332a;
+  background-color: #0a0a0a;
 }
 .gjs-two-color {
-  color: #d5dfd7;
+  color: #e2e8f0;
 }
 .gjs-three-bg {
-  background-color: #d9f99d;
-  color: #17261d;
+  background-color: #38bdf8;
+  color: #0a0a0a;
 }
 .gjs-four-color-h:hover {
-  color: #d9f99d;
+  color: #38bdf8;
 }
 dialog {
   border: 0;
@@ -624,7 +646,7 @@ dialog {
   box-shadow: 0 20px 80px #0003;
 }
 dialog::backdrop {
-  background: #17261d99;
+  background: #0a0a0a99;
 }
 dialog form {
   display: grid;

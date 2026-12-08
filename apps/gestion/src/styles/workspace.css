@@ -283,10 +283,10 @@
 .simulation-guide {
   margin-bottom: 1.5rem;
   padding: 1rem;
-  border: 1px solid #9cae60;
+  border: 1px solid #7dd3fc;
   border-radius: 12px;
-  background: #f1f7dd;
-  color: #22351a;
+  background: #f0f9ff;
+  color: #0c4a6e;
   overflow-wrap: anywhere;
 }
 .simulation-guide p {
