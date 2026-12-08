@@ -23,6 +23,8 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { service, tabsFor } from '@/config/navigation';
 import { NotificationMenu } from '@/features/alerts/components/NotificationMenu';
+import { Notice } from '@/components/ui/Feedback';
+import { workspaceQuery } from '../workspace-feedback';
 import type { Tab } from '@/types/domain';
 import type { Workspace } from '../hooks/use-workspace';
 import { isAccountTab, WorkspaceAccountMenu } from './WorkspaceAccountMenu';
@@ -57,6 +59,7 @@ export function WorkspaceShell({
   const restaurant = c.restaurant!;
   const tabs = tabsFor(user.role);
   const sectionName = tabs.find(([id]) => id === c.tab)?.[1];
+  const query = workspaceQuery(c);
   const publicOrigin =
     process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
   const selectedRows =
@@ -324,19 +327,54 @@ export function WorkspaceShell({
             tabIndex={-1}
             aria-labelledby="view-title"
           >
-            {c.error && (
-              <p className="error" role="alert">
-                {c.error}
-              </p>
+            {c.operationError && (
+              <Notice
+                title={'No se completó la acción en ' + sectionName}
+                tone="error"
+              >
+                {c.operationError}
+              </Notice>
             )}
+            {c.loadError && !c.offline && (
+              <Notice
+                title={
+                  c.tab === 'reservations'
+                    ? 'No se pudo actualizar la agenda.'
+                    : 'No fue posible consultar ' + (query?.name ?? sectionName)
+                }
+                tone="error"
+                action={
+                  c.loading
+                    ? undefined
+                    : { label: 'Reintentar consulta', onClick: c.refresh }
+                }
+              >
+                {c.loadError}
+                {query?.hasData &&
+                  ' Se conserva la última consulta disponible.'}
+              </Notice>
+            )}
+            {c.offline &&
+              c.tab !== 'dashboard' &&
+              c.tab !== 'floor' &&
+              c.tab !== 'alerts' && (
+                <Notice title={'Sin conexión en ' + sectionName} tone="warning">
+                  {query?.hasData
+                    ? 'Puedes consultar los últimos datos disponibles. Las acciones requieren conexión.'
+                    : 'Conéctate a internet para recuperar los datos y continuar.'}
+                </Notice>
+              )}
             {targetMissing && (
-              <p className="note" role="status">
-                El elemento seleccionado ya no está disponible en esta sección.
-                Los datos pueden haber cambiado desde el Resumen.{' '}
-                <button className="secondary" onClick={() => c.navigate(c.tab)}>
-                  Mostrar sección sin selección
-                </button>
-              </p>
+              <Notice
+                tone="warning"
+                title="El elemento seleccionado ya no está disponible"
+                action={{
+                  label: 'Mostrar sección sin selección',
+                  onClick: () => c.navigate(c.tab),
+                }}
+              >
+                Los datos pueden haber cambiado desde el Resumen.
+              </Notice>
             )}
             {children}
           </main>

@@ -13,6 +13,7 @@ import { dateTime, money } from '@/lib/format';
 import type { Tab } from '@/types/domain';
 import { DashboardActivity } from './DashboardActivity';
 import { useDashboardSnapshot } from '../hooks/use-dashboard-snapshot';
+import { Notice } from '@/components/ui/Feedback';
 
 export function DashboardScreen({ c }: { c: Workspace }) {
   const snapshot = useDashboardSnapshot(c);
@@ -115,12 +116,12 @@ export function DashboardScreen({ c }: { c: Workspace }) {
       </div>
       <DashboardActivity c={c} snapshot={snapshot} />
       {snapshot.errors.reports && (
-        <p className="error" role="alert">
-          No se pudieron actualizar los indicadores: {snapshot.errors.reports}{' '}
+        <Notice tone="error" title="No se pudieron actualizar los indicadores">
+          {snapshot.errors.reports}{' '}
           {report
             ? 'Se conservan los valores de la última consulta válida.'
             : 'Los valores no están disponibles; no representan cero.'}
-        </p>
+        </Notice>
       )}
       <section
         aria-label="Indicadores del restaurante"
@@ -138,7 +139,12 @@ export function DashboardScreen({ c }: { c: Workspace }) {
               <h3 id={'metric-title-' + metric.id}>
                 <metric.icon aria-hidden /> {metric.label}
               </h3>
-              <p className="metric-value">{metric.value}</p>
+              <p
+                className="metric-value"
+                data-skeleton={!report && snapshot.loading}
+              >
+                {metric.value}
+              </p>
               <p className="metric-detail">{metric.detail}</p>
               <button
                 className="summary-link"

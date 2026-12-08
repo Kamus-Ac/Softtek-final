@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import type { Modal as ModalData, Product } from '@/types/domain';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Modal } from '@/components/ui/Modal';
+import { Notice } from '@/components/ui/Feedback';
 import { money, errorMessage } from '@/lib/format';
 import {
   draftError,
@@ -493,9 +494,17 @@ export function OrderComposer({
             </p>
           </div>
           {(error || c.offline) && (
-            <p role="alert" className="error">
-              {error || 'Sin conexión: no se puede enviar el pedido.'}
-            </p>
+            <Notice
+              tone={c.offline ? 'warning' : 'error'}
+              title={
+                c.offline
+                  ? 'El pedido sigue en el borrador'
+                  : 'Revisa el envío del pedido'
+              }
+            >
+              {error ||
+                'Sin conexión: no se puede enviar el pedido. Reconecta para consultar el catálogo y enviarlo.'}
+            </Notice>
           )}
           <div className="dialog-actions">
             <button

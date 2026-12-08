@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { Field } from '@/components/ui/Controls';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Reservation } from '@/types/domain';
@@ -137,12 +138,22 @@ export function ReservationComposer({
         Horario actual: {c.restaurant!.openingTime}–{c.restaurant!.closingTime}{' '}
         · CDMX. Cada reserva ocupa 90 minutos y debe quedar dentro del horario.
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && !uncertain && (
+        <Notice
+          tone="error"
+          title={
+            reservation
+              ? 'No se pudo completar el cambio de horario'
+              : 'Revisa los datos de la reserva'
+          }
+        >
+          {error}
+        </Notice>
+      )}
       {uncertain && (
-        <p role="alert">
-          No se confirmó el resultado del envío. Cierra y revisa la agenda antes
-          de registrar otra reserva.
-        </p>
+        <Notice tone="error" title="No se confirmó el resultado del envío.">
+          Cierra y revisa la agenda antes de registrar otra reserva.
+        </Notice>
       )}
       <form
         onSubmit={(event) => {
@@ -246,16 +257,24 @@ export function ReservationComposer({
               ))}
             </select>
           </div>
-          <p role="status">
-            {tables === null
-              ? 'Consulta disponibilidad para elegir mesa.'
-              : !checked
-                ? 'Disponibilidad anterior: vuelve a consultar.'
-                : tables.length
-                  ? tables.length +
-                    ' mesas disponibles en esta consulta. Se comprobarán otra vez al guardar.'
-                  : 'No hay mesas disponibles para ese horario y cantidad.'}
-          </p>
+          {querying ? (
+            <LoadingState
+              title="Consultando mesas disponibles"
+              description="Estamos revisando la capacidad y las reservas de ese horario."
+              shape="list"
+            />
+          ) : (
+            <p role="status">
+              {tables === null
+                ? 'Consulta disponibilidad para elegir mesa.'
+                : !checked
+                  ? 'Disponibilidad anterior: vuelve a consultar.'
+                  : tables.length
+                    ? tables.length +
+                      ' mesas disponibles en esta consulta. Se comprobarán otra vez al guardar.'
+                    : 'No hay mesas disponibles para ese horario y cantidad.'}
+            </p>
+          )}
           {!reservation && (
             <>
               <Field

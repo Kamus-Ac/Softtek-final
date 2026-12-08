@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { manager, service } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, errorMessage, money } from '@/lib/format';
@@ -176,8 +177,21 @@ function AccountEditor({
       }}
       className="accounts-dialog"
     >
-      {!data && !error && <p role="status">Consultando cantidades vendidas…</p>}
-      {error && <p role="alert">{error}</p>}
+      {!data && !error && (
+        <LoadingState
+          title="Consultando las cuentas del pedido"
+          description="Estamos recuperando los importes y las cantidades antes de reorganizar la cuenta."
+          shape="list"
+        />
+      )}
+      {error && (
+        <Notice
+          tone="error"
+          title="No se pudo completar la gestión de la cuenta"
+        >
+          {error}
+        </Notice>
+      )}
       {data && (
         <>
           <p>
@@ -437,8 +451,21 @@ function TransferEditor({
         Se mueve el pedido completo conservando sus líneas y precios. La visita
         de origen sigue abierta y el conteo de comensales se revisa en Mesas.
       </p>
-      {error && <p role="alert">{error}</p>}
-      {!tables && !error && <p role="status">Consultando mesas de destino…</p>}
+      {error && (
+        <Notice
+          tone="error"
+          title="No se pudo completar el traslado del pedido"
+        >
+          {error}
+        </Notice>
+      )}
+      {!tables && !error && (
+        <LoadingState
+          title="Consultando mesas de destino"
+          description="Se mostrarán las mesas que pueden recibir este pedido."
+          shape="list"
+        />
+      )}
       {tables && (
         <form
           onSubmit={(event) => {

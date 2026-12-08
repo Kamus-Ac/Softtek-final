@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Modal } from '@/components/ui/Modal';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { labels, service } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, errorMessage, money } from '@/lib/format';
@@ -157,9 +158,22 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
               className="order-document-dialog"
             >
               {!visible.document && !visible.error && (
-                <p role="status">Consultando pedido registrado…</p>
+                <LoadingState
+                  title={'Preparando ' + titles[visible.kind].toLowerCase()}
+                  description="Estamos consultando los datos registrados para generar la vista de impresión."
+                  shape="list"
+                />
               )}
-              {visible.error && <p role="alert">{visible.error}</p>}
+              {visible.error && (
+                <Notice
+                  tone="error"
+                  title={
+                    'No se pudo preparar el documento · ' + titles[visible.kind]
+                  }
+                >
+                  {visible.error}
+                </Notice>
+              )}
               {visible.document && (
                 <section
                   className="order-document-paper"

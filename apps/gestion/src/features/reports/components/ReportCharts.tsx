@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { money } from '@/lib/format';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import type { CashClose } from '@/types/domain';
 
 const formatHour = (hour: number) => String(hour).padStart(2, '0') + ':00';
@@ -103,4 +104,48 @@ export function ReportTable({ children }: { children: ReactNode }) {
       <table>{children}</table>
     </div>
   );
+}
+export function ReportFeedback({
+  name,
+  description,
+  offline,
+  loading,
+  error,
+  hasData,
+  retry,
+}: {
+  name: string;
+  description: string;
+  offline: boolean;
+  loading: boolean;
+  error: string;
+  hasData: boolean;
+  retry: () => void;
+}) {
+  if (offline)
+    return (
+      <Notice title={'Sin conexión para consultar ' + name} tone="warning">
+        {hasData
+          ? 'Se muestra el último informe disponible para esta fecha.'
+          : 'Recupera la conexión para consultar el informe de la fecha seleccionada.'}
+      </Notice>
+    );
+  if (error)
+    return (
+      <Notice
+        title={'No se pudo consultar ' + name}
+        tone="error"
+        action={{ label: 'Reintentar informe', onClick: retry }}
+      >
+        {error}
+        {hasData && ' Se muestra el último informe disponible para esta fecha.'}
+      </Notice>
+    );
+  return loading ? (
+    <LoadingState
+      title={(hasData ? 'Actualizando ' : 'Preparando ') + name}
+      description={description}
+      shape={hasData ? undefined : 'chart'}
+    />
+  ) : null;
 }

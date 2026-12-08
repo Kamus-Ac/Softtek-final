@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight, Bell, Clock3, RefreshCw } from 'lucide-react';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { useEffect, useRef, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime } from '@/lib/format';
@@ -108,18 +109,23 @@ export function NotificationMenu({
         </div>
         <div className="py-1">
           {(c.offline || error) && (
-            <p role="status" className="m-0 px-2.5 pt-3 text-xs text-muted">
-              {c.offline
-                ? 'Sin conexión.'
-                : 'No se pudieron actualizar las notificaciones.'}
-            </p>
+            <Notice
+              tone="warning"
+              title={
+                c.offline
+                  ? 'Notificaciones sin conexión'
+                  : 'No se pudieron actualizar las notificaciones'
+              }
+            >
+              {events
+                ? 'Se conservan los avisos de la última consulta.'
+                : 'Cuando haya conexión, usa Actualizar notificaciones para recuperar los avisos.'}
+            </Notice>
           )}
           {!events && !error && !c.offline && (
-            <p role="status" className="m-0 px-2.5 py-4 text-sm text-muted">
-              Cargando notificaciones…
-            </p>
+            <LoadingState title="Revisando avisos de las mesas" shape="list" />
           )}
-          {attention?.length === 0 && (
+          {attention?.length === 0 && !error && !c.offline && (
             <p className="m-0 px-2.5 py-4 text-sm text-muted">
               No hay alertas de atención.
             </p>

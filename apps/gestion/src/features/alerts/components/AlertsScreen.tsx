@@ -1,5 +1,6 @@
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
-import { Panel, Empty } from '@/components/ui/Controls';
+import { Panel } from '@/components/ui/Controls';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { dateTime } from '@/lib/format';
 import { CameraTablesPanel } from '@/features/vision/components/CameraTablesPanel';
 
@@ -29,8 +30,28 @@ export function AlertsScreen({ c }: { c: Workspace }) {
           </button>
         }
       >
-        {(c.offline || c.alerts?.error) && (
-          <p role="status">{c.offline ? 'Sin conexión.' : c.alerts?.error}</p>
+        {c.offline ? (
+          <Notice title="Alertas sin conexión" tone="warning">
+            Conéctate a internet para consultar novedades y reconocer alertas.
+          </Notice>
+        ) : c.alerts?.error ? (
+          <Notice
+            title="No se pudieron actualizar las alertas"
+            tone="error"
+            action={{ label: 'Reintentar alertas', onClick: c.refreshAlerts }}
+          >
+            {c.alerts.error}
+            {c.alerts.events &&
+              ' Se muestran los registros de la última consulta disponible.'}
+          </Notice>
+        ) : (
+          !c.alerts?.events && (
+            <LoadingState
+              title="Consultando alertas de atención"
+              description="Estamos revisando los eventos recientes de las mesas."
+              shape="list"
+            />
+          )
         )}
         {c.alerts?.events?.map((v) => (
           <article
@@ -61,7 +82,7 @@ export function AlertsScreen({ c }: { c: Workspace }) {
             {!v.acknowledgedAt && v.eventType === 'table_unattended' && (
               <button
                 className="action-success"
-                disabled={c.busy}
+                disabled={c.busy || c.offline}
                 onClick={() =>
                   void c.run(async () => {
                     await c.mutate('/vision-events/' + v.id + '/ack');
@@ -74,7 +95,12 @@ export function AlertsScreen({ c }: { c: Workspace }) {
             )}
           </article>
         ))}
-        {c.alerts?.events?.length === 0 && <Empty />}
+        {c.alerts?.events?.length === 0 && !c.alerts.error && !c.offline && (
+          <Notice title="Todavía no hay alertas de atención">
+            Los avisos sobre mesas que requieran atención aparecerán en esta
+            sección.
+          </Notice>
+        )}
       </Panel>
     </>
   );

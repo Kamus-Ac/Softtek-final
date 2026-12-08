@@ -14,6 +14,7 @@ import {
   reservationTime,
 } from '@/features/reservations/agenda';
 import { hasPreparationsToServe } from '@/features/orders/order-status';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import type { Tab } from '@/types/domain';
 import type {
   DashboardSnapshot,
@@ -158,9 +159,12 @@ export function DashboardActivity({
                 )}
             </div>
             {snapshot.errors[group.source] && (
-              <p className="metric-warning">
-                No se pudo consultar este grupo: {snapshot.errors[group.source]}
-              </p>
+              <Notice
+                tone="warning"
+                title={'No se pudo consultar: ' + group.title.toLowerCase()}
+              >
+                {snapshot.errors[group.source]}
+              </Notice>
             )}
             {snapshot.updatedAt[group.source] &&
               (!snapshot.online || partial) && (
@@ -191,12 +195,15 @@ export function DashboardActivity({
                   </li>
                 ))}
               </ul>
+            ) : !snapshot.updatedAt[group.source] && snapshot.loading ? (
+              <LoadingState
+                title={'Consultando ' + group.title.toLowerCase()}
+                shape="list"
+              />
             ) : (
               <p className="activity-empty">
                 {!snapshot.updatedAt[group.source]
-                  ? snapshot.loading
-                    ? 'Consultando actividad…'
-                    : 'No se pudo consultar la actividad.'
+                  ? 'No se pudo consultar la actividad. Usa Actualizar resumen para intentar recuperar este grupo.'
                   : group.empty}
               </p>
             )}

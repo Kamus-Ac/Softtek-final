@@ -155,13 +155,6 @@ export function KitchenBoard({
           </button>
         )}
       </div>
-      {c.offline && (
-        <p role="note">
-          Sin conexión. Los tickets consultados quedan en lectura.
-        </p>
-      )}
-      {c.error && <p role="alert">No se pudo actualizar Cocina. {c.error}</p>}
-      {c.loading && <p role="status">Actualizando tickets…</p>}
       <KitchenSound
         orders={c.data.orders}
         paused={c.offline || c.loading || !!c.error}

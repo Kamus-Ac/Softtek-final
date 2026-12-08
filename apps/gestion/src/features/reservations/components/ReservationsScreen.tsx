@@ -153,16 +153,6 @@ function ReservationsAgenda({ c }: { c: Workspace }) {
             </button>
           )}
         </div>
-        {c.offline && (
-          <p role="note">
-            Sin conexión: se muestran las reservas consultadas y las acciones
-            quedan pausadas.
-          </p>
-        )}
-        {c.error && (
-          <p role="alert">No se pudo actualizar la agenda. {c.error}</p>
-        )}
-        {c.loading && <p role="status">Consultando reservas…</p>}
         {c.data.reservationFetchedAt && (
           <small>
             Última consulta: {dateTime(c.data.reservationFetchedAt)} · CDMX
@@ -175,8 +165,6 @@ function ReservationsAgenda({ c }: { c: Workspace }) {
             previstas en confirmadas:{' '}
             {confirmed.reduce((sum, row) => sum + row.guests, 0)}
           </p>
-        ) : !c.loading && !c.error ? (
-          <p role="status">Reservas todavía sin consultar.</p>
         ) : null}
         <div id="reservation-list">
           {groups.map((group) => (

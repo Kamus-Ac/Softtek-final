@@ -1,4 +1,5 @@
 'use client';
+import { Notice } from '@/components/ui/Feedback';
 
 import { useEffect, useId, useState } from 'react';
 import { manager } from '@/config/navigation';
@@ -145,7 +146,11 @@ export function AccountPayments({
           revisión fuera de este registro.
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Notice tone="error" title="Revisa el movimiento de la cuenta">
+          {error}
+        </Notice>
+      )}
       {operation ? (
         <form
           onSubmit={(event) => {

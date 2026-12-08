@@ -34,6 +34,3 @@ export function Panel({
 export function Status({ value }: { value: string }) {
   return <span className={'tag ' + value}>{labels[value] || value}</span>;
 }
-export function Empty() {
-  return <p className="empty">No hay registros todavía.</p>;
-}

@@ -1,6 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createApiClient } from '@/lib/api-client';
+import {
+  ApiConnectionError,
+  ApiError,
+  createApiClient,
+} from '@/lib/api-client';
 import { errorMessage } from '@/lib/format';
 import { initialTab, service, tabsFor } from '@/config/navigation';
 import type {
@@ -25,6 +29,7 @@ type AlertSnapshot = {
   events?: VisionEvent[];
   error?: string;
 };
+type Toast = { message: string; tone: 'success' | 'warning' | 'info' };
 
 export function useWorkspace() {
   const [session, setSession] = useState<Session | null>(null);
@@ -42,7 +47,13 @@ export function useWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
-  const [toast, setToast] = useState('');
+  const [toast, setFeedback] = useState<Toast | null>(null);
+  const setToast = useCallback(
+    (message: string, tone: Toast['tone'] = 'success') => {
+      setFeedback({ message, tone });
+    },
+    [],
+  );
   const [revision, setRevision] = useState(0);
   const [modal, setModal] = useState<Modal | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
@@ -64,6 +75,7 @@ export function useWorkspace() {
     setAlertSnapshot(null);
     setError('');
     setLoadError('');
+    setFeedback(null);
   }, []);
   const api = useMemo(() => {
     // Construct the client when a request runs, never call an event callback
@@ -71,7 +83,12 @@ export function useWorkspace() {
     const client = () =>
       createApiClient({
         getSession: () => session,
-        onUnauthorized: invalidate,
+        onUnauthorized: () => {
+          invalidate();
+          setError(
+            'Tu sesión ya no está vigente. Inicia sesión para continuar.',
+          );
+        },
       });
     return {
       request: <T>(path: string, options: RequestInit = {}) =>
@@ -106,7 +123,10 @@ export function useWorkspace() {
         if (user.role === 'customer')
           throw new Error('Las cuentas de cliente entran en el sitio público.');
         const list = await client.request<Restaurant[]>('/api/restaurants');
-        if (!list.length) throw new Error('No hay restaurantes en la sesión');
+        if (!list.length)
+          throw new Error(
+            'Tu cuenta todavía no tiene un restaurante asignado. Solicita acceso a la persona que administra tu equipo.',
+          );
         const selected = list.find((r) => r.id === preferredRid) || list[0];
         const next = { ...saved, user };
         localStorage.setItem('rp-session', JSON.stringify(next));
@@ -123,12 +143,7 @@ export function useWorkspace() {
         const cached = localStorage.getItem(
           'rp-profile-' + (preferredRid || saved.user.restaurantId || 'demo'),
         );
-        if (
-          !(error instanceof Error) ||
-          !error.message.includes('No se puede conectar') ||
-          !cached
-        )
-          throw error;
+        if (!(error instanceof ApiConnectionError) || !cached) throw error;
         const profile = JSON.parse(cached) as Restaurant;
         setSession(saved);
         setRestaurants([profile]);
@@ -151,10 +166,18 @@ export function useWorkspace() {
             saved,
             localStorage.getItem('rp-restaurant') || undefined,
           );
-      } catch {
+      } catch (error) {
         if (active) {
           localStorage.removeItem('rp-session');
           setSession(null);
+          if (error instanceof ApiError && error.status === 401)
+            setError(
+              'Tu sesión ya no está vigente. Inicia sesión para continuar.',
+            );
+          else
+            setError(
+              'No se pudo recuperar tu sesión anterior. ' + errorMessage(error),
+            );
         }
       } finally {
         if (active) setReady(true);
@@ -185,8 +208,7 @@ export function useWorkspace() {
             next = { tables };
           } catch (error) {
             const cache = JSON.parse(localStorage.getItem(key) || 'null');
-            if (!cache || !String(error).includes('No se puede conectar'))
-              throw error;
+            if (!cache || !(error instanceof ApiConnectionError)) throw error;
             next = { tables: cache.tables };
             if (active) {
               setOffline(true);
@@ -256,8 +278,11 @@ export function useWorkspace() {
         events.forEach((event) => seenAlerts.add(event.id));
         if (!fresh) return;
         const wait = Math.floor((fresh.payload.secondsSinceService || 0) / 60);
-        const message = `Mesa ${fresh.tableId} lleva ${wait} min sin atención`;
-        setToast(message);
+        const message =
+          wait > 0
+            ? `Una mesa lleva ${wait} min sin atención. Abre Notificaciones para ver su ficha.`
+            : 'Una mesa necesita atención. Abre Notificaciones para ver su ficha.';
+        setToast(message, 'warning');
         if (
           typeof Notification !== 'undefined' &&
           Notification.permission === 'granted'
@@ -321,7 +346,7 @@ export function useWorkspace() {
         if (result.entity === 'vision-events' || result.entity === 'vision')
           void loadAlerts(result.entity === 'vision-events');
         if (String(result.entity).startsWith('vision')) {
-          setToast('Actualización de visión recibida');
+          setToast('Se actualizaron los registros de visión.', 'info');
           if (audio.current) {
             const oscillator = audio.current.createOscillator();
             const gain = audio.current.createGain();
@@ -354,7 +379,7 @@ export function useWorkspace() {
       document.removeEventListener('visibilitychange', flush);
       ws?.close();
     };
-  }, [session, rid, offline, api, base]);
+  }, [session, rid, offline, api, base, setToast]);
 
   useEffect(() => {
     const reconnect = () => {
@@ -379,7 +404,7 @@ export function useWorkspace() {
   }, []);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 6000);
+    const timer = setTimeout(() => setFeedback(null), 6000);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -390,7 +415,11 @@ export function useWorkspace() {
       const next = await api.post<Session>('/api/auth/login', values);
       await initialize(next);
     } catch (error) {
-      setError(errorMessage(error));
+      setError(
+        error instanceof ApiError && error.status === 401
+          ? 'El correo o la contraseña no coinciden. Revisa ambos campos e inténtalo de nuevo.'
+          : errorMessage(error),
+      );
     } finally {
       setBusy(false);
     }
@@ -489,6 +518,8 @@ export function useWorkspace() {
           : loading,
     busy,
     error: error || loadError,
+    operationError: error,
+    loadError,
     toast,
     revision,
     modal,
@@ -517,7 +548,12 @@ export function useWorkspace() {
         Notification.permission === 'default'
       )
         await Notification.requestPermission();
-      setToast('Sonido y avisos activados');
+      setToast(
+        typeof Notification !== 'undefined' &&
+          Notification.permission === 'granted'
+          ? 'Sonido y notificaciones del navegador activados.'
+          : 'Sonido activado para las alertas de atención.',
+      );
     },
   };
 }

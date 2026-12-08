@@ -4,6 +4,7 @@ import type { Workspace } from '../hooks/use-workspace';
 import type { Restaurant } from '@/types/domain';
 import { Modal } from '@/components/ui/Modal';
 import { Field } from '@/components/ui/Controls';
+import { Notice } from '@/components/ui/Feedback';
 import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
 import { labels } from '@/config/navigation';
 import { errorMessage } from '@/lib/format';
@@ -16,7 +17,9 @@ import { ReservationAction } from '@/features/reservations/components/Reservatio
 export function WorkspaceModal({ c }: { c: Workspace }) {
   const m = c.modal!;
   const [error, setError] = useState('');
-  const close = () => c.setModal(null);
+  const close = () => {
+    if (!c.busy) c.setModal(null);
+  };
   const role = c.session!.user.role;
   const hasOwner = c.data.users?.some(
     (user) => user.role === 'owner' && user.active,
@@ -62,17 +65,17 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
             active: true,
             thresholdSeconds: Number(input.thresholdSeconds),
           });
-          c.setRestaurants(
-            await c.api.request<Restaurant[]>('/api/restaurants'),
-          );
+          c.setRestaurants((previous) => [...previous, r]);
           localStorage.setItem('rp-profile-' + r.id, JSON.stringify(r));
           c.selectRestaurant(r.id);
         }
         close();
-        c.setToast('Cambios guardados');
+        if (m.kind === 'table') c.setToast('Mesa guardada en el restaurante');
+        if (m.kind === 'product') c.setToast('Producto guardado en el menú');
+        if (m.kind === 'user') c.setToast('Cuenta agregada al equipo');
+        if (m.kind === 'restaurant') c.setToast('Restaurante creado');
       } catch (error) {
         setError(errorMessage(error));
-        throw error;
       }
     });
   }
@@ -178,15 +181,17 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
           </>
         )}
         {m.kind === 'restaurant' && <ProfileFields />}
-        <p className="form-error" role="alert">
-          {error}
-        </p>
+        {error && (
+          <Notice tone="error" title={'No se pudo guardar · ' + titles[m.kind]}>
+            {error}
+          </Notice>
+        )}
         <div className="dialog-actions">
-          <button type="button" onClick={close}>
+          <button type="button" onClick={close} disabled={c.busy}>
             Cancelar
           </button>
           <button type="submit" className="action-primary" disabled={c.busy}>
-            Guardar
+            {c.busy ? 'Guardando registro…' : 'Guardar'}
           </button>
         </div>
       </form>

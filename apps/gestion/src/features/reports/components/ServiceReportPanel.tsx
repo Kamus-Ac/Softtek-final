@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { ServiceReport } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
-import { errorMessage, dateTime, localDate } from '@/lib/format';
-import { HourlyChart, ReportTable } from './ReportCharts';
+import { dateTime, localDate } from '@/lib/format';
+import { HourlyChart, ReportFeedback, ReportTable } from './ReportCharts';
+import { useDatedReport } from '../hooks/use-dated-report';
 
 export const duration = (seconds: number | null) => {
   if (seconds === null) return 'Sin datos';
@@ -19,27 +20,11 @@ export const duration = (seconds: number | null) => {
 
 export function ServiceReportPanel({ c }: { c: Workspace }) {
   const [day, setDay] = useState(localDate);
-  const [result, setReport] = useState<ServiceReport | null>(null);
-  const [error, setError] = useState('');
-  const { api, base, revision } = c;
-  const report = result?.date === day ? result : null;
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .request<ServiceReport>(
-        base + '/reports/service?date=' + encodeURIComponent(day),
-      )
-      .then((next) => {
-        if (!alive) return;
-        setReport(next);
-        setError('');
-      })
-      .catch((reason: unknown) => alive && setError(errorMessage(reason)));
-    return () => {
-      alive = false;
-    };
-  }, [api, base, day, revision]);
+  const { report, error, loading, retry } = useDatedReport<ServiceReport>(
+    c,
+    'service',
+    day,
+  );
 
   const peak = report?.alertsByHour.reduce(
     (best, row) => (row.alerts > (best?.alerts ?? 0) ? row : best),
@@ -83,19 +68,21 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
               max={localDate()}
               onChange={(event) => {
                 if (!event.target.value) return;
-                setError('');
                 setDay(event.target.value);
               }}
             />
           </label>
         }
       >
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {!report && !error && <p role="status">Calculando servicio…</p>}
+        <ReportFeedback
+          name="el informe de servicio y visión"
+          description="Estamos reuniendo los tiempos de atención y las alertas de la fecha seleccionada."
+          offline={c.offline}
+          loading={loading}
+          error={error}
+          hasData={!!report}
+          retry={retry}
+        />
         {report && (
           <div aria-live="polite">
             <p className="cash-close-meta">

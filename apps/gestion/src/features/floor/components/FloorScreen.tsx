@@ -13,6 +13,7 @@ import { elapsed } from '../elapsed';
 import { ServiceIcon } from './ServiceIcon';
 import { useCameraTables } from '@/features/vision/hooks/use-camera-tables';
 import { CameraFloorStrip } from '@/features/vision/components/CameraFloorStrip';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 
 export function FloorScreen({ c }: { c: Workspace }) {
   const snapshot = useFloorState(c);
@@ -123,11 +124,18 @@ export function FloorScreen({ c }: { c: Workspace }) {
         ))}
       </div>
       {(c.offline || snapshot.error) && (
-        <p className="floor-stale" role="status">
+        <Notice
+          tone="warning"
+          title={
+            c.offline
+              ? 'Mesas en modo de consulta'
+              : 'Los datos de servicio no están al día'
+          }
+        >
           {c.offline
             ? 'Sin conexión: último plano guardado. Las acciones requieren conexión.'
             : 'No se pudieron actualizar fechas y comensales. Se conservan datos anteriores y las sugerencias rápidas están pausadas.'}
-        </p>
+        </Notice>
       )}
       <div className="floor-command-center">
         <FloorServiceBoard
@@ -289,12 +297,34 @@ export function FloorScreen({ c }: { c: Workspace }) {
             );
           })}
         </div>
-        {!visible.length && (
-          <p className="floor-help" role="status">
-            {rows.length
-              ? 'Ninguna mesa coincide. Prueba otro filtro.'
-              : 'No hay mesas disponibles para mostrar.'}
-          </p>
+        {!snapshot.state &&
+        !c.data.tables &&
+        (c.loading || snapshot.loading) &&
+        !c.offline &&
+        !c.loadError ? (
+          <LoadingState
+            title="Consultando el listado de mesas"
+            description="Estamos recuperando la ocupación y el estado del servicio."
+            shape="cards"
+          />
+        ) : (
+          !visible.length && (
+            <Notice
+              title={
+                rows.length
+                  ? 'Ninguna mesa coincide con los filtros'
+                  : c.offline || c.loadError || snapshot.error
+                    ? 'Listado de mesas no disponible'
+                    : 'Aún no hay mesas registradas'
+              }
+            >
+              {rows.length
+                ? 'Prueba otro filtro o busca por nombre de mesa.'
+                : c.offline || c.loadError || snapshot.error
+                  ? 'Cuando haya conexión, pulsa Actualizar para recuperar el listado.'
+                  : 'La gerencia puede registrar una mesa con el botón + Mesa.'}
+            </Notice>
+          )
         )}
       </section>
     </div>

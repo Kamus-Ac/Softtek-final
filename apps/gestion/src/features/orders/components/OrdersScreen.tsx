@@ -125,9 +125,6 @@ function OrdersList({
             : 'No hay pedidos registrados.'}
         </p>
       )}
-      {!orders && !c.loading && (
-        <p className="empty">No se han podido consultar los pedidos.</p>
-      )}
     </Panel>
   );
 }

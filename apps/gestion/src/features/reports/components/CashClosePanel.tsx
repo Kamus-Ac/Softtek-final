@@ -1,10 +1,16 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { CashClose, CashCloseRow } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
-import { money, errorMessage, localDate } from '@/lib/format';
-import { HourlyChart, PaymentChart, ReportTable } from './ReportCharts';
+import { money, localDate } from '@/lib/format';
+import {
+  HourlyChart,
+  PaymentChart,
+  ReportFeedback,
+  ReportTable,
+} from './ReportCharts';
+import { useDatedReport } from '../hooks/use-dated-report';
 
 function Breakdown({
   title,
@@ -48,27 +54,11 @@ function Breakdown({
 
 export function CashClosePanel({ c }: { c: Workspace }) {
   const [day, setDay] = useState(localDate);
-  const [result, setReport] = useState<CashClose | null>(null);
-  const [error, setError] = useState('');
-  const { api, base, revision } = c;
-  const report = result?.date === day ? result : null;
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .request<CashClose>(
-        base + '/reports/cash-close?date=' + encodeURIComponent(day),
-      )
-      .then((next) => {
-        if (!alive) return;
-        setReport(next);
-        setError('');
-      })
-      .catch((reason: unknown) => alive && setError(errorMessage(reason)));
-    return () => {
-      alive = false;
-    };
-  }, [api, base, day, revision]);
+  const { report, error, loading, retry } = useDatedReport<CashClose>(
+    c,
+    'cash-close',
+    day,
+  );
 
   const totals: [string, string][] = report
     ? [
@@ -102,14 +92,13 @@ export function CashClosePanel({ c }: { c: Workspace }) {
                 max={localDate()}
                 onChange={(event) => {
                   if (!event.target.value) return;
-                  setError('');
                   setDay(event.target.value);
                 }}
               />
             </label>
             <button
               type="button"
-              disabled={!report}
+              disabled={!report || loading || !!error || c.offline}
               onClick={() => window.print()}
             >
               Imprimir corte
@@ -117,12 +106,15 @@ export function CashClosePanel({ c }: { c: Workspace }) {
           </>
         }
       >
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {!report && !error && <p role="status">Calculando corte…</p>}
+        <ReportFeedback
+          name="el corte de caja"
+          description="Estamos reuniendo los cobros, las ventas cerradas y las devoluciones de la fecha seleccionada."
+          offline={c.offline}
+          loading={loading}
+          error={error}
+          hasData={!!report}
+          retry={retry}
+        />
         {report && (
           <div className="cash-close" aria-live="polite">
             <p className="cash-close-meta">

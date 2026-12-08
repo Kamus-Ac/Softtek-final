@@ -1,6 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { Box, Eye, EyeOff, Grid2X2, MapPin, Pencil } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { useFloorLayout } from '../hooks/use-floor-layout';
@@ -9,12 +10,26 @@ import type { FloorLayout, FloorState } from '../types';
 
 const FloorCanvas = dynamic(() => import('./FloorCanvas'), {
   ssr: false,
-  loading: () => <p role="status">Cargando visor de plano…</p>,
+  loading: () => (
+    <LoadingState
+      title="Preparando el visor del salón"
+      description="Estamos dibujando la distribución de las mesas."
+      shape="canvas"
+    />
+  ),
 });
 const FloorLayoutEditor = dynamic(
   () =>
     import('./FloorLayoutEditor').then((module) => module.FloorLayoutEditor),
-  { loading: () => <p role="status">Cargando editor de distribución…</p> },
+  {
+    loading: () => (
+      <LoadingState
+        title="Abriendo el editor del plano"
+        description="Estamos preparando el área para colocar o mover mesas."
+        shape="canvas"
+      />
+    ),
+  },
 );
 
 export function FloorPlanPanel({
@@ -127,14 +142,20 @@ export function FloorPlanPanel({
       )}
       {show && !editing && (
         <>
-          {result.loading && <p role="status">Consultando distribución…</p>}
+          {result.loading && !c.offline && (
+            <LoadingState
+              title="Consultando la distribución del salón"
+              shape={area ? undefined : 'canvas'}
+            />
+          )}
           {result.error && (
-            <p className="error" role="alert">
-              {result.error}{' '}
-              <button className="secondary" onClick={c.refresh}>
-                Reintentar plano
-              </button>
-            </p>
+            <Notice
+              tone="error"
+              title="No se pudo abrir el plano del salón"
+              action={{ label: 'Reintentar plano', onClick: c.refresh }}
+            >
+              {result.error} Puedes seguir consultando el listado de mesas.
+            </Notice>
           )}
           {c.offline ? (
             <p className="note">

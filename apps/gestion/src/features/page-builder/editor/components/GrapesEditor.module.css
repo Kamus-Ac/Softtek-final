@@ -582,18 +582,6 @@
   background: white;
 }
 
-.toast {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  z-index: 5;
-  max-width: min(420px, 90vw);
-  padding: 9px 12px;
-  border-radius: 5px;
-  background: var(--toolbar);
-  color: var(--text);
-}
-
 @media (max-width: 1100px) {
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto auto;
