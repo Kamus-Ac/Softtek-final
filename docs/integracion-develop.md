@@ -25,6 +25,8 @@ La regresión de simulación detectó que el rediseño había dejado fuera los p
 
 La última actualización del original durante la comprobación llevó claude/project-thread-3t3sdz a 94b63de2. Se incorporó en 7c011d04: guías de hosting actualizadas y siete pruebas de aislamiento por restaurante. La conciliación mantiene las fuentes empaquetadas, que resuelven la advertencia sin desactivar la regla de lint.
 
+También se incluyen 771ed5be y 6b300893, publicados durante el cierre: actualizan el uso de main para hosting y el formato de las guías. Solo cambian documentación. El código funcional comprobado es el mismo de add26650; develop continúa como rama de integración y no se publica sobre main en esta tarea.
+
 ## Compatibilidad de bases PWA anteriores
 
 Infraestructura insertó 0006_money_cents y 0007_restaurant_owner antes de floor_0006, que ya se había publicado en PWA. Alembic no ejecuta nuevos ancestros al actualizar una base que ya registra floor_0006 o una revisión posterior. Además, los pagos de esa PWA podían usar INTEGER en PostgreSQL.
