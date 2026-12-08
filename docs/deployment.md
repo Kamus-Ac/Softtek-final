@@ -2,6 +2,8 @@
 
 ## DEP-06 · Dos proyectos Next.js en Vercel
 
+> Plan vigente para la demo: Pública y Gestión en Vercel, con cuentas separadas por restaurante. Ver [Hosting de la demo](hosting-demo.md) y [la guía paso a paso](hosting-paso-a-paso.md).
+
 Configuración prevista para una demostración. Consulta de la documentación de Vercel y GitHub el 6 de diciembre de 2026.
 
 | Ajuste | Gestión | Pública |
