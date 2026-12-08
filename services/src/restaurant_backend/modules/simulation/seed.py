@@ -26,6 +26,9 @@ from restaurant_backend.database.models import (
 from restaurant_backend.database.models import Table as RestaurantTable
 from restaurant_backend.modules.floor import service as floor
 from restaurant_backend.modules.floor.schemas import ControlInput, GuestInput, LayoutInput
+from restaurant_backend.modules.ordering import service as ordering
+from restaurant_backend.modules.ordering.models import OrderEvent
+from restaurant_backend.modules.ordering.schemas import OptionsInput
 from restaurant_backend.schemas.inputs import Booking, EventInput, OrderInput, PageInput, ZoneInput
 from restaurant_backend.services import orders, pages, reservations, vision
 
@@ -47,7 +50,7 @@ def validate_target(settings):
     return path
 
 
-def seed_simulation(db, settings, *, now=None):
+def seed_simulation(db, settings, *, now=None, visual=False):
     if settings.environment not in {"development", "test"}:
         raise ValueError("La simulación está deshabilitada fuera de desarrollo/pruebas")
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -78,6 +81,17 @@ def seed_simulation(db, settings, *, now=None):
         db.add(Product(**entry, restaurant_id=rid))
     db.flush()
     manager = db.get(User, "sim-admin")
+    options = json.loads((FIXTURE.parent / "ordering-options.json").read_text(encoding="utf-8"))
+    if options["schemaVersion"] != 1:
+        raise ValueError("Versión de opciones de simulación no soportada")
+    for entry in options["products"]:
+        ordering.save_options(
+            db,
+            rid,
+            entry["productId"],
+            OptionsInput.model_validate({"expectedRevision": 0, "groups": entry["groups"]}),
+            manager,
+        )
     floor.save_layout(db, rid, LayoutInput.model_validate(data["layout"]), manager)
     for entry in data["orders"]:
         result = orders.create_order(db, rid, OrderInput.model_validate(entry))
@@ -95,12 +109,26 @@ def seed_simulation(db, settings, *, now=None):
             "cancelled": ["cancelled"],
         }
         for status in stages[entry["status"]]:
-            orders.transition(db, rid, row.id, status, manager)
+            orders.transition(
+                db,
+                rid,
+                row.id,
+                status,
+                manager,
+                reason="Cancelación ficticia del escenario" if status == "cancelled" else "",
+            )
         if entry["status"] in {"paid", "cancelled"}:
             orders.table_action(db, rid, entry["tableId"], "checkout")
         created = now - timedelta(minutes=entry["minutesAgo"])
         row.created_at = created
         row.updated_at = created + timedelta(minutes=4) if row.status != "new" else created
+        events = list(
+            db.scalars(select(OrderEvent).where(OrderEvent.order_id == row.id).order_by(OrderEvent.revision))
+        )
+        for index, event in enumerate(events):
+            event.source, event.actor_id = "simulation", None
+            event.actor_name = "Datos iniciales ficticios"
+            event.occurred_at = created + (row.updated_at - created) * index / max(1, len(events) - 1)
         visit.opened_at = created - timedelta(minutes=2)
         visit.first_service_at = created
         if visit.closed_at:
@@ -172,4 +200,8 @@ def seed_simulation(db, settings, *, now=None):
     pages.save_page(db, rid, PageInput(project_data={"pages": [{"component": html}]}, html=html, css=css))
     pages.publish(db, rid, settings)
     db.flush()
-    return {"created": True, "restaurantId": rid}
+    if visual:
+        from restaurant_backend.modules.simulation.visual_demo import seed_visual_scene
+
+        seed_visual_scene(db, rid, manager)
+    return {"created": True, "restaurantId": rid, "visualScene": visual}

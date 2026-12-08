@@ -57,10 +57,21 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
   await visitor.getByLabel('Tu nombre').fill('Ana Beta');
   await visitor.getByLabel('Correo de confirmación').fill('ana@demo.local');
   await visitor.getByRole('checkbox').check();
+  const confirmationRequest = visitor.waitForRequest(
+    (request) =>
+      request.method() === 'GET' &&
+      new URL(request.url()).pathname.startsWith('/public/reservations/'),
+  );
   await visitor.getByRole('button', { name: 'Confirmar reserva' }).click();
   await expect(
     visitor.getByRole('heading', { name: 'Reserva confirmada', exact: true }),
   ).toBeVisible();
+  const confirmation = await confirmationRequest;
+  expect(new URL(confirmation.url()).search).toBe('');
+  expect(Boolean(confirmation.headers()['x-reservation-token'])).toBe(true);
+  const privateLink = new URL(visitor.url());
+  expect(privateLink.search).toBe('');
+  expect(privateLink.hash.startsWith('#token=')).toBe(true);
   await nav(page, 'Reservas');
   await expect(page.locator('#reservation-list')).toContainText('Ana Beta');
   await nav(page, 'Correos demo');
@@ -72,8 +83,13 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
 
   await nav(page, 'Mesas');
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
-  await page.getByRole('button', { name: 'Tomar pedido', exact: true }).click();
-  await page.getByLabel(/Tacos de temporada/).fill('1');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Tomar pedido', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Añadir Tacos de temporada', exact: true })
+    .click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Guardar', exact: true })
@@ -90,10 +106,12 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
     .click();
   await nav(page, 'Mesas');
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Solicitar cuenta', exact: true })
     .click();
   await page.locator('[data-action="table-detail"][data-id="t4"]').click();
+  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
   await page
     .getByRole('button', { name: 'Registrar cobro y liberar', exact: true })
     .click();
@@ -189,6 +207,10 @@ test('PWA conserva el último plano en modo offline y permite consulta', async (
       page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
     )
     .toBe(true);
+  const initialVersion = await page.evaluate(() =>
+    new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v'),
+  );
+  expect(initialVersion).toBeTruthy();
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#view')).toContainText(
@@ -196,4 +218,22 @@ test('PWA conserva el último plano en modo offline y permite consulta', async (
   );
   await expect(page.locator('.tables .table')).toHaveCount(6);
   await context.setOffline(false);
+  await page.evaluate(() =>
+    navigator.serviceWorker.register('/sw.js?v=e2e-update'),
+  );
+  await expect
+    .poll(() => page.evaluate(() => caches.keys()))
+    .toEqual(['restaurant-next-e2e-update']);
+  const cached = await page.evaluate(async () => {
+    const cache = await caches.open('restaurant-next-e2e-update');
+    return (await cache.keys()).map((request) => new URL(request.url).pathname);
+  });
+  expect(cached).toContain('/');
+  expect(
+    cached.every(
+      (path) =>
+        ['/', '/icon.svg', '/manifest.webmanifest'].includes(path) ||
+        path.startsWith('/_next/static/'),
+    ),
+  ).toBe(true);
 });

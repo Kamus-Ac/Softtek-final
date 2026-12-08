@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Header, Request
 from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, commit
@@ -68,28 +68,37 @@ async def reserve(slug: str, data: Booking, request: Request, db: DB):
         db, rid, data, request.app.state.settings, user.id if user and user.role == "customer" else None
     )
     await commit(request, db, rid, "reservations")
-    return result
+    return {key: value for key, value in result.items() if key != "email"}
 
 
 @router.get("/public/reservations/{reservation_id}")
-def confirmation(reservation_id: str, token: str, db: DB, response: Response):
-    row = db.scalar(select(Reservation).where(Reservation.id == reservation_id, Reservation.secret == token))
+def confirmation(
+    reservation_id: str,
+    request: Request,
+    db: DB,
+    x_reservation_token: str | None = Header(default=None),
+    token: str | None = None,
+):
+    request.app.state.rate.check(request, "reservation_read")
+    secret = x_reservation_token if x_reservation_token is not None else token
+    require(bool(secret), "Reserva no encontrada", 404)
+    row = db.scalar(select(Reservation).where(Reservation.id == reservation_id, Reservation.secret == secret))
     require(row is not None, "Reserva no encontrada", 404)
-    response.headers["Cache-Control"] = "no-store"
-    return {
-        **reservations.reservation_view(db, row),
-        "restaurant": catalog.profile_view(db, row.restaurant_id),
-    }
+    result = reservations.reservation_view(db, row)
+    result.pop("email")
+    return {**result, "restaurant": catalog.profile_view(db, row.restaurant_id)}
 
 
 @router.post("/public/reservations/{reservation_id}/cancel")
 async def cancel(reservation_id: str, data: Cancel, request: Request, db: DB):
+    request.app.state.rate.check(request, "reservation_cancel")
     row = db.scalar(
         select(Reservation).where(Reservation.id == reservation_id, Reservation.secret == data.token)
     )
     require(row is not None, "Reserva no encontrada", 404)
     result = reservations.transition(db, row.restaurant_id, row.id, "cancelled")
     await commit(request, db, row.restaurant_id, "reservations")
+    result.pop("email")
     return result
 
 

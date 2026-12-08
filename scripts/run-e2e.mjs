@@ -32,7 +32,7 @@ for (const app of ['gestion', 'publica']) {
 }
 const result = spawnSync(
   process.execPath,
-  ['node_modules/@playwright/test/cli.js', 'test'],
+  ['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)],
   { cwd: root, env, stdio: 'inherit', windowsHide: true },
 );
 process.exit(result.status || 0);

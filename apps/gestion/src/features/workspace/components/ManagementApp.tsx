@@ -21,6 +21,9 @@ import {
   simulationEnabled,
 } from '@/features/simulation/components/SimulationGuide';
 
+const fixtureLogins = Boolean(process.env.ZOMAK_FIXTURE_PROFILE);
+const fixturePassword = process.env.ZOMAK_FIXTURE_LOGIN_HINT || '';
+
 export function ManagementApp() {
   const c = useWorkspace();
   const publicOrigin =
@@ -55,7 +58,11 @@ export function ManagementApp() {
             name="email"
             type="email"
             defaultValue={
-              simulationEnabled ? 'admin@simulation.test' : 'admin@demo.local'
+              fixtureLogins
+                ? simulationEnabled
+                  ? 'admin@simulation.test'
+                  : 'admin@demo.local'
+                : ''
             }
             required
           />
@@ -63,22 +70,20 @@ export function ManagementApp() {
             label="Contraseña"
             name="password"
             type="password"
-            defaultValue={simulationEnabled ? 'simula1234' : 'demo1234'}
+            defaultValue={fixturePassword}
             required
           />
           <button disabled={c.busy}>Entrar</button>
-          {!simulationEnabled && (
+          {fixtureLogins && !simulationEnabled && (
             <details>
               <summary>Accesos de prueba</summary>
-              <p>Contraseña para todos: demo1234</p>
+              <p>Contraseña de prueba: {fixturePassword}</p>
               <p>
                 Gerente: admin@demo.local
                 <br />
                 Mesero: mesero@demo.local
                 <br />
                 Cocina: cocina@demo.local
-                <br />
-                Plataforma: plataforma@demo.local
               </p>
             </details>
           )}

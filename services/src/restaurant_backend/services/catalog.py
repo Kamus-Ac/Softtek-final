@@ -29,7 +29,12 @@ def tables(db, rid):
 def products(db, rid, active=False):
     query = select(Product).where(Product.restaurant_id == rid)
     if active:
+        from restaurant_backend.modules.inventory.service import sold_out_ids
+
         query = query.where(Product.active.is_(True))
+        sold_out = sold_out_ids(db, rid)
+        if sold_out:
+            query = query.where(Product.id.not_in(sold_out))
     return db.scalars(query.order_by(Product.category, Product.name)).all()
 
 

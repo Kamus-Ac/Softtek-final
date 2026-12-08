@@ -39,6 +39,11 @@ class BetaBridgeContractTests(unittest.TestCase):
         closed["eventType"] = "table_attended"
         closed["payload"]["reason"] = "waiter_present"
         validator.validate(closed)
+        occupied = {**event, "eventType": "table_occupied", "source": "sam2-live",
+                    "payload": {"inference": True, "frameIndex": 3, "secondsSinceService": 10}}
+        validator.validate(occupied)
+        self.assertFalse(validator.is_valid({**occupied, "source": "sam2-annotated-video"}))
+        validator.validate({**event, "source": "sam2-live"})
 
     def test_manager_and_device_credentials_are_distinct(self):
         base = "/api/restaurants/{restaurantId}/vision"
@@ -47,7 +52,7 @@ class BetaBridgeContractTests(unittest.TestCase):
         for method in ("get", "post"):
             operation = BETA["paths"][base + "/devices"][method]
             self.assertEqual(operation["security"], [{"session": []}])
-            self.assertEqual(operation["x-roles"], ["platform_admin", "gerente"])
+            self.assertEqual(operation["x-roles"], ["platform_admin", "owner", "gerente"])
 
 
 if __name__ == "__main__":

@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Image as ImageIcon, Layers2, Radio, Video, VideoOff } from 'lucide-react';
+import {
+  Image as ImageIcon,
+  Layers2,
+  Radio,
+  Video,
+  VideoOff,
+} from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { ApiError } from '@/lib/api-client';
 import { VisionPanel } from './VisionPanel';
@@ -12,7 +18,7 @@ type LiveFrame = {
   cameraId: string;
   capturedAt: string;
   expiresInMs: number;
-  source: 'sample' | 'usb';
+  source: 'sample' | 'usb' | 'webcam' | 'rtsp';
   sourceLabel?: string;
   jpeg: string;
   annotatedJpeg?: string;
@@ -32,6 +38,13 @@ const statusLabel = {
   retrying: 'Reconectando con la cámara…',
   denied: 'Acceso a Visión en vivo revocado',
   live: 'Señal activa',
+};
+
+const sourceName = {
+  sample: 'Fuente de prueba',
+  usb: 'Cámara USB',
+  webcam: 'Webcam',
+  rtsp: 'Cámara IP',
 };
 
 const analysisLabel = {
@@ -140,7 +153,7 @@ function LiveFeed({ api, base, rid }: Pick<Workspace, 'api' | 'base' | 'rid'>) {
       {frame && (
         <>
           <p className={styles.muted}>
-            {frame.source === 'sample' ? 'Fuente de prueba' : 'Cámara USB'}
+            {sourceName[frame.source]}
             {frame.sourceLabel ? ' · ' + frame.sourceLabel : ''}
             {' · ' + analysisLabel[frame.analysisStatus]}
           </p>

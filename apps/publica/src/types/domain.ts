@@ -41,7 +41,7 @@ export interface AvailableTable {
 export interface Reservation {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   guests: number;
   startsAt: string;
   tableLabel: string;

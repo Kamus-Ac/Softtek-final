@@ -5,6 +5,7 @@ import json
 import math
 import os
 import sqlite3
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -155,7 +156,10 @@ class Outbox:
     def __init__(self, path=DEFAULT_OUTBOX):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path)
+        # live.py usa la cola desde el hilo del análisis de mesas: una conexión
+        # compartida entre hilos, serializada con un candado.
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.lock = threading.RLock()
         self.db.execute("""CREATE TABLE IF NOT EXISTS pending (
             position INTEGER PRIMARY KEY AUTOINCREMENT, api TEXT NOT NULL,
             restaurant_id TEXT NOT NULL, event_id TEXT NOT NULL, body TEXT NOT NULL,
@@ -163,9 +167,14 @@ class Outbox:
         self.db.commit()
 
     def close(self):
-        self.db.close()
+        with self.lock:
+            self.db.close()
 
     def enqueue(self, client, event):
+        with self.lock:
+            self._enqueue(client, event)
+
+    def _enqueue(self, client, event):
         body = json.dumps(event, sort_keys=True, ensure_ascii=False, allow_nan=False)
         previous = self.db.execute(
             "SELECT body FROM pending WHERE api=? AND restaurant_id=? AND event_id=?",
@@ -180,12 +189,20 @@ class Outbox:
             )
 
     def pending(self, client):
+        with self.lock:
+            return self._pending(client)
+
+    def _pending(self, client):
         return self.db.execute(
             "SELECT position, event_id, body FROM pending WHERE api=? AND restaurant_id=? ORDER BY position",
             (client.api, client.restaurant_id),
         ).fetchall()
 
     def flush(self, client):
+        with self.lock:
+            return self._flush(client)
+
+    def _flush(self, client):
         count = 0
         for position, event_id, body in self.pending(client):
             response = client.request(client.base + "/ingest", "POST", json.loads(body))

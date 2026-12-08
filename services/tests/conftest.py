@@ -8,9 +8,11 @@ from restaurant_backend.core.config import Settings
 @pytest.fixture
 def client(tmp_path):
     settings = Settings(
+        _env_file=None,
         database_url="sqlite:///" + (tmp_path / "test.sqlite").as_posix(),
         environment="test",
         initialize_test_database=True,
+        gemini_api_key=None,
     )
     app = create_app(settings)
     with TestClient(app) as client:

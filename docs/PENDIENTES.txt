@@ -1,3 +1,108 @@
+ACTUALIZACION DE CONTINUIDAD - 6 DE DICIEMBRE DE 2026
+
+- G03-T02 comprobada: contrato beta de historial/recibos/revisiones y snapshots
+  actualizado y contrastado con DTO/respuestas reales. 62 Python, 27 Node,
+  39 regresiones E2E existentes y cuatro validaciones OpenAPI correctas.
+- G03-T06 comprobada: comanda, precuenta y comprobante demo imprimibles/PDF,
+  cuatro E2E y tres pruebas puras nuevas correctas. Ver limites en Tasks/gestion.
+- G03-T03 comprobada: cuentas por unidades, union y traslado con auditoria,
+  migracion ordering_0010; 70 Python y 31 Node. Evidencia navegador en Tasks.
+- G03-T04 comprobada: abonos/pagos mixtos/devoluciones demo y recibos UUID,
+  migracion ordering_0011; 76 Python y 19 E2E de Pedidos correctas.
+- G03-T05 comprobada: cancelacion con motivo, revision y autor; detalle de
+  cuentas antes/despues, traslados y movimientos. Mesas muestra saldo neto.
+- Fase 03 completada localmente: 79 Python, 32 Node, 50 E2E normales,
+  6 E2E de simulacion y 4 validaciones de contrato correctas; tipos/lint pasan.
+  Formato de archivos de la fase correcto; el global tiene 125 avisos previos.
+- Push verificado hasta 072c3dce en origin/feat/PWA-improvement: incluye fases
+  03/04 y la integracion de upstream/main. La sesion GitHub local funciona.
+  El error de git push del
+  usuario correspondia a la carpeta padre, no a este repositorio.
+- G04-T01 comprobada: tablero tactil y ficha de Cocina con declaraciones
+  capturadas al vender (kitchen_0012). 82 Python, 32 Node, 4 contratos y las
+  27 E2E afectadas repetidas con exito. Commit f16d2e5.
+- G04-T02 comprobada: preparaciones por platillo/extra, estaciones y entregas
+  parciales con auditoria (kitchen_0013), sin cambiar cantidades/importes
+  vendidos. 86 Python/32 Node en regresion y 10 Python focalizadas posteriores;
+  30 E2E afectadas repetidas con exito. Commit e7b7054.
+- G04-T03 comprobada: tiempos registrados/referencia historica separados,
+  reloj del servidor, sonido optativo y correcciones de gerencia auditadas
+  (kitchen_0014). 90 Python y nueve E2E Cocina correctas. Commit 888d29a2.
+- G04-T04 comprobada: columnas por estacion, cantidades parciales en Mesas,
+  recuperacion tras reconexion y borradores conservados. Fase04 cerrada en local:
+  129 Python, 34 Node y 71 E2E normales correctas; contratos/builds/lint pasan.
+  Seis E2E de simulacion correctas. Cierre publicado en 072c3dce y verificado.
+  G05-T01 comprobada en local: agenda con fecha/franja/estado/busqueda y
+  correccion de la zona de reservas al releer SQLite. 37 Node, 23 Python
+  focalizadas y cuatro E2E nuevas correctas; otras19 regresiones pasan.
+  G05-T02 comprobada: consulta privada y formulario con reglas compartidas de
+  Publica, capacidad protegida y conflictos sin borrar borrador. 134 Python,
+  37 Node, seis E2E de Reservas y cuatro validaciones de contrato correctas.
+  G05-T03 comprobada: confirmaciones y reprogramacion con precondicion del
+  estado, conflictos sin borrar borrador y llegada con conteo de origen reserva.
+  139 Python, 37 Node, nueve E2E de Reservas y cuatro contratos pasan.
+  G05-T04 comprobada: Publica-recepcion-cierre y carrera/bloqueo/cancelacion.
+  Regresion correcta: 86 E2E, seis simulacion, 139 Python, 37 Node y4 contratos.
+  Fase05 cerrada y publicada hasta 4acb72a3 en PWA/propuesta; PR#7 actualizado
+  en borrador. Sigue fase06 Alertas. Fases06-21 pendientes.
+- G02-T07: ficha de mesa simplificada en Servicio/Cuenta/Administracion,
+  comensales con +/- y responsable correcto al cargar; guardar no la cierra.
+  Cuatro E2E nuevas y otras34 regresiones pasan; incluidas en las86 finales.
+  Publicada con fase05. Rama de infraestructura sincronizada hasta bd6030ab.
+- Git usa el helper instalado de Brand solo en .git/config del repo;
+  la configuracion global sigue intacta.
+- Nueva solicitud: sincronizar todo el original. upstream configurado y todas
+  las ramas descargadas; siete faltantes creadas en el fork, Beta/live-video
+  adelantadas un commit y main 53 commits hasta bbf23d58, sin force.
+  Integracion de upstream/main guardada en e789928b y comprobada en PWA;
+  las propuestas aun no fusionadas del original siguen como ramas separadas.
+  Primera suite 66/71 por limite acumulado de login en Zomak; se reutilizan
+  sesiones de preparacion, conservando login UI y limite de seguridad. La
+  repeticion completa pasa 71/71. No hay tags del original por sincronizar.
+- No se migro ninguna base manual ni se publico main. ordering_0010/0011
+  requieren revisar URL/respaldo antes del uso con datos existentes.
+- PR #7 creado en borrador: https://github.com/Kamus-Ac/Softtek-final/pull/7
+  Destino Kamus-Ac/Softtek-final:PWA-impruvement. Origen de propuesta:
+  bdiaz/gestion-pwa-sync-072c3dce, conservada en ambos repositorios.
+  El conector devuelve 403, pero la sesion local bdiazsofttek-oss permitio
+  crear el PR. GitHub registra los repos como copias independientes, no forks
+  relacionados: fue necesaria una rama nueva en el original. No se fusiono
+  ni se cambio la rama destino. Las actualizaciones documentales se publican
+  tambien en esa propuesta; no compartir credenciales.
+- El bloque del 4 de diciembre siguiente conserva el contexto del corte previo;
+  su pendiente contractual G03-T02 queda sustituido por esta actualizacion.
+
+CORTE ANTERIOR - 4 DE DICIEMBRE DE 2026
+
+Este bloque prevalece sobre las notas historicas de noviembre que siguen abajo.
+- Carpeta activa: Softtek-final. No modificar restaurant-pos.
+- Rama de trabajo/fork: bdiazsofttek-oss/Softtek-final:feat/PWA-improvement.
+- Destino del PR: Kamus-Ac/Softtek-final:PWA-impruvement (nombre existente).
+  El PR #5 anterior ya fue fusionado; este avance necesita un PR nuevo.
+- Brandon solicito commit y push de todo el avance, aunque la fase 03 sigue
+  abierta. Esta publicacion es un corte solicitado, no el cierre de la fase.
+- G-UX03B publicado en aa0629ee: Mesas 3D, senales y observaciones por lugar.
+- G03-T01 terminado en 3fa8e2eb: carrito, variantes, extras y notas por linea.
+- G03-T02 sigue en revision: historial con autor, revisiones y recibos de envio
+  contra duplicados, incluso si se pierde la respuesta. Modulo Python aislado
+  en services/src/restaurant_backend/modules/ordering/history.py.
+- Migracion nueva: ordering_0009. Con respaldo y DATABASE_URL revisada, aplicar
+  uv run --project services python -m restaurant_backend.cli migrate antes
+  de usar este codigo con una base existente. No se migro una base manual.
+- Las claves de envio y revisiones son opcionales para clientes antiguos;
+  Gestion nueva las envia. La clave dura mientras esta abierto ese carrito:
+  no garantiza deduplicacion de otro carrito ni recuperacion tras recargar.
+- Antes de cerrar G03-T02, actualizar docs/contracts/beta-openapi.yaml con
+  clientRequestId, expectedRevision, historial y consulta de recibos; revisar
+  correspondencia con los DTO reales y repetir la validacion indicada en Tasks.
+- Corte validado: 39 E2E normales, 60 Python y 27 Node correctas; tipos y lint
+  de ambas apps, Ruff y formato de archivos modificados. Simulacion E2E no
+  repetida en este corte. G03-T02 sigue abierta; PR nuevo en borrador.
+- Continuar despues con G03-T03 a T06: cuentas, pagos demo, auditoria e impresion.
+  Las fases 04 a 21 no estan terminadas. Seguimiento: docs/Tasks gestion.md.
+- No fusionar el PR ni publicar en main automaticamente.
+
+REGISTRO HISTORICO (NO USAR COMO ESTADO ACTUAL)
 CONTINUIDAD DEL PROYECTO - BETA 0.3
 Fecha: 30 de noviembre de 2026
 

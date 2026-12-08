@@ -39,6 +39,29 @@ test('simulación fuerza base, puertos, orígenes y build aislados sin mutar el 
     assert.throws(() => simulationEnvironment('C:/example', name), /inválido/);
 });
 
+test('QA de simulación usa otros puertos y conserva los datos de la sesión manual', () => {
+  const result = simulationEnvironment(
+    'C:/example',
+    'gestion-simulation-abcd.sqlite',
+    {},
+    true,
+  );
+  assert.equal(result.RESTAURANT_SIMULATION_QA, '1');
+  assert.equal(result.NEXT_PUBLIC_BETA_API, 'http://127.0.0.1:13151');
+  assert.equal(result.NEXT_PUBLIC_GESTION_ORIGIN, 'http://127.0.0.1:15184');
+  assert.equal(result.PUBLIC_ORIGIN, 'http://127.0.0.1:15185');
+  assert.deepEqual(JSON.parse(result.CORS_ORIGINS), [
+    'http://127.0.0.1:15184',
+    'http://127.0.0.1:15185',
+  ]);
+  assert.match(result.DATABASE_URL, /gestion-simulation-abcd\.sqlite$/);
+  assert.equal(
+    simulationEnvironment('C:/example', 'gestion-simulation.sqlite', {})
+      .RESTAURANT_SIMULATION_QA,
+    '0',
+  );
+});
+
 test('datos precargados tienen IDs únicos y cubren todas las secciones actuales', () => {
   const root = resolve(import.meta.dirname, '..');
   const read = (file) =>

@@ -7,15 +7,8 @@ export const metadata: Metadata = {
 };
 export default async function Confirmation({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ token?: string }>;
 }) {
-  return (
-    <ConfirmationScreen
-      id={(await params).id}
-      token={(await searchParams).token || ''}
-    />
-  );
+  return <ConfirmationScreen id={(await params).id} />;
 }

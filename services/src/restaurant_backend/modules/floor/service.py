@@ -5,7 +5,15 @@ from sqlalchemy import func, select
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, timestamp, utcnow
 from restaurant_backend.database.models import Order, TableVisit, User
-from restaurant_backend.modules.floor.models import FloorLayout, TableControl, VisitDetails
+from restaurant_backend.modules.floor.models import (
+    FloorLayout,
+    MealProgress,
+    PlaceObservation,
+    TableControl,
+    VisitDetails,
+)
+from restaurant_backend.modules.kitchen.production_models import KitchenLineState
+from restaurant_backend.modules.ordering.models import OrderState
 from restaurant_backend.services import auth, catalog
 
 
@@ -48,13 +56,63 @@ def save_layout(db, rid, data, user):
 
 def state(db, rid):
     tables = catalog.tables(db, rid)
-    order_counts = dict(
-        db.execute(
-            select(Order.table_id, func.count(Order.id))
-            .where(Order.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
-            .group_by(Order.table_id)
-        ).all()
-    )
+    service_orders = {}
+    quantities = {
+        oid: (ready, served)
+        for oid, ready, served in db.execute(
+            select(
+                KitchenLineState.order_id, func.sum(KitchenLineState.ready), func.sum(KitchenLineState.served)
+            )
+            .join(Order, Order.id == KitchenLineState.order_id)
+            .where(
+                KitchenLineState.restaurant_id == rid,
+                Order.restaurant_id == rid,
+                Order.status.not_in(["paid", "cancelled"]),
+            )
+            .group_by(KitchenLineState.order_id)
+        )
+    }
+    revisions = {
+        row.order_id: row.revision
+        for row in db.scalars(
+            select(OrderState)
+            .join(Order, Order.id == OrderState.order_id)
+            .where(OrderState.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
+        )
+    }
+    for order in db.scalars(
+        select(Order)
+        .where(Order.restaurant_id == rid, Order.status.not_in(["paid", "cancelled"]))
+        .order_by(Order.created_at)
+    ):
+        service_orders.setdefault(order.table_id, []).append(
+            {
+                "id": order.id,
+                "revision": revisions.get(order.id, 0),
+                "item": order.item,
+                "status": order.status,
+                "createdAt": timestamp(order.created_at),
+                "updatedAt": timestamp(order.updated_at),
+                "readyPreparations": quantities.get(order.id, (None, None))[0],
+                "servedPreparations": quantities.get(order.id, (None, None))[1],
+            }
+        )
+    meals = {
+        row.visit_id: row
+        for row in db.scalars(
+            select(MealProgress)
+            .join(TableVisit, TableVisit.id == MealProgress.visit_id)
+            .where(MealProgress.restaurant_id == rid, TableVisit.closed_at.is_(None))
+        )
+    }
+    visuals = {
+        row.visit_id: row
+        for row in db.scalars(
+            select(PlaceObservation)
+            .join(TableVisit, TableVisit.id == PlaceObservation.visit_id)
+            .where(PlaceObservation.restaurant_id == rid, TableVisit.closed_at.is_(None))
+        )
+    }
     controls = {
         row.table_id: (row, name)
         for row, name in db.execute(
@@ -102,7 +160,8 @@ def state(db, rid):
                 "assignedWaiterId": control.assigned_waiter_id if control else None,
                 "assignedWaiterName": waiter_name,
                 "controlRevision": control.revision if control else 0,
-                "activeOrders": order_counts.get(table.id, 0),
+                "activeOrders": len(service_orders.get(table.id, [])),
+                "serviceOrders": service_orders.get(table.id, []),
                 "activeVisit": {
                     "id": visit.id,
                     "openedAt": timestamp(visit.opened_at),
@@ -110,6 +169,21 @@ def state(db, rid):
                     "guestCount": info.guest_count if info else None,
                     "guestSource": info.source if info else None,
                     "guestUpdatedAt": timestamp(info.updated_at) if info else None,
+                    "visual": {
+                        "revision": visuals[visit.id].revision,
+                        "updatedAt": timestamp(visuals[visit.id].updated_at),
+                        "source": "manual",
+                        "places": json.loads(visuals[visit.id].document_json),
+                    }
+                    if visit.id in visuals
+                    else None,
+                    "meal": {
+                        "phase": meals[visit.id].phase,
+                        "revision": meals[visit.id].revision,
+                        "updatedAt": timestamp(meals[visit.id].updated_at),
+                    }
+                    if visit.id in meals
+                    else None,
                 }
                 if visit
                 else None,
@@ -124,6 +198,13 @@ def update_guests(db, rid, visit_id, data, user):
     require(visit is not None, "Visita no encontrada", 404)
     require(visit.closed_at is None, "La visita ya terminó", 409)
     table = catalog.table(db, rid, visit.table_id)
+    visual = db.get(PlaceObservation, visit.id)
+    highest = max((place["place"] for place in json.loads(visual.document_json)), default=0) if visual else 0
+    require(
+        not highest or (data.guest_count is not None and data.guest_count >= highest),
+        "Retira o actualiza las observaciones de lugares antes de reducir el conteo",
+        409,
+    )
     require(
         data.guest_count is None or data.guest_count <= table.seats,
         "El conteo supera la capacidad de la mesa",
@@ -141,6 +222,82 @@ def update_guests(db, rid, visit_id, data, user):
     )
     db.flush()
     return {"ok": True}
+
+
+def update_meal(db, rid, visit_id, data, user):
+    catalog.restaurant(db, rid, lock=True)
+    visit = db.scalar(select(TableVisit).where(TableVisit.id == visit_id, TableVisit.restaurant_id == rid))
+    require(visit is not None, "Visita no encontrada", 404)
+    require(visit.closed_at is None, "La visita ya terminó", 409)
+    row = db.get(MealProgress, visit_id)
+    require(
+        (row.revision if row else 0) == data.expected_revision,
+        "La observación cambió en otra sesión. Actualiza antes de confirmar.",
+        409,
+    )
+    if data.phase != "unknown":
+        delivered = db.scalar(
+            select(Order.id).where(
+                Order.restaurant_id == rid,
+                Order.table_id == visit.table_id,
+                Order.status == "served",
+                Order.created_at >= visit.opened_at,
+            )
+        )
+        require(delivered is not None, "Registra una entrega antes de confirmar el avance de comida", 409)
+    if not row:
+        row = MealProgress(visit_id=visit_id, restaurant_id=rid, updated_by=user.id, phase=data.phase)
+        db.add(row)
+    else:
+        row.revision += 1
+        row.phase = data.phase
+    row.updated_at, row.updated_by = utcnow(), user.id
+    db.flush()
+    return {"ok": True, "revision": row.revision}
+
+
+def update_places(db, rid, visit_id, data, user):
+    catalog.restaurant(db, rid, lock=True)
+    visit = db.scalar(select(TableVisit).where(TableVisit.id == visit_id, TableVisit.restaurant_id == rid))
+    require(visit is not None, "Visita no encontrada", 404)
+    require(visit.closed_at is None, "La visita ya terminó", 409)
+    row = db.get(PlaceObservation, visit_id)
+    require(
+        (row.revision if row else 0) == data.expected_revision,
+        "Los lugares cambiaron en otra sesión. Actualiza antes de confirmar.",
+        409,
+    )
+    guests = db.get(VisitDetails, visit_id)
+    count = guests.guest_count if guests else None
+    require(
+        not data.places or (count is not None and all(place.place <= count for place in data.places)),
+        "Declara primero los comensales y usa lugares dentro de ese conteo",
+        422,
+    )
+    if any(place.state in {"eating", "finished", "dirty"} for place in data.places):
+        delivered = db.scalar(
+            select(Order.id).where(
+                Order.restaurant_id == rid,
+                Order.table_id == visit.table_id,
+                Order.status == "served",
+                Order.created_at >= visit.opened_at,
+            )
+        )
+        require(delivered is not None, "Registra una entrega antes de observar comida o vajilla usada", 409)
+    document = json.dumps(
+        [place.model_dump() for place in sorted(data.places, key=lambda place: place.place)]
+    )
+    if row:
+        row.revision += 1
+        row.document_json = document
+    else:
+        row = PlaceObservation(
+            visit_id=visit_id, restaurant_id=rid, document_json=document, updated_by=user.id
+        )
+        db.add(row)
+    row.updated_at, row.updated_by = utcnow(), user.id
+    db.flush()
+    return {"ok": True, "revision": row.revision}
 
 
 def update_control(db, rid, tid, data, user):

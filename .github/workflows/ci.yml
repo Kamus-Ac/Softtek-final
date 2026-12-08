@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (SQLite y PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: zomak_test_ci
+          POSTGRES_USER: zomak_ci
+          POSTGRES_PASSWORD: zomak_ci_local_only
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U zomak_ci -d zomak_test_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      ENVIRONMENT: test
+      ZOMAK_AI_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci --include=dev
+      - run: uv sync --project services --locked --python 3.12
+      - name: Pruebas Node y pytest (SQLite y PostgreSQL)
+        env:
+          ZOMAK_TEST_POSTGRES_URL: postgresql+psycopg://zomak_ci:zomak_ci_local_only@127.0.0.1:5433/zomak_test_ci
+        run: npm test
+      - name: Ruff
+        run: uv run --directory services --locked --no-sync ruff check .
+
+  frontends:
+    name: Frontends y E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/gestion/package-lock.json
+            apps/publica/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci --include=dev
+      - run: npm --prefix apps/gestion ci --include=dev
+      - run: npm --prefix apps/publica ci --include=dev
+      - run: uv sync --project services --locked --python 3.12
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - name: Instalar Microsoft Edge para Playwright
+        run: npx playwright install --with-deps msedge
+      - name: E2E
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+
+  backend-image:
+    name: Imagen Docker de la API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t zomak-api:ci services
+      - name: Migrar y arrancar contra PostgreSQL desechable
+        run: |
+          docker network create zomak-ci
+          docker run -d --name pg --network zomak-ci -e POSTGRES_USER=zomak -e POSTGRES_PASSWORD=ci_only -e POSTGRES_DB=zomak postgres:17-alpine
+          for i in $(seq 30); do docker exec pg pg_isready -U zomak -d zomak && break; sleep 2; done
+          # Roles separados como en Neon Production: el propietario migra y la API usa zomak_app.
+          docker exec pg psql -U zomak -d zomak -c "CREATE ROLE zomak_app LOGIN PASSWORD 'ci_app_only' NOSUPERUSER NOCREATEDB NOCREATEROLE"
+          docker exec pg psql -U zomak -d zomak -c "REVOKE CREATE ON SCHEMA public FROM PUBLIC"
+          OWNER=postgresql+psycopg://zomak:ci_only@pg:5432/zomak
+          APP=postgresql+psycopg://zomak_app:ci_app_only@pg:5432/zomak
+          docker run -d --name api --network zomak-ci -p 8080:8080 -e PORT=8080 \
+            -e DATABASE_URL=$APP -e MIGRATION_DATABASE_URL=$OWNER -e APP_DATABASE_ROLE=zomak_app \
+            -e PUBLIC_ORIGIN=https://publica.example.org \
+            -e 'CORS_ORIGINS=["https://publica.example.org","https://gestion.example.org"]' zomak-api:ci
+          for i in $(seq 30); do curl -fsS http://127.0.0.1:8080/ready && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8080/ready || { docker logs api; exit 1; }
+          # El rol de la API debe poder escribir en las tablas creadas por el propietario.
+          curl -fsS -X POST http://127.0.0.1:8080/api/auth/register -H 'Content-Type: application/json' \
+            -d '{"name":"CI","email":"ci@example.org","password":"ci-password-123456"}' -o /dev/null -w '%{http_code}\n' \
+            || { docker logs api; exit 1; }

@@ -1,0 +1,79 @@
+.cash-close-date {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.cash-close-meta {
+  color: var(--muted, #555);
+  font-size: 0.875rem;
+}
+.cash-close-block {
+  margin-top: 1rem;
+}
+.cash-close-block table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cash-close-block th,
+.cash-close-block td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+.cash-close-block td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media print {
+  body:has(.cash-close-root) * {
+    visibility: hidden;
+  }
+  body:has(.cash-close-root) .cash-close-root,
+  body:has(.cash-close-root) .cash-close-root * {
+    visibility: visible;
+  }
+  .cash-close-root {
+    position: absolute;
+    inset: 0;
+    color: #000;
+    background: #fff;
+  }
+  .cash-close-root button,
+  .cash-close-date {
+    display: none !important;
+  }
+}
+.stock-actions label {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+.stock-actions input {
+  width: 5.5rem;
+}
+.stock-low .stock-status {
+  color: #9a5b00;
+  font-weight: 600;
+}
+.stock-sold_out .stock-status {
+  color: #b3261e;
+  font-weight: 600;
+}
+.service-pending th,
+.service-pending td {
+  background: #fdecea;
+}
+.service-alerts {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+}
+.service-alerts li {
+  padding: 0.2rem 0;
+}
+@media print {
+  body:has(.cash-close-root) .service-report-root {
+    display: none;
+  }
+}

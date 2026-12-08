@@ -31,7 +31,9 @@
     ".next/dev/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
     ".next-simulation/types/**/*.ts",
-    ".next-simulation/dev/types/**/*.ts"
+    ".next-simulation/dev/types/**/*.ts",
+    ".next-simulation-qa/types/**/*.ts",
+    ".next-simulation-qa/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

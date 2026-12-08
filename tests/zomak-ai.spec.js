@@ -23,15 +23,20 @@ const reservation = {
 const reserveSlot =
   '<section class="builder-restaurant-widget" id="reserva-ia"></section>';
 
+let setupAccessToken;
 async function openEditor(page) {
   page.setDefaultTimeout(8000);
   const credentials = { email: 'admin@demo.local', password: 'demo1234' };
-  const login = await page.request.post(api + '/api/auth/login', {
-    data: credentials,
-  });
-  expect(login.ok()).toBe(true);
+  // The fixture API session can be shared; browser authentication stays independent.
+  if (!setupAccessToken) {
+    const login = await page.request.post(api + '/api/auth/login', {
+      data: credentials,
+    });
+    expect(login.ok()).toBe(true);
+    setupAccessToken = (await login.json()).accessToken;
+  }
   const headers = {
-    Authorization: 'Bearer ' + (await login.json()).accessToken,
+    Authorization: 'Bearer ' + setupAccessToken,
   };
   const seed = await page.request.put(endpoint, {
     headers,
@@ -163,6 +168,65 @@ test('instala un widget dentro de una sección que cambia de contenedor', async 
     'data-gjs-type',
     'restaurant-reservation',
   );
+});
+
+test('aplica un ID asignado por el backend y mueve el widget existente con sus opciones', async ({
+  page,
+}) => {
+  const { button, frame, panel, generate } = await openEditor(page);
+  await page.route(routePath, async (route) => {
+    const { html } = route.request().postDataJSON();
+    const proposal = pageProposal(html);
+    const existing = proposal.html.match(
+      /<section\b[^>]*\bid="carta-original"[^>]*>\s*<\/section>/,
+    )?.[0];
+    expect(existing).toBeDefined();
+    const id = 'zomak-ai-widget-1';
+    await route.fulfill({
+      json: {
+        ...proposal,
+        html:
+          proposal.html.replace(existing, '') +
+          `<section id="layout-carta">${existing}<section id="${id}" class="builder-restaurant-widget"></section></section>`,
+        widgets: [
+          {
+            ...reservation,
+            elementId: id,
+            options: {
+              heading: 'Reservaciones',
+              description: 'Elige una fecha y reserva tu mesa.',
+              buttonText: 'Reservar mesa',
+              alignment: 'left',
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  await generate('Reorganiza la carta y agrega reservas');
+  await button('Aplicar').click();
+  await button('Confirmar aplicación').click();
+  await expect(
+    panel.getByText('Propuesta aplicada al borrador.'),
+  ).toBeVisible();
+  const layout = frame.locator('#layout-carta');
+  await expect(layout.locator('#carta-original')).toHaveAttribute(
+    'data-gjs-type',
+    'restaurant-menu',
+  );
+  await expect(
+    layout.getByRole('heading', { name: 'Carta original' }),
+  ).toBeVisible();
+  await expect(layout.locator('#zomak-ai-widget-1')).toHaveAttribute(
+    'data-gjs-type',
+    'restaurant-reservation',
+  );
+  await button('Deshacer').click();
+  await expect(frame.locator('#layout-carta')).toHaveCount(0);
+  await expect(
+    frame.getByRole('heading', { name: 'Carta original' }),
+  ).toBeVisible();
 });
 
 test('propone una página con widgets, obtiene confirmación y permite deshacer', async ({
@@ -357,7 +421,7 @@ test('ignora respuestas tardías, detecta ediciones concurrentes y descarta sin 
   });
   await generate('Primera petición');
   await expect.poll(() => gates.length).toBe(1);
-  await expect(button('Generar propuesta')).toHaveCount(0);
+  await expect(button('Generar propuesta')).toBeDisabled();
   await button('Cancelar espera').click();
   await expect(panel.getByText(/Espera cancelada/)).toBeVisible();
   gates.shift()();
@@ -435,4 +499,73 @@ test('muestra errores del backend y rechaza una propuesta fuera de alcance', asy
   await expect(
     frame.getByRole('heading', { name: 'Portada original' }),
   ).toBeVisible();
+});
+
+test('con la IA deshabilitada el editor manual conserva y guarda cambios', async ({
+  page,
+}) => {
+  const { headers, panel, frame, button, editTitle, generate } =
+    await openEditor(page);
+  await editTitle('Portada editada sin Gemini');
+  const rejected = page.waitForResponse((response) =>
+    response.url().endsWith('/page/ai/proposals'),
+  );
+  await generate('Mejora el contraste');
+  const response = await rejected;
+  expect(response.status()).toBe(503);
+  expect((await response.json()).code).toBe('ai_disabled');
+  await expect(panel.getByRole('alert')).toContainText(
+    'Puedes seguir editando manualmente',
+  );
+  await expect(
+    frame.getByRole('heading', { name: 'Portada editada sin Gemini' }),
+  ).toBeVisible();
+  await button('Guardar borrador').click();
+  await expect(page.locator('#toast')).toHaveText('Borrador guardado');
+  const draft = await page.request.get(endpoint, { headers });
+  expect((await draft.json()).html).toContain('Portada editada sin Gemini');
+});
+
+test('evita envíos duplicados e indica la espera tras alcanzar la cuota', async ({
+  page,
+}) => {
+  const { panel, frame } = await openEditor(page);
+  let calls = 0;
+  let finish;
+  const release = new Promise((resolve) => {
+    finish = resolve;
+  });
+  await page.route(routePath, async (route) => {
+    calls += 1;
+    await release;
+    await route.fulfill({
+      status: 429,
+      headers: {
+        'Retry-After': '30',
+        'Access-Control-Expose-Headers': 'Retry-After',
+      },
+      json: {
+        code: 'ai_provider_quota',
+        error: 'Detalle simulado del proveedor',
+      },
+    });
+  });
+  try {
+    await panel
+      .getByRole('textbox', { name: 'Instrucciones' })
+      .fill('Mejora el contraste');
+    await panel.getByRole('button', { name: 'Generar propuesta' }).dblclick();
+    await expect(panel.getByRole('status')).toHaveText('Generando propuesta…');
+    await expect.poll(() => calls).toBe(1);
+  } finally {
+    finish();
+  }
+  const alert = panel.getByRole('alert');
+  await expect(alert).toContainText('Gemini alcanzó su cuota');
+  await expect(alert).toContainText('30 s');
+  await expect(alert).not.toContainText('Detalle simulado');
+  await expect(
+    frame.getByRole('heading', { name: 'Portada original' }),
+  ).toBeVisible();
+  expect(calls).toBe(1);
 });

@@ -1,5 +1,7 @@
 # Documentación técnica y de colaboración
 
+Para localizar código, base de datos, pantallas, API, Three.js y pruebas, empieza por el **[mapa de arquitectura del proyecto](arquitectura/arquitectura-proyecto.md)**. Incluye un índice de búsqueda rápida, árboles de carpetas y el recorrido entre frontend, backend y SQL.
+
 El repositorio contiene tres proyectos independientes:
 
 | Proyecto                            | Carpeta      | Guía                      |
@@ -8,9 +10,13 @@ El repositorio contiene tres proyectos independientes:
 | Web pública — React/Next/TypeScript | apps/publica | [Web pública](publica.md) |
 | Backend y visión — Python           | services     | [Servicios](services.md)  |
 
+La [guía de despliegue](deployment.md) documenta los dos proyectos de Vercel y la configuración de FastAPI. La [guía paso a paso](hosting-paso-a-paso.md) y la [guía de hosting de la demo](hosting-demo.md) resumen los pasos para publicar API, Gestión y Pública.
+
 ## Inicio local conjunto
 
-Requisitos: Node.js 24+, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Desde la raíz de **Softtek-final**, en la rama **Beta**:
+Para desarrollo de equipo, sigue la [guía de incorporación](team-onboarding.md). Desde la raíz, `npm run setup:env` prepara los archivos de configuración local faltantes con PostgreSQL. En Windows PowerShell usa `npm.cmd run setup:env`.
+
+Para una demo SQLite desechable, usa Node.js 24.x, npm y [uv](https://docs.astral.sh/uv/getting-started/installation/). uv obtiene Python 3.12 si no está instalado. Confirma que FastAPI usará la instancia local de SQLite antes de ejecutar el setup de la demo desde la raíz.
 
     npm run setup
     npm start
@@ -20,20 +26,39 @@ El setup instala los tres entornos, aplica migraciones y carga datos demo de for
 npm start compila las apps y ejecuta Next y FastAPI. npm run dev inicia desarrollo con recarga. Ctrl+C detiene los procesos iniciados por ese comando.
 
 - Gestión: http://127.0.0.1:5174
-- Pública: http://127.0.0.1:5175
+- Pública: http://127.0.0.1:5175 (directorio de restaurantes en `/`, landing para negocios en `/business`)
 - API/Swagger: http://127.0.0.1:3150/docs
 
 Los accesos y el recorrido están en [beta.md](beta.md). Los puertos de pruebas de navegador son distintos: 13150/15174/15175.
 
-Para futuros arranques desde PowerShell en esta máquina usa (ajusta la ruta del intérprete en otros equipos):
+Para arrancar desde PowerShell con un intérprete administrado por uv ya instalado, usa:
 
 ```powershell
-$env:RESTAURANT_PYTHON="C:\Users\user\AppData\Roaming\uv\python\cpython-3.12.14-windows-x86_64-none\python.exe"
+$env:RESTAURANT_PYTHON=(uv python find --managed-python --system 3.12).Trim()
 $env:PYTHONPATH="$PWD\services\src;$PWD\services\.venv\Lib\site-packages"
-npm run dev
+npm.cmd run dev
 ```
 
-Para recorrer Gestión con un restaurante precargado y una base separada: **npm run simulation**. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
+`npm.cmd` evita que PowerShell intente ejecutar npm.ps1 cuando la política del equipo bloquea scripts. La ruta de Python se consulta en este equipo y no queda ligada al nombre de usuario de otra computadora. Ctrl+C detiene los servicios iniciados por el comando.
+
+Si los servidores arrancan pero al entrar aparece `sqlite3.OperationalError: no such table: users`, falta preparar la base seleccionada. `npm.cmd run dev` inicia los procesos; no aplica migraciones ni crea usuarios. Detén el arranque con Ctrl+C y, con las variables Python del bloque anterior, prepara la base local de desarrollo una vez:
+
+```powershell
+& $env:RESTAURANT_PYTHON -m restaurant_backend.cli migrate
+& $env:RESTAURANT_PYTHON -m restaurant_backend.cli seed-demo
+npm.cmd run dev
+```
+
+La migración actualiza el esquema y la carga demo crea Casa Demo y sus accesos si no existen. Para entrar como gerente: `admin@demo.local`, contraseña `demo1234`. La base SQLite predeterminada está en `services/data/beta.sqlite`; si configuraste `DATABASE_URL`, los comandos usan esa otra base. Ejecuta esta preparación únicamente sobre tu entorno local de desarrollo. Que `/health` responda no comprueba que la base tenga tablas ni usuarios.
+
+### Todo a la vez (API, Gestión, Pública y visión)
+
+1. Base local preparada (PostgreSQL de Compose o SQLite, nunca Neon de producción) con `migrate` y `seed-demo`.
+2. Terminal 1, desde la raíz: `npm run dev` (en PowerShell `npm.cmd run dev`). Levanta FastAPI (3150), Gestión (5174) y Pública (5175) con la landing de negocios en `/business`; no hay un frontend adicional.
+3. Terminal 2: piloto de visión con la API ya en marcha, siguiendo [beta.md, sección de visión](beta.md): registrar el dispositivo con `services/vision/bridge.py` y publicar cuadros con `services/vision/live.py --source sample ...`. Se ve en Gestión, en **Visión y zonas**.
+4. Recorrido rápido: `http://127.0.0.1:5175/business` → `http://127.0.0.1:5175/` (directorio) → ficha y reserva → Gestión con `admin@demo.local` / `demo1234`.
+
+Para recorrer Gestión con un restaurante precargado y una base separada: **npm.cmd run simulation** en PowerShell. Consulta [simulación de Gestión](simulacion-gestion.md) para accesos, estados disponibles, repetición y límites.
 
 ## Trabajo independiente
 

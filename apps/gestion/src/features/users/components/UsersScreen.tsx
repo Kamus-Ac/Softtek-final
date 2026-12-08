@@ -1,7 +1,10 @@
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Panel } from '@/components/ui/Controls';
 import { labels } from '@/config/navigation';
+import { canDeactivate } from '@/features/users/permissions';
 export function UsersScreen({ c }: { c: Workspace }) {
+  const actor = c.session!.user;
+  const team = c.data.users ?? [];
   return (
     <Panel
       title="Equipo y permisos"
@@ -9,7 +12,7 @@ export function UsersScreen({ c }: { c: Workspace }) {
         <button onClick={() => c.setModal({ kind: 'user' })}>+ Usuario</button>
       }
     >
-      {c.data.users?.map((u) => (
+      {team.map((u) => (
         <article className="list-row" key={u.id}>
           <div>
             <strong>{u.name}</strong>
@@ -18,7 +21,7 @@ export function UsersScreen({ c }: { c: Workspace }) {
               {u.active ? 'Activo' : 'Desactivado'}
             </small>
           </div>
-          {u.active && u.id !== c.session?.user.id ? (
+          {canDeactivate(actor, u, team) ? (
             <button
               disabled={c.busy}
               onClick={() =>
