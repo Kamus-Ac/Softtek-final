@@ -10,7 +10,7 @@ El repositorio contiene tres proyectos independientes:
 | Web pública — React/Next/TypeScript | apps/publica | [Web pública](publica.md) |
 | Backend y visión — Python           | services     | [Servicios](services.md)  |
 
-La [guía de despliegue](deployment.md) documenta los dos proyectos de Vercel y la configuración de FastAPI. La [guía de hosting de la demo](hosting-demo.md) resume los pasos para publicar API, Gestión y Pública.
+La [guía de despliegue](deployment.md) documenta los dos proyectos de Vercel y la configuración de FastAPI. La [guía paso a paso](hosting-paso-a-paso.md) y la [guía de hosting de la demo](hosting-demo.md) resumen los pasos para publicar API, Gestión y Pública.
 
 ## Inicio local conjunto
 

@@ -12,8 +12,10 @@ El siguiente estado procede de las comprobaciones manuales reportadas por el ope
 | Región y plan           | Local                                                 | AWS US East 1, N. Virginia · Free  | AWS US East 1, N. Virginia · Free |
 | Rol de administración   | Configurado localmente                                | `neondb_owner`                     | `zomak_owner`                     |
 | Rol de FastAPI          | Configurado en `services/.env`                        | `neondb_owner` por conexión pooled | `zomak_app` por conexión pooled   |
-| Alembic                 | `0007_restaurant_owner`                               | `0007_restaurant_owner`            | `0007_restaurant_owner`           |
-| Tablas en `public`      | —                                                     | 23                                 | 23                                |
+| Alembic                 | `0007_restaurant_owner`                               | `inventory_0017`                   | `inventory_0017`                  |
+| Tablas en `public`      | —                                                     | 38                                 | 38                                |
+
+El 7 de diciembre de 2026 se migraron Testing y Production de `0007_restaurant_owner` a `inventory_0017`, cada uno con un snapshot previo `antes-migracion-0007-a-0017`. En Production se volvió a ejecutar el bloque de permisos de `zomak_app`: tiene lectura y escritura en las 37 tablas de la aplicación, solo lectura en `alembic_version` y no puede crear objetos en `public`.
 
 En Testing, el cómputo pasa a cero tras cinco minutos de inactividad y la ventana de restauración reportada es de seis horas. Confirma los valores de Production en la consola durante la operación de ese entorno. Los dos proyectos conservan un administrador global inicial y dos restaurantes ficticios. La base de desarrollo sigue usando su configuración local.
 

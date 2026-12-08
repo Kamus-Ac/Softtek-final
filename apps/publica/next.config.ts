@@ -9,9 +9,19 @@ if (process.env.VERCEL) {
     'NEXT_PUBLIC_GESTION_ORIGIN',
   ]) {
     const url = URL.parse(process.env[name] ?? '');
-    if (url?.protocol !== 'https:' || url.origin !== process.env[name])
+    // Gestión se ejecuta en el equipo de cada restaurante: su enlace puede ser loopback HTTP.
+    const localGestion =
+      name === 'NEXT_PUBLIC_GESTION_ORIGIN' &&
+      url?.protocol === 'http:' &&
+      ['127.0.0.1', 'localhost'].includes(url.hostname);
+    if (
+      (url?.protocol !== 'https:' && !localGestion) ||
+      url?.origin !== process.env[name]
+    )
       throw new Error(
-        `Configura ${name} como origen HTTPS sin ruta ni barra final.`,
+        name === 'NEXT_PUBLIC_GESTION_ORIGIN'
+          ? `Configura ${name} como origen HTTPS o http://127.0.0.1:PUERTO sin ruta ni barra final.`
+          : `Configura ${name} como origen HTTPS sin ruta ni barra final.`,
       );
   }
 }
