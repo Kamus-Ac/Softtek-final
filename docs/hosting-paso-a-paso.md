@@ -148,12 +148,12 @@ Un correo solo puede tener una cuenta, y una cuenta solo un restaurante. Si algu
 
 ## Si algo sale mal
 
-| Síntoma                                  | Qué revisar                                                                                              |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Railway falla en el build                | **Root Directory** `/services`, **Railway Config File** `/services/railway.json` y que `main` ya tenga fusionado `develop`.       |
-| Railway: `/ready` no responde 200        | Los logs. Suele ser `DATABASE_URL` mal copiada (falta `+psycopg` o la contraseña).                       |
-| Railway: error de permisos en `/data`    | Que exista `RAILWAY_RUN_UID=0`.                                                                          |
-| Vercel: "Configura … como origen HTTPS…" | Una variable con barra final, con ruta o sin `https://`.                                                 |
-| Error CORS en la consola                 | Que el origen exacto (por ejemplo `https://zomak-gestion.vercel.app`) esté en `CORS_ORIGINS` de Railway. |
-| Gestión entra pero no marca **En vivo**  | Lo mismo: el WebSocket solo acepta los orígenes de `CORS_ORIGINS`.                                       |
-| Hay que deshacer la migración de la base | Neon → **Backup & restore** → snapshot `antes-migracion-0007-a-0017` → **Restore**. Avísame antes.       |
+| Síntoma                                  | Qué revisar                                                                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Railway falla en el build                | **Root Directory** `/services`, **Railway Config File** `/services/railway.json` y que `main` ya tenga fusionado `develop`. |
+| Railway: `/ready` no responde 200        | Los logs. Suele ser `DATABASE_URL` mal copiada (falta `+psycopg` o la contraseña).                                          |
+| Railway: error de permisos en `/data`    | Que exista `RAILWAY_RUN_UID=0`.                                                                                             |
+| Vercel: "Configura … como origen HTTPS…" | Una variable con barra final, con ruta o sin `https://`.                                                                    |
+| Error CORS en la consola                 | Que el origen exacto (por ejemplo `https://zomak-gestion.vercel.app`) esté en `CORS_ORIGINS` de Railway.                    |
+| Gestión entra pero no marca **En vivo**  | Lo mismo: el WebSocket solo acepta los orígenes de `CORS_ORIGINS`.                                                          |
+| Hay que deshacer la migración de la base | Neon → **Backup & restore** → snapshot `antes-migracion-0007-a-0017` → **Restore**. Avísame antes.                          |
