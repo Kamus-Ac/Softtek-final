@@ -8,7 +8,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
-import { dateTime } from '@/lib/format';
+import { dateTime, localDate } from '@/lib/format';
+import {
+  reservationDay,
+  reservationTime,
+} from '@/features/reservations/agenda';
+import { hasPreparationsToServe } from '@/features/orders/order-status';
 import type { Tab } from '@/types/domain';
 import type {
   DashboardSnapshot,
@@ -24,6 +29,14 @@ export function DashboardActivity({
   snapshot: DashboardSnapshot;
 }) {
   const { data } = snapshot;
+  const partial = Object.keys(snapshot.errors).length > 0;
+  const today = localDate();
+  const confirmed = (data.reservations ?? []).filter(
+    (r) => r.status === 'confirmed',
+  );
+  const earlierReservations = confirmed.filter(
+    (r) => reservationDay(r.startsAt) < today,
+  ).length;
   const tableName = (id: string | null) =>
     data.tables?.find((t) => t.id === id)?.label || 'Mesa no disponible';
   const groups: {
@@ -34,12 +47,15 @@ export function DashboardActivity({
     empty: string;
     items: Activity[];
     source: DashboardSource;
+    tone: 'danger' | 'success' | 'primary';
+    note?: string;
   }[] = [
     {
       id: 'waiting',
       icon: Clock3,
       source: 'tables',
       title: 'Mesas sin atender',
+      tone: 'danger',
       tab: 'floor',
       empty: 'No hay mesas con estado sin atender.',
       items: (data.tables || [])
@@ -51,39 +67,13 @@ export function DashboardActivity({
         })),
     },
     {
-      id: 'ready',
-      icon: ChefHat,
-      source: 'orders',
-      title: 'Listos para entregar',
-      tab: 'orders',
-      empty: 'No hay pedidos listos por entregar.',
-      items: (data.orders || [])
-        .filter((o) => o.status === 'ready')
-        .map((o) => ({ id: o.id, title: o.tableLabel, detail: o.item })),
-    },
-    {
-      id: 'confirmed',
-      icon: CalendarDays,
-      source: 'reservations',
-      title: 'Reservas por recibir',
-      tab: 'reservations',
-      empty: 'No hay reservas confirmadas por recibir.',
-      items: (data.reservations || [])
-        .filter((r) => r.status === 'confirmed')
-        .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
-        .map((r) => ({
-          id: r.id,
-          title: r.name + ' · ' + r.tableLabel,
-          detail: dateTime(r.startsAt) + ' · ' + r.guests + ' personas',
-        })),
-    },
-    {
       id: 'attention',
       icon: Bell,
       source: 'events',
       title: 'Alertas por revisar',
+      tone: 'danger',
       tab: 'alerts',
-      empty: 'Sin alertas pendientes en los últimos 100 eventos.',
+      empty: 'Sin alertas por revisar en los últimos 100 eventos.',
       items: (data.events || [])
         .filter((e) => e.eventType === 'table_unattended' && !e.acknowledgedAt)
         .map((e) => ({
@@ -92,18 +82,59 @@ export function DashboardActivity({
           detail: 'Sin atender · ' + dateTime(e.occurredAt),
         })),
     },
+    {
+      id: 'ready',
+      icon: ChefHat,
+      source: 'orders',
+      title: 'Listos para entregar',
+      tone: 'success',
+      tab: 'orders',
+      empty: 'No hay pedidos listos por entregar.',
+      items: (data.orders || []).filter(hasPreparationsToServe).map((o) => ({
+        id: o.id,
+        title: o.tableLabel,
+        detail:
+          o.status === 'ready'
+            ? o.item
+            : (o.production?.ready ?? 0) + ' unidades listas · ' + o.item,
+      })),
+    },
+    {
+      id: 'confirmed',
+      icon: CalendarDays,
+      source: 'reservations',
+      title: 'Reservas por recibir',
+      tone: 'primary',
+      tab: 'reservations',
+      empty: 'No hay reservas confirmadas próximas.',
+      note: earlierReservations
+        ? earlierReservations +
+          (earlierReservations === 1
+            ? ' reserva de un día anterior sigue confirmada.'
+            : ' reservas de días anteriores siguen confirmadas.')
+        : undefined,
+      items: confirmed
+        .filter((r) => reservationDay(r.startsAt) >= today)
+        .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+        .map((r) => ({
+          id: r.id,
+          title: r.name + ' · ' + r.tableLabel,
+          detail:
+            (reservationDay(r.startsAt) === today
+              ? 'Hoy · ' + reservationTime(r.startsAt)
+              : dateTime(r.startsAt)) +
+            ' · ' +
+            r.guests +
+            ' personas',
+        })),
+    },
   ];
   return (
     <section aria-labelledby="activity-title">
       <div className="activity-heading">
         <h2 id="activity-title">
-          <ActivityIcon aria-hidden /> Pendientes operativos
+          <ActivityIcon aria-hidden /> Actividad del restaurante
         </h2>
-        <p>
-          Hasta cuatro por grupo. Las reservas incluyen fechas pasadas aún
-          confirmadas; revisa su fecha. Las alertas se consultan entre los
-          últimos 100 eventos.
-        </p>
       </div>
       <div className="activity-grid">
         {groups.map((group) => (
@@ -112,25 +143,37 @@ export function DashboardActivity({
             key={group.id}
             aria-labelledby={'activity-' + group.id}
           >
-            <h3 id={'activity-' + group.id}>
-              <group.icon aria-hidden /> {group.title}
-            </h3>
+            <div className="activity-group-heading">
+              <h3 id={'activity-' + group.id}>
+                <group.icon aria-hidden /> {group.title}
+              </h3>
+              {snapshot.online &&
+                snapshot.updatedAt[group.source] &&
+                !snapshot.errors[group.source] &&
+                group.items.length > 0 && (
+                  <span className="activity-count" data-tone={group.tone}>
+                    {group.items.length}
+                    <span className="sr-only"> registros</span>
+                  </span>
+                )}
+            </div>
             {snapshot.errors[group.source] && (
               <p className="metric-warning">
                 No se pudo consultar este grupo: {snapshot.errors[group.source]}
               </p>
             )}
-            {snapshot.updatedAt[group.source] && (
-              <p className="activity-updated">
-                {!snapshot.online || snapshot.errors[group.source]
-                  ? 'Datos anteriores · '
-                  : 'Última consulta · '}
-                <time dateTime={snapshot.updatedAt[group.source]}>
-                  {dateTime(snapshot.updatedAt[group.source]!)}
-                </time>{' '}
-                · CDMX
-              </p>
-            )}
+            {snapshot.updatedAt[group.source] &&
+              (!snapshot.online || partial) && (
+                <p className="activity-updated">
+                  {!snapshot.online || snapshot.errors[group.source]
+                    ? 'Datos anteriores · '
+                    : 'Última consulta · '}
+                  <time dateTime={snapshot.updatedAt[group.source]}>
+                    {dateTime(snapshot.updatedAt[group.source]!)}
+                  </time>{' '}
+                  · CDMX
+                </p>
+              )}
             {group.items.length ? (
               <ul>
                 {group.items.slice(0, 4).map((item) => (
@@ -139,18 +182,11 @@ export function DashboardActivity({
                       className="activity-item"
                       onClick={() => c.navigate(group.tab, item.id)}
                     >
-                      <strong>{item.title}</strong>
-                      <span>{item.detail}</span>
-                      <span className="activity-action">
-                        Abrir en{' '}
-                        {group.tab === 'floor'
-                          ? 'Mesas'
-                          : group.tab === 'orders'
-                            ? 'Pedidos'
-                            : group.tab === 'reservations'
-                              ? 'Reservas'
-                              : 'Alertas'}
+                      <span className="activity-item-text">
+                        <strong>{item.title}</strong>
+                        <span>{item.detail}</span>
                       </span>
+                      <ArrowRight aria-hidden />
                     </button>
                   </li>
                 ))}
@@ -159,16 +195,24 @@ export function DashboardActivity({
               <p className="activity-empty">
                 {!snapshot.updatedAt[group.source]
                   ? snapshot.loading
-                    ? 'Consultando pendientes…'
-                    : 'Pendientes no disponibles; no equivale a una lista vacía.'
+                    ? 'Consultando actividad…'
+                    : 'No se pudo consultar la actividad.'
                   : group.empty}
               </p>
             )}
+            {group.note && <p className="activity-empty">{group.note}</p>}
             <button
               className="summary-link"
               onClick={() => c.navigate(group.tab)}
             >
-              Ver sección completa: {group.title.toLowerCase()}{' '}
+              Ver en{' '}
+              {group.tab === 'floor'
+                ? 'Mesas'
+                : group.tab === 'orders'
+                  ? 'Pedidos'
+                  : group.tab === 'reservations'
+                    ? 'Reservas'
+                    : 'Alertas'}{' '}
               <ArrowRight aria-hidden />
             </button>
           </section>

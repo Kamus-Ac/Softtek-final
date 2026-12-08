@@ -87,9 +87,7 @@ export function AccountPayments({
     setOperation(null);
     setError('');
     c.setToast(
-      op.kind === 'pay'
-        ? 'Abono demo confirmado'
-        : 'Devolución demo confirmada',
+      op.kind === 'pay' ? 'Abono registrado' : 'Devolución registrada',
     );
     c.refresh();
     reload();
@@ -134,15 +132,9 @@ export function AccountPayments({
     }
   };
   return (
-    <section
-      className="account-payments"
-      aria-label="Abonos y devoluciones demo"
-    >
-      <h3>Abonos y pagos mixtos · modo demo</h3>
-      <p>
-        Registro operativo de prueba. Estos controles no ejecutan cargos ni
-        devoluciones bancarias.
-      </p>
+    <section className="account-payments" aria-label="Abonos y devoluciones">
+      <h3>Abonos y pagos mixtos</h3>
+      <p>Los cargos y reembolsos bancarios se gestionan fuera de Zomak.</p>
       <p>
         Abonos netos: {money(data.paidCents)} · saldo pendiente:{' '}
         {money(data.balanceCents)}
@@ -226,7 +218,7 @@ export function AccountPayments({
             {operation.kind === 'pay' ? (
               Object.entries(methods).map(([method, label]) => (
                 <label key={method}>
-                  {label} demo (pesos)
+                  {label} (pesos)
                   <input
                     name={method}
                     type="number"
@@ -273,12 +265,18 @@ export function AccountPayments({
             />
           </fieldset>
           <div className="actions">
-            <button type="submit" disabled={busy || c.offline}>
+            <button
+              type="submit"
+              className={
+                operation.kind === 'pay' ? 'action-success' : 'action-danger'
+              }
+              disabled={busy || c.offline}
+            >
               {pending
                 ? 'Reintentar mismo envío'
                 : operation.kind === 'pay'
-                  ? 'Registrar abono demo'
-                  : 'Registrar devolución demo'}
+                  ? 'Registrar abono'
+                  : 'Registrar devolución'}
             </button>
             {pending && (
               <button
@@ -330,6 +328,7 @@ export function AccountPayments({
                 </span>
                 <button
                   type="button"
+                  className="action-success"
                   disabled={disabled || (account.balanceCents ?? 0) <= 0}
                   onClick={() => {
                     setError('');
@@ -348,6 +347,7 @@ export function AccountPayments({
           {!data.closed && data.balanceCents === 0 && (
             <button
               type="button"
+              className="action-success"
               disabled={
                 disabled || data.lines.some((line) => line.status !== 'served')
               }
@@ -357,7 +357,7 @@ export function AccountPayments({
                 void c
                   .mutate('/tables/' + data.tableId + '/checkout')
                   .then(() => {
-                    c.setToast('Cobro demo y cierre registrados');
+                    c.setToast('Cobro y cierre registrados');
                     reload();
                   })
                   .catch((err) => setError(errorMessage(err)))
@@ -378,7 +378,7 @@ export function AccountPayments({
               {entry.accountLabel} · {money(entry.amountCents)}
             </strong>
             <p>
-              {methods[entry.method]} demo · {entry.actorName} ·{' '}
+              {methods[entry.method]} · {entry.actorName} ·{' '}
               {dateTime(entry.createdAt)} · {entry.reason}
             </p>
             <small>
@@ -390,6 +390,7 @@ export function AccountPayments({
             {manager(c.session!.user.role) && entry.refundableCents > 0 && (
               <button
                 type="button"
+                className="action-danger"
                 disabled={disabled || !!operation}
                 onClick={() => {
                   setError('');

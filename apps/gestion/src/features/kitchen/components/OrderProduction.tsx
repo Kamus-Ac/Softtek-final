@@ -125,6 +125,7 @@ export function OrderProduction({
             <div className="production-actions">
               {kitchen(role) && line.pending > 0 && (
                 <button
+                  className="action-primary"
                   disabled={paused}
                   onClick={(event) =>
                     actions.open(order, 'prepare', line, event.currentTarget)
@@ -135,6 +136,7 @@ export function OrderProduction({
               )}
               {kitchen(role) && line.preparing > 0 && (
                 <button
+                  className="action-success"
                   disabled={paused}
                   onClick={(event) =>
                     actions.open(order, 'ready', line, event.currentTarget)
@@ -145,6 +147,7 @@ export function OrderProduction({
               )}
               {service(role) && line.ready > 0 && (
                 <button
+                  className="action-success"
                   disabled={paused}
                   onClick={(event) =>
                     actions.open(order, 'serve', line, event.currentTarget)

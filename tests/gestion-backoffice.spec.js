@@ -51,5 +51,20 @@ test('gerencia controla existencias en Menú y consulta el corte de caja', async
   await expect(
     close.getByRole('region', { name: 'Ventas por producto' }),
   ).toContainText('Sin ventas cerradas');
+  const sales = close.getByRole('figure', { name: 'Ventas cerradas por hora' });
+  await expect(sales).toContainText('Sin ventas cerradas este día');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  const lightFill = await sales.evaluate(
+    (node) => getComputedStyle(node).backgroundColor,
+  );
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(sales).toBeVisible();
+  expect(
+    await sales.evaluate((node) => node.getBoundingClientRect().right),
+  ).toBeLessThanOrEqual(390);
+  expect(
+    await sales.evaluate((node) => getComputedStyle(node).backgroundColor),
+  ).not.toBe(lightFill);
   expect(errors).toEqual([]);
 });

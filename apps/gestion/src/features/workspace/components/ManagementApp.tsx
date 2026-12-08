@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useWorkspace } from '../hooks/use-workspace';
 import { WorkspaceModal } from './WorkspaceModal';
 import { Field } from '@/components/ui/Controls';
@@ -45,9 +46,16 @@ export function ManagementApp() {
           }}
         >
           <SimulationGuide />
-          <span className="eyebrow">RESTAURANT PLATFORM · BETA</span>
+          <Image
+            src="/zomak-wordmark.svg"
+            alt="Zomak"
+            width={97}
+            height={35}
+            className="zomak-wordmark mb-3 block h-auto"
+            unoptimized
+            priority
+          />
           <h1>Iniciar sesión</h1>
-          <p>Prueba la operación completa de un restaurante.</p>
           {c.error && (
             <p className="error" role="alert">
               {c.error}

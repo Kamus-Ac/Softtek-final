@@ -82,6 +82,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
         key={c.base + '/' + (m.reservation?.id || 'new')}
         c={c}
         reservation={m.reservation}
+        initialDate={m.date}
       />
     );
   if (m.kind === 'reservation-action')
@@ -184,7 +185,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
           <button type="button" onClick={close}>
             Cancelar
           </button>
-          <button type="submit" disabled={c.busy}>
+          <button type="submit" className="action-primary" disabled={c.busy}>
             Guardar
           </button>
         </div>

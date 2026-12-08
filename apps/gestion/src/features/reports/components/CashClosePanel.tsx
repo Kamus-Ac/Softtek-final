@@ -3,12 +3,8 @@ import { useEffect, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { CashClose, CashCloseRow } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
-import { money, errorMessage } from '@/lib/format';
-
-const today = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(
-    new Date(),
-  );
+import { money, errorMessage, localDate } from '@/lib/format';
+import { HourlyChart, PaymentChart, ReportTable } from './ReportCharts';
 
 function Breakdown({
   title,
@@ -23,7 +19,7 @@ function Breakdown({
     <section className="cash-close-block" aria-label={title}>
       <h3>{title}</h3>
       {rows.length ? (
-        <table>
+        <ReportTable>
           <thead>
             <tr>
               <th scope="col">Nombre</th>
@@ -42,7 +38,7 @@ function Breakdown({
               </tr>
             ))}
           </tbody>
-        </table>
+        </ReportTable>
       ) : (
         <p className="empty">Sin ventas cerradas este día.</p>
       )}
@@ -51,10 +47,11 @@ function Breakdown({
 }
 
 export function CashClosePanel({ c }: { c: Workspace }) {
-  const [day, setDay] = useState(today);
-  const [report, setReport] = useState<CashClose | null>(null);
+  const [day, setDay] = useState(localDate);
+  const [result, setReport] = useState<CashClose | null>(null);
   const [error, setError] = useState('');
   const { api, base, revision } = c;
+  const report = result?.date === day ? result : null;
 
   useEffect(() => {
     let alive = true;
@@ -102,10 +99,12 @@ export function CashClosePanel({ c }: { c: Workspace }) {
               <input
                 type="date"
                 value={day}
-                max={today()}
-                onChange={(event) =>
-                  event.target.value && setDay(event.target.value)
-                }
+                max={localDate()}
+                onChange={(event) => {
+                  if (!event.target.value) return;
+                  setError('');
+                  setDay(event.target.value);
+                }}
               />
             </label>
             <button
@@ -127,10 +126,22 @@ export function CashClosePanel({ c }: { c: Workspace }) {
         {report && (
           <div className="cash-close" aria-live="polite">
             <p className="cash-close-meta">
-              Día {report.date} ({report.timezone}). Importes de prueba: no hay
-              proveedor de pagos real.
+              Día {report.date} · Hora de Ciudad de México · Registro interno
             </p>
-            <div className="metrics">
+            <div className="report-chart-grid">
+              <HourlyChart
+                title="Ventas cerradas por hora"
+                tone="sales"
+                unit="money"
+                points={report.byHour.map(({ hour, totalCents }) => ({
+                  hour,
+                  value: totalCents,
+                }))}
+                empty="Sin ventas cerradas este día"
+              />
+              <PaymentChart methods={report.byMethod} />
+            </div>
+            <div className="metrics report-detail-metrics">
               {totals.map(([label, value]) => (
                 <article key={label}>
                   <span>{label}</span>
@@ -143,7 +154,7 @@ export function CashClosePanel({ c }: { c: Workspace }) {
               aria-label="Cobros por método"
             >
               <h3>Cobros por método</h3>
-              <table>
+              <ReportTable>
                 <tbody>
                   {report.byMethod.map((row) => (
                     <tr key={row.method}>
@@ -156,7 +167,7 @@ export function CashClosePanel({ c }: { c: Workspace }) {
                     <td>−{money(report.refundsCents)}</td>
                   </tr>
                 </tbody>
-              </table>
+              </ReportTable>
               {report.quickCheckoutCents > 0 && (
                 <small>
                   Efectivo incluye {money(report.quickCheckoutCents)} de cobros
@@ -174,7 +185,7 @@ export function CashClosePanel({ c }: { c: Workspace }) {
               rows={report.byStaff}
               unit="orders"
             />
-            {report.date === today() && (
+            {report.date === localDate() && (
               <p className="cash-close-meta">
                 Ahora: {report.openTables} mesas abiertas con{' '}
                 {money(report.pendingCents)} en pedidos por cobrar.

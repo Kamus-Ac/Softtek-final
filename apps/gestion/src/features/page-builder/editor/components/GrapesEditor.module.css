@@ -1,14 +1,13 @@
 .workspace {
-  --surface: #1e1e1e;
-  --toolbar: #252525;
-  --panel: #292929;
-  --control: #333333;
-  --line: #404040;
-  --text: #f5f5f5;
-  --muted: #a0a0a0;
-  --selection: #529af7;
-  --selected-fill: #293a50;
-  --gjs-main-font: Inter, system-ui, sans-serif;
+  --surface: var(--ui-surface);
+  --toolbar: var(--ui-subtle);
+  --panel: var(--ui-panel);
+  --control: var(--ui-control);
+  --text: var(--ui-text);
+  --muted: var(--ui-muted);
+  --selection: light-dark(#235ab0, #8dbafa);
+  --selected-fill: var(--ui-info-bg);
+  --gjs-main-font: var(--ui-font);
   --gjs-primary-color: var(--panel);
   --gjs-secondary-color: var(--text);
   --gjs-tertiary-color: var(--control);
@@ -17,9 +16,9 @@
   --gjs-font-color-active: var(--text);
   --gjs-main-dark-color: var(--control);
   --gjs-secondary-dark-color: var(--toolbar);
-  --gjs-main-light-color: var(--line);
+  --gjs-main-light-color: var(--control);
   --gjs-soft-light-color: var(--control);
-  --gjs-light-border: var(--line);
+  --gjs-light-border: transparent;
   --gjs-color-blue: var(--selection);
   --gjs-color-green: var(--selection);
   --gjs-color-highlight: var(--selection);
@@ -31,7 +30,6 @@
   display: grid;
   grid-template-rows: 54px minmax(0, 1fr);
   overflow: hidden;
-  color-scheme: dark;
   background: var(--surface);
   color: var(--text);
   font: 13px/1.4 var(--gjs-main-font);
@@ -73,7 +71,6 @@
   align-items: center;
   gap: 14px;
   padding: 0 13px;
-  border-bottom: 1px solid var(--line);
   background: var(--toolbar);
 }
 
@@ -94,13 +91,6 @@
 .wordmark {
   display: block;
   flex: 0 0 auto;
-}
-
-.divider {
-  width: 1px;
-  height: 17px;
-  flex: none;
-  background: var(--line);
 }
 
 .restaurant,
@@ -145,7 +135,6 @@
   gap: 6px;
   min-height: 30px;
   padding: 0 9px;
-  border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
   color: var(--text);
@@ -161,13 +150,12 @@
 }
 
 .workspace .button {
-  border-color: var(--line);
   background: var(--control);
 }
 
 .workspace .primaryButton {
-  background: #e7e7e7;
-  color: #252525;
+  background: var(--ui-fill-primary);
+  color: var(--ui-on-fill);
   font-weight: 650;
 }
 
@@ -180,11 +168,11 @@
 }
 
 .workspace .button:hover:not(:disabled) {
-  background: var(--line);
+  background: var(--ui-selected);
 }
 
 .workspace .primaryButton:hover:not(:disabled) {
-  background: var(--text);
+  opacity: 0.85;
 }
 
 .workspace .iconButton[aria-pressed='true'],
@@ -196,7 +184,6 @@
 .devices {
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
 }
@@ -225,7 +212,6 @@
   align-items: center;
   gap: 7px;
   padding: 11px 0;
-  border-right: 1px solid var(--line);
   background: var(--toolbar);
 }
 
@@ -245,7 +231,6 @@
   min-width: 0;
   min-height: 0;
   padding: 0;
-  border-right: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
 }
@@ -262,8 +247,6 @@
 
 .inspector {
   grid-template-rows: auto auto minmax(0, 1fr);
-  border-right: 0;
-  border-left: 1px solid var(--line);
 }
 
 .pane[hidden],
@@ -275,7 +258,6 @@
   display: grid;
   gap: 12px;
   padding: 13px 13px 12px;
-  border-bottom: 1px solid var(--line);
 }
 
 .paneHeader h2 {
@@ -289,18 +271,17 @@
   align-items: center;
   gap: 7px;
   padding: 0 8px;
-  border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--control);
   color: var(--muted);
 }
 
-.search:focus-within {
-  border-color: var(--selection);
-}
-
 .search svg {
   flex: none;
+}
+.search:focus-within {
+  background: var(--selected-fill);
+  outline: 1px solid var(--selection);
 }
 
 .search input {
@@ -344,7 +325,6 @@
   width: 100%;
   min-width: 0;
   padding: 6px;
-  border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--control);
   color: var(--text);
@@ -379,7 +359,6 @@
   z-index: 2;
   margin: 0;
   padding: 5px 8px;
-  border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--panel);
   color: var(--text);
@@ -424,7 +403,6 @@
 .canvasTools {
   gap: 2px;
   padding: 1px;
-  border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--toolbar);
 }
@@ -444,7 +422,6 @@
   display: flex;
   gap: 4px;
   padding: 7px 11px;
-  border-bottom: 1px solid var(--line);
   background: var(--toolbar);
 }
 
@@ -457,7 +434,6 @@
   align-items: center;
   gap: 7px;
   padding: 9px 13px;
-  border-bottom: 1px solid var(--line);
   color: var(--selection);
   font-size: 12px;
 }
@@ -481,7 +457,6 @@
   width: 34px;
   height: 34px;
   place-items: center;
-  border: 1px solid var(--line);
   border-radius: 5px;
   color: var(--muted);
 }
@@ -496,16 +471,12 @@
   font-size: 12px;
 }
 
-.library :global(.gjs-block-category) {
-  border-color: var(--line);
-}
-
 .library :global(.gjs-block-category .gjs-title),
 .inspector :global(.gjs-sm-sector-title) {
   min-height: 34px;
   padding: 8px 11px;
-  border-color: var(--line);
-  background: var(--panel);
+  border: 0;
+  background: var(--toolbar);
   color: var(--text);
   font-weight: 550;
 }
@@ -525,7 +496,7 @@
   min-height: 51px;
   margin: 0;
   padding: 6px 4px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 5px;
   background: var(--control);
   color: var(--text);
@@ -536,12 +507,11 @@
 }
 
 .library :global(.gjs-block:hover) {
-  border-color: #646464;
+  background: var(--ui-selected);
   box-shadow: none;
 }
 
 .library :global(.gjs-block:active) {
-  border-color: var(--selection);
   cursor: grabbing;
 }
 
@@ -561,10 +531,6 @@
   color: var(--selection);
 }
 
-.inspector :global(.gjs-sm-sector) {
-  border-color: var(--line);
-}
-
 .inspector :global(.gjs-sm-properties),
 .inspector :global(.gjs-trt-traits) {
   padding: 7px;
@@ -572,13 +538,13 @@
 
 .workspace :global(.gjs-field),
 .workspace :global(.gjs-field select) {
+  border: 0;
   border-radius: 5px;
   background: var(--control);
   color: var(--text);
 }
 
-.workspace :global(.gjs-field input),
-.workspace :global(.gjs-field select) {
+.workspace :global(.gjs-field input) {
   border: 0;
 }
 
@@ -589,7 +555,6 @@
 
 .workspace :global(.gjs-mdl-dialog),
 .workspace > dialog {
-  border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel);
   color: var(--text);
@@ -614,7 +579,6 @@
   width: 100%;
   height: min(65vh, 640px);
   margin-bottom: 12px;
-  border: 1px solid var(--line);
   background: white;
 }
 
@@ -625,7 +589,6 @@
   z-index: 5;
   max-width: min(420px, 90vw);
   padding: 9px 12px;
-  border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--toolbar);
   color: var(--text);

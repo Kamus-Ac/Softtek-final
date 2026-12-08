@@ -1,8 +1,16 @@
 import { useId, useState } from 'react';
+import { Plus } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Panel, Field } from '@/components/ui/Controls';
 import { dateTime, localDate } from '@/lib/format';
-import { agenda, dayLabel, reservationTime, shifts } from '../agenda';
+import {
+  agenda,
+  dayLabel,
+  reservationDay,
+  reservationTime,
+  shifts,
+} from '../agenda';
+import { ReservationCalendar } from './ReservationCalendar';
 
 export function ReservationsScreen({ c }: { c: Workspace }) {
   return (
@@ -13,44 +21,87 @@ export function ReservationsScreen({ c }: { c: Workspace }) {
   );
 }
 function ReservationsAgenda({ c }: { c: Workspace }) {
-  const [date, setDate] = useState(''),
+  const [selectedDate, setDate] = useState<string | null>(null),
+    [monthOverride, setMonth] = useState(''),
     [shift, setShift] = useState(''),
     [status, setStatus] = useState(''),
     [query, setQuery] = useState('');
   const id = useId();
   const rows = c.data.reservations;
-  const groups = agenda(rows || [], { date, shift, status, query });
+  const today = localDate();
+  const target = rows?.find((row) => row.id === c.targetId);
+  const date = selectedDate ?? (target ? reservationDay(target.startsAt) : '');
+  const month = monthOverride || (date || today).slice(0, 7);
+  const monthlyGroups = agenda(rows || [], { date: '', shift, status, query });
+  const groups = date
+    ? monthlyGroups.filter((group) => group.date === date)
+    : monthlyGroups;
+  const selectDay = (day: string) => {
+    setDate(day);
+    setMonth('');
+  };
   const selected = groups.flatMap((group) => group.reservations);
   const confirmed = selected.filter((row) => row.status === 'confirmed');
   const paused = c.busy || c.loading || c.offline || !!c.error || !rows;
   return (
-    <div className="reservations-screen">
+    <div className="reservations-screen grid gap-4">
       <Panel
         title="Agenda de reservas"
         actions={
           <>
             <button
+              className="header-control header-primary"
+              aria-label="+ Reserva"
               disabled={paused}
-              onClick={() => c.setModal({ kind: 'reservation' })}
+              onClick={() =>
+                c.setModal({
+                  kind: 'reservation',
+                  date: date >= today ? date : today,
+                })
+              }
             >
-              + Reserva
+              <Plus className="size-4" aria-hidden="true" /> Reserva
             </button>
-            <button disabled={c.loading || c.offline} onClick={c.refresh}>
+            <button
+              className="header-control"
+              disabled={c.loading || c.offline}
+              onClick={c.refresh}
+            >
               Actualizar reservas
             </button>
           </>
         }
       >
-        <p>
-          Fechas y horas de Ciudad de México. Las franjas sirven para filtrar la
-          agenda; no representan turnos de personal.
-        </p>
+        <ReservationCalendar
+          month={month}
+          selected={date}
+          today={today}
+          reservations={
+            new Map(
+              monthlyGroups.map(({ date, reservations }) => [
+                date,
+                reservations,
+              ]),
+            )
+          }
+          changeMonth={(next) => {
+            setDate('');
+            setMonth(next);
+          }}
+          selectDay={selectDay}
+        />
+      </Panel>
+      <Panel title={date ? 'Reservas del día' : 'Listado de reservas'}>
         <div className="reservation-filters">
           <Field
             label="Filtrar por fecha"
             type="date"
             value={date}
-            onChange={(event) => setDate(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (!value || /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value))
+                selectDay(value);
+            }}
           />
           <div className="reservation-filter">
             <label htmlFor={id + '-shift'}>Turno (franja horaria)</label>
@@ -88,14 +139,11 @@ function ReservationsAgenda({ c }: { c: Workspace }) {
           />
         </div>
         <div className="actions reservation-shortcuts">
-          <button className="secondary" onClick={() => setDate(localDate())}>
-            Hoy (CDMX)
-          </button>
           {(date || shift || status || query) && (
             <button
               className="secondary"
               onClick={() => {
-                setDate('');
+                selectDay('');
                 setShift('');
                 setStatus('');
                 setQuery('');
@@ -117,8 +165,7 @@ function ReservationsAgenda({ c }: { c: Workspace }) {
         {c.loading && <p role="status">Consultando reservas…</p>}
         {c.data.reservationFetchedAt && (
           <small>
-            Última consulta: {dateTime(c.data.reservationFetchedAt)} · hora de
-            este equipo, CDMX
+            Última consulta: {dateTime(c.data.reservationFetchedAt)} · CDMX
           </small>
         )}
         {rows ? (
@@ -182,6 +229,11 @@ function ReservationsAgenda({ c }: { c: Workspace }) {
                           ['cancelled', 'Cancelar reserva'],
                         ].map(([next, label]) => (
                           <button
+                            className={
+                              next === 'arrived'
+                                ? 'action-success'
+                                : 'action-danger'
+                            }
                             disabled={paused}
                             key={next}
                             onClick={() =>

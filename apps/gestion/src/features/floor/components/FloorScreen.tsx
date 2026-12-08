@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { Plus, RefreshCw } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Order } from '@/types/domain';
 import type { FloorTable } from '../types';
@@ -9,7 +10,7 @@ import { FloorServiceBoard } from './FloorServiceBoard';
 import { useFloorState } from '../hooks/use-floor-state';
 import { serviceQueue } from '../service-signals';
 import { elapsed } from '../elapsed';
-import { DashboardIcon } from '@/features/dashboard/components/DashboardIcon';
+import { ServiceIcon } from './ServiceIcon';
 import { useCameraTables } from '@/features/vision/hooks/use-camera-tables';
 import { CameraFloorStrip } from '@/features/vision/components/CameraFloorStrip';
 
@@ -62,30 +63,24 @@ export function FloorScreen({ c }: { c: Workspace }) {
   return (
     <div className="floor-operations">
       <section className="floor-intro">
-        <div>
-          <span className="floor-eyebrow">SERVICIO A SIMPLE VISTA</span>
-          <h2>El salón te dice qué sigue.</h2>
-          <p>
-            Prioriza, lleva el pedido y vuelve al servicio. Sin recorrer
-            pantallas para encontrar el siguiente pendiente.
-          </p>
-        </div>
+        <h2>Servicio del salón</h2>
         <div className="actions">
           {manager(c.session!.user.role) && (
             <button
-              className="floor-secondary"
+              className="floor-primary floor-icon-button"
+              aria-label="+ Mesa"
               disabled={c.offline}
               onClick={() => c.setModal({ kind: 'table' })}
             >
-              + Mesa
+              <Plus aria-hidden="true" /> Mesa
             </button>
           )}
           <button
-            className="floor-primary"
+            className="floor-secondary floor-icon-button"
             onClick={c.refresh}
             disabled={snapshot.loading}
           >
-            Actualizar
+            <RefreshCw aria-hidden="true" /> Actualizar
           </button>
         </div>
       </section>
@@ -97,19 +92,16 @@ export function FloorScreen({ c }: { c: Workspace }) {
             ranked.filter((row) =>
               ['urgent', 'welcome'].includes(row.signal.kind),
             ).length,
-            'alerts',
           ],
           [
             'ready',
             'Listos para llevar',
             ranked.filter((row) => row.signal.kind === 'ready').length,
-            'orders',
           ],
           [
             'pending',
             'Con pedidos en cocina',
             ranked.filter((row) => row.signal.pending.length > 0).length,
-            'service',
           ],
           [
             'dining',
@@ -119,11 +111,10 @@ export function FloorScreen({ c }: { c: Workspace }) {
                 (row.table as FloorTable).activeVisit?.meal?.phase || '',
               ),
             ).length,
-            'occupancy',
           ],
-        ].map(([kind, label, count, icon]) => (
-          <div className={'floor-stat signal-' + kind} key={String(kind)}>
-            <DashboardIcon name={String(icon)} />
+        ].map(([kind, label, count]) => (
+          <div className={'floor-stat signal-' + kind} key={kind}>
+            <ServiceIcon kind={String(kind)} />
             <div>
               <span>{label}</span>
               <strong>{snapshot.state ? count : '—'}</strong>
@@ -139,15 +130,22 @@ export function FloorScreen({ c }: { c: Workspace }) {
         </p>
       )}
       <div className="floor-command-center">
+        <FloorServiceBoard
+          c={c}
+          rows={
+            ranked as {
+              table: FloorTable;
+              signal: ReturnType<typeof serviceQueue>[number]['signal'];
+            }[]
+          }
+          now={snapshot.now}
+          stale={stale}
+          onSelect={openTable}
+        />
         <section className="floor-map-card" aria-label="Plano de mesas">
           <div className="floor-map-title">
-            <div>
-              <span className="floor-eyebrow">TU SALÓN EN VIVO</span>
-              <h2>Plano de mesas</h2>
-            </div>
-            <span className="floor-soft-badge">
-              {stale ? 'Verificar datos' : 'Conectado a registros'}
-            </span>
+            <h2>Plano de mesas</h2>
+            {stale && <span className="floor-soft-badge">Verificar datos</span>}
           </div>
           <FloorPlanPanel
             c={c}
@@ -162,42 +160,31 @@ export function FloorScreen({ c }: { c: Workspace }) {
             className="floor-service-legend"
             aria-label="Leyenda de servicio"
           >
-            <span className="signal-urgent">! Atender primero</span>
-            <span className="signal-ready">✓ Listo para llevar</span>
-            <span className="signal-pending">… En cocina / falta entregar</span>
-            <span className="signal-dining">Comiendo · confirmado</span>
-            <span className="signal-finishing">Terminando · confirmado</span>
-            <span className="signal-bill">Cuenta</span>
+            {[
+              ['urgent', 'Atender primero'],
+              ['ready', 'Listo para llevar'],
+              ['pending', 'En cocina / falta entregar'],
+              ['dining', 'Comiendo · confirmado'],
+              ['finishing', 'Terminando · confirmado'],
+              ['bill', 'Cuenta'],
+            ].map(([kind, label]) => (
+              <span className={'signal-' + kind} key={kind}>
+                <ServiceIcon kind={kind} /> {label}
+              </span>
+            ))}
           </div>
           <CameraFloorStrip camera={camera} onSelect={openTable} />
           <p className="floor-help">
-            Las señales del plano usan registros operativos y observaciones del
-            personal; la franja «Según la cámara» muestra lo que detecta la
-            visión. Al tocar una mesa abres su ficha.
+            Selecciona una mesa para ver su ficha de servicio.
           </p>
         </section>
-        <FloorServiceBoard
-          c={c}
-          rows={
-            ranked as {
-              table: FloorTable;
-              signal: ReturnType<typeof serviceQueue>[number]['signal'];
-            }[]
-          }
-          now={snapshot.now}
-          stale={stale}
-          onSelect={openTable}
-        />
       </div>
       <section
         className="floor-list-section"
         aria-label="Gestión rápida de mesas"
       >
         <div className="floor-list-header">
-          <div>
-            <span className="floor-eyebrow">TODAS LAS MESAS</span>
-            <h2>Encuentra y actúa</h2>
-          </div>
+          <h2>Listado de mesas</h2>
           <div className="floor-filters">
             <label>
               Buscar mesa o responsable
@@ -252,7 +239,9 @@ export function FloorScreen({ c }: { c: Workspace }) {
                     <span className="floor-next-tag">Siguiente</span>
                   )}
                 </span>
-                <strong className="floor-signal-badge">{signal.label}</strong>
+                <strong className="floor-signal-badge">
+                  <ServiceIcon kind={signal.kind} /> {signal.label}
+                </strong>
                 <span className="floor-table-state">
                   {labels[table.status]}
                 </span>

@@ -3,12 +3,8 @@ import { useEffect, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { ServiceReport } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
-import { errorMessage, dateTime } from '@/lib/format';
-
-const today = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(
-    new Date(),
-  );
+import { errorMessage, dateTime, localDate } from '@/lib/format';
+import { HourlyChart, ReportTable } from './ReportCharts';
 
 export const duration = (seconds: number | null) => {
   if (seconds === null) return 'Sin datos';
@@ -22,10 +18,11 @@ export const duration = (seconds: number | null) => {
 };
 
 export function ServiceReportPanel({ c }: { c: Workspace }) {
-  const [day, setDay] = useState(today);
-  const [report, setReport] = useState<ServiceReport | null>(null);
+  const [day, setDay] = useState(localDate);
+  const [result, setReport] = useState<ServiceReport | null>(null);
   const [error, setError] = useState('');
   const { api, base, revision } = c;
+  const report = result?.date === day ? result : null;
 
   useEffect(() => {
     let alive = true;
@@ -83,10 +80,12 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
             <input
               type="date"
               value={day}
-              max={today()}
-              onChange={(event) =>
-                event.target.value && setDay(event.target.value)
-              }
+              max={localDate()}
+              onChange={(event) => {
+                if (!event.target.value) return;
+                setError('');
+                setDay(event.target.value);
+              }}
             />
           </label>
         }
@@ -100,11 +99,20 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
         {report && (
           <div aria-live="polite">
             <p className="cash-close-meta">
-              Día {report.date}: {report.visits} visitas abiertas. La primera
-              atención cuenta desde que se ocupa la mesa hasta el primer pedido
-              o la atención detectada; las alertas vienen de la cámara.
+              {report.date} · {report.visits} visitas abiertas · Hora de Ciudad
+              de México
             </p>
-            <div className="metrics">
+            <HourlyChart
+              title="Alertas de visión por hora"
+              tone="alerts"
+              unit="count"
+              points={report.alertsByHour.map(({ hour, alerts }) => ({
+                hour,
+                value: alerts,
+              }))}
+              empty="Sin alertas de visión este día"
+            />
+            <div className="metrics report-detail-metrics">
               {metrics.map(([label, value]) => (
                 <article key={label}>
                   <span>{label}</span>
@@ -118,7 +126,7 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
             >
               <h3>Atención por mesa</h3>
               {report.tables.length ? (
-                <table>
+                <ReportTable>
                   <thead>
                     <tr>
                       <th scope="col">Mesa</th>
@@ -148,7 +156,7 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ReportTable>
               ) : (
                 <p className="empty">Sin visitas ni alertas este día.</p>
               )}

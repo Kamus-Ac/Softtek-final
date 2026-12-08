@@ -48,7 +48,10 @@ test('precuenta usa solo la misma mesa/visita y excluye pagados y cancelados', (
 });
 
 test('comanda conserva el snapshot y comprobante exige pago registrado', () => {
-  assert.throws(() => orderDocument('receipt', 'one', [order()]), /cobro demo/);
+  assert.throws(
+    () => orderDocument('receipt', 'one', [order()]),
+    /cobro registrado/,
+  );
   assert.throws(
     () => orderDocument('bill', 'one', [order({ status: 'paid' })]),
     /pendientes/,

@@ -464,6 +464,10 @@ test('vistas 2D y 3D comparten plano y conteo, respetando reducción de movimien
     exact: true,
   });
   await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('.service-visual-legend svg')).toHaveCount(7);
+  expect(
+    Number(await canvas.getAttribute('data-total-signals')),
+  ).toBeGreaterThan(0);
   await expect(canvas).toHaveAttribute('data-guest-figures', '2');
   await expect(canvas).toHaveAttribute('data-motion', 'reduced');
   await expect(canvas).toHaveAttribute('data-animation-frames', '0');

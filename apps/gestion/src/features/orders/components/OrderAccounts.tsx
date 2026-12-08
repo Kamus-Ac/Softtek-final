@@ -351,8 +351,8 @@ function AccountEditor({
                   {{
                     'order-transferred': 'Traslado de pedido',
                     'accounts-saved': 'Organización de cuentas',
-                    'payment-recorded': 'Abono demo',
-                    'payment-refunded': 'Devolución demo',
+                    'payment-recorded': 'Abono registrado',
+                    'payment-refunded': 'Devolución registrada',
                   }[event.kind] || event.kind}{' '}
                   · {event.actorName} · {dateTime(event.occurredAt)} ·{' '}
                   {event.reason}

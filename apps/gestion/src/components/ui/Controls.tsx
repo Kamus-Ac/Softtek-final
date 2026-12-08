@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { labels } from '@/config/navigation';
 export function Field({
   label,
@@ -20,11 +20,12 @@ export function Panel({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const heading = useId();
   return (
-    <section className="panel">
+    <section className="panel" aria-labelledby={heading}>
       <div className="panel-head">
-        <h2>{title}</h2>
-        <div className="actions">{actions}</div>
+        <h2 id={heading}>{title}</h2>
+        {actions && <div className="actions panel-actions">{actions}</div>}
       </div>
       {children}
     </section>

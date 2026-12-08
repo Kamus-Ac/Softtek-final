@@ -17,7 +17,7 @@ import {
 const titles: Record<DocumentKind, string> = {
   command: 'Comanda',
   bill: 'Precuenta',
-  receipt: 'Comprobante demo',
+  receipt: 'Comprobante',
 };
 type Preview = {
   scope: string;
@@ -144,7 +144,7 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
             disabled={c.offline || c.busy || c.loading}
             onClick={() => void open('receipt')}
           >
-            Comprobante demo
+            Comprobante
           </button>
         )}
       </div>
@@ -186,7 +186,7 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
                   )}
                   {visible.kind === 'receipt' && (
                     <p>
-                      Pago registrado en modo demo. Documento sin valor fiscal.
+                      Registro interno de pago. Documento sin valor fiscal.
                       Consulta abonos y devoluciones de la visita en Organizar
                       cuentas.
                     </p>

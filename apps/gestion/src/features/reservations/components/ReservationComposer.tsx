@@ -14,12 +14,16 @@ const key = (slot: Criteria) => new URLSearchParams(slot).toString();
 export function ReservationComposer({
   c,
   reservation,
+  initialDate,
 }: {
   c: Workspace;
   reservation?: Reservation;
+  initialDate?: string;
 }) {
   const [slot, setSlot] = useState<Criteria>({
-    date: reservation ? reservationDay(reservation.startsAt) : localDate(),
+    date: reservation
+      ? reservationDay(reservation.startsAt)
+      : initialDate || localDate(),
     time: reservation ? reservationTime(reservation.startsAt) : '14:00',
     guests: String(reservation?.guests ?? 2),
   });
@@ -284,8 +288,8 @@ export function ReservationComposer({
             </>
           )}
           <small>
-            La confirmación se guarda en la bandeja demo; no se envía correo
-            real.
+            La confirmación se guarda en la bandeja de correos. No se envía
+            correo real.
           </small>
         </fieldset>
         {c.offline && (
@@ -296,6 +300,7 @@ export function ReservationComposer({
         )}
         <div className="actions">
           <button
+            className="action-success"
             disabled={!ready || saving || querying || uncertain || c.offline}
           >
             {saving

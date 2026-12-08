@@ -281,7 +281,7 @@ export type Modal =
   | { kind: 'table'; table?: Table }
   | { kind: 'product'; product?: Product }
   | { kind: 'order'; tables: Table[]; products: Product[]; tableId?: string }
-  | { kind: 'reservation'; reservation?: Reservation }
+  | { kind: 'reservation'; reservation?: Reservation; date?: string }
   | {
       kind: 'reservation-action';
       reservation: Reservation;

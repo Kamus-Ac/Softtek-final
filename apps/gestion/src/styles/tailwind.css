@@ -1,0 +1,58 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('../');
+
+@theme inline {
+  --font-sans: var(--ui-font);
+  --color-canvas: var(--ui-surface);
+  --color-panel: var(--ui-panel);
+  --color-subtle: var(--ui-subtle);
+  --color-control: var(--ui-control);
+  --color-ink: var(--ui-text);
+  --color-muted: var(--ui-muted);
+  --color-selected: var(--ui-selected);
+  --color-action: var(--ui-accent);
+  --color-on-action: var(--ui-on-accent);
+  --color-live: var(--ui-success);
+  --color-primary-fill: var(--ui-fill-primary);
+  --color-success-fill: var(--ui-fill-success);
+  --color-danger-fill: var(--ui-fill-danger);
+  --color-warning-fill: var(--ui-fill-warning);
+  --breakpoint-desktop: 56.3125rem;
+}
+
+@layer base {
+  :where(button, input, select, textarea) {
+    font: inherit;
+  }
+
+  :where(button, input, select, textarea, fieldset, dialog, iframe, [popover]) {
+    border: 0;
+  }
+}
+
+@layer components {
+  :where(button) {
+    @apply rounded-md bg-subtle text-ink;
+  }
+
+  .header-control {
+    @apply inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-subtle px-3 text-sm font-medium text-ink no-underline hover:bg-selected;
+  }
+
+  .action-primary {
+    @apply min-h-9 bg-primary-fill px-3 font-medium text-white hover:bg-primary-fill hover:brightness-90;
+  }
+
+  .header-primary {
+    @apply bg-primary-fill text-white hover:bg-primary-fill hover:brightness-90;
+  }
+
+  .action-success {
+    @apply min-h-9 bg-success-fill px-3 font-medium text-white hover:brightness-90;
+  }
+
+  .action-danger {
+    @apply min-h-9 bg-danger-fill px-3 font-medium text-white hover:brightness-90;
+  }
+}

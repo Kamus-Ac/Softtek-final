@@ -1,5 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import {
+  Focus,
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  Tag,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type { FloorArea, FloorTable } from '../types';
 import type { Table } from '@/types/domain';
 import { createFloorScene, type FloorScene } from '../scene';
@@ -140,14 +150,19 @@ export default function FloorCanvas({
             {mode === '3d' && (
               <>
                 <button
-                  className="secondary"
+                  className="secondary floor-icon-button"
                   aria-pressed={motion}
                   onClick={() => setMotion(!motion)}
                 >
+                  {motion ? (
+                    <Pause aria-hidden="true" />
+                  ) : (
+                    <Play aria-hidden="true" />
+                  )}
                   {motion ? 'Pausar animaciones' : 'Activar animaciones'}
                 </button>
                 <button
-                  className="secondary"
+                  className="secondary floor-icon-button"
                   onClick={() =>
                     void (async () => {
                       try {
@@ -162,30 +177,35 @@ export default function FloorCanvas({
                     })()
                   }
                 >
+                  {expanded ? (
+                    <Minimize aria-hidden="true" />
+                  ) : (
+                    <Maximize aria-hidden="true" />
+                  )}
                   {expanded ? 'Salir de pantalla completa' : 'Ampliar sala'}
                 </button>
               </>
             )}
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               onClick={() => commands.current?.zoom(1.2)}
             >
-              Acercar plano
+              <ZoomIn aria-hidden="true" /> Acercar plano
             </button>
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               onClick={() => commands.current?.zoom(1 / 1.2)}
             >
-              Alejar plano
+              <ZoomOut aria-hidden="true" /> Alejar plano
             </button>
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               onClick={() => commands.current?.reset()}
             >
-              Centrar plano
+              <Focus aria-hidden="true" /> Centrar plano
             </button>
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               aria-pressed={showLabels}
               onClick={() => {
                 const next = !showLabels;
@@ -194,6 +214,7 @@ export default function FloorCanvas({
                 commands.current?.labels(next);
               }}
             >
+              <Tag aria-hidden="true" />{' '}
               {showLabels ? 'Ocultar etiquetas' : 'Mostrar etiquetas'}
             </button>
           </div>

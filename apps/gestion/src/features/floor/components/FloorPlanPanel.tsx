@@ -1,6 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import { Box, Eye, EyeOff, Grid2X2, MapPin, Pencil } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { useFloorLayout } from '../hooks/use-floor-layout';
 import { manager } from '@/config/navigation';
@@ -53,7 +54,7 @@ export function FloorPlanPanel({
       <div className="actions">
         {!editing && (
           <button
-            className="floor-primary"
+            className="floor-primary floor-icon-button"
             disabled={!recommendationArea || stale}
             onClick={() => {
               setAreaId(recommendationArea!.id);
@@ -62,12 +63,12 @@ export function FloorPlanPanel({
               setFocusTableId(recommendedId!);
             }}
           >
-            Ubicar siguiente en 3D
+            <MapPin aria-hidden="true" /> Ubicar siguiente en 3D
           </button>
         )}
         {manager(c.session!.user.role) && !editing && (
           <button
-            className="secondary"
+            className="secondary floor-icon-button"
             disabled={
               c.offline ||
               c.loading ||
@@ -77,31 +78,32 @@ export function FloorPlanPanel({
             }
             onClick={() => setEditing(structuredClone(result.layout!))}
           >
-            Editar distribución
+            <Pencil aria-hidden="true" /> Editar distribución
           </button>
         )}
         <button
-          className="secondary"
+          className="secondary floor-icon-button"
           aria-pressed={show}
           onClick={() => setShow(!show)}
         >
+          {show ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
           {(show ? 'Ocultar plano ' : 'Mostrar plano ') + mode.toUpperCase()}
         </button>
         {show && !editing && (
           <div className="actions" aria-label="Vista del plano">
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               aria-pressed={mode === '2d'}
               onClick={() => setMode('2d')}
             >
-              Vista 2D
+              <Grid2X2 aria-hidden="true" /> Vista 2D
             </button>
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               aria-pressed={mode === '3d'}
               onClick={() => setMode('3d')}
             >
-              Vista 3D
+              <Box aria-hidden="true" /> Vista 3D
             </button>
           </div>
         )}

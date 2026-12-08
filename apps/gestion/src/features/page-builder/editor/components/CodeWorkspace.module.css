@@ -17,7 +17,6 @@
 .codeToolbar,
 .previewHeader {
   padding: 7px 12px;
-  border-bottom: 1px solid var(--line);
   background: var(--toolbar);
 }
 
@@ -44,7 +43,6 @@
   flex-wrap: wrap;
   margin: 0;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
 
@@ -67,16 +65,10 @@
   background: var(--toolbar);
 }
 
-.splitter::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 50%;
-  border-left: 1px solid var(--line);
-}
-
-.splitter:is(:hover, :focus-visible)::after,
-.codeBody[data-resizing='true'] .splitter::after {
-  border-color: var(--selection);
+.splitter:hover,
+.splitter:focus-visible,
+.codeBody[data-resizing='true'] .splitter {
+  background: var(--selected-fill);
 }
 
 .codeBody[data-resizing='true'] {
@@ -119,7 +111,7 @@
 }
 
 .codeField :global(.CodeMirror-gutters) {
-  border-right: 1px solid var(--line);
+  border: 0;
   background: var(--toolbar);
 }
 
@@ -136,42 +128,42 @@
 }
 
 .codeField :global(.cm-tag) {
-  color: #569cd6;
+  color: light-dark(#135b93, #569cd6);
 }
 
 .codeField :global(.cm-attribute),
 .codeField :global(.cm-property) {
-  color: #9cdcfe;
+  color: light-dark(#275381, #9cdcfe);
 }
 
 .codeField :global(.cm-qualifier),
 .codeField :global(.cm-def),
 .codeField :global(.cm-builtin) {
-  color: #d7ba7d;
+  color: light-dark(#795816, #d7ba7d);
 }
 
 .codeField :global(.cm-keyword) {
-  color: #c586c0;
+  color: light-dark(#794477, #c586c0);
 }
 
 .codeField :global(.cm-string),
 .codeField :global(.cm-string-2),
 .codeField :global(.cm-atom) {
-  color: #ce9178;
+  color: light-dark(#9a4634, #ce9178);
 }
 
 .codeField :global(.cm-number) {
-  color: #b5cea8;
+  color: light-dark(#356537, #b5cea8);
 }
 
 .codeField :global(.cm-comment) {
-  color: #6a9955;
+  color: light-dark(#486b39, #8bb477);
   font-style: italic;
 }
 
 .codeField :global(.CodeMirror-dialog),
 .codeField :global(.CodeMirror-hints) {
-  border-color: var(--line);
+  border: 0;
   background: var(--toolbar);
   color: var(--text);
 }

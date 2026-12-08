@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { navigateWorkspace, openAccount } from './workspace-navigation.js';
 
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
@@ -75,7 +76,7 @@ test('Propietario y jerarquía de Equipo en Gestión y en la API', async ({
   await teamRow(page, 'Equipo E2E')
     .getByRole('button', { name: 'Administrar' })
     .click();
-  await nav(page, 'Equipo').click();
+  await navigateWorkspace(page, 'Equipo');
   const allRoles = ['Mesero', 'Cocina', 'Gerente', 'Propietario'];
   await createInTeam(
     await openTeamForm(page, allRoles),
@@ -99,17 +100,20 @@ test('Propietario y jerarquía de Equipo en Gestión y en la API', async ({
   try {
     const ownerPage = await ownerContext.newPage();
     await login(ownerPage, ownerEmail, fixturePassword);
-    await expect(nav(ownerPage, 'Restaurantes')).toHaveCount(0);
     for (const tab of [
       'Resumen',
       'Página digital',
       'Visión y zonas',
       'Reportes',
-      'Equipo',
     ]) {
       await expect(nav(ownerPage, tab)).toBeVisible();
     }
-    await nav(ownerPage, 'Equipo').click();
+    await expect(
+      (await openAccount(ownerPage)).getByRole('button', {
+        name: 'Restaurantes',
+      }),
+    ).toHaveCount(0);
+    await navigateWorkspace(ownerPage, 'Equipo');
     await createInTeam(
       await openTeamForm(ownerPage, allRoles.slice(0, 3)),
       'Gerente E2E',
@@ -129,7 +133,7 @@ test('Propietario y jerarquía de Equipo en Gestión y en la API', async ({
 
     const managerPage = await managerContext.newPage();
     await login(managerPage, managerEmail, fixturePassword);
-    await nav(managerPage, 'Equipo').click();
+    await navigateWorkspace(managerPage, 'Equipo');
     await createInTeam(
       await openTeamForm(managerPage, allRoles.slice(0, 2)),
       'Mesero E2E',

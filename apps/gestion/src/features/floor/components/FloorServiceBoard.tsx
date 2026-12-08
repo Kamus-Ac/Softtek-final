@@ -4,6 +4,7 @@ import type { ServiceSignal } from '../service-signals';
 import { elapsed } from '../elapsed';
 import { service } from '@/config/navigation';
 import { MealProgressControls } from './MealProgressControls';
+import { ServiceIcon } from './ServiceIcon';
 
 export function FloorServiceBoard({
   c,
@@ -56,16 +57,7 @@ export function FloorServiceBoard({
   return (
     <aside className="floor-service-board" aria-label="Prioridades de servicio">
       <div className="floor-board-title">
-        <div>
-          <span className="floor-eyebrow">TU SIGUIENTE MOVIMIENTO</span>
-          <h3>
-            {stale
-              ? 'Verifica la conexión'
-              : next
-                ? 'Empieza por aquí'
-                : 'Servicio bajo control'}
-          </h3>
-        </div>
+        <h3>Prioridades del servicio</h3>
         <span className="floor-task-count">
           {stale ? '—' : tasks.length} pendientes
         </span>
@@ -81,7 +73,9 @@ export function FloorServiceBoard({
           className={'floor-next signal-' + next.signal.kind}
           aria-label="Siguiente acción sugerida"
         >
-          <span className="floor-signal-badge">{next.signal.label}</span>
+          <span className="floor-signal-badge">
+            <ServiceIcon kind={next.signal.kind} /> {next.signal.label}
+          </span>
           <h4>{next.table.label}</h4>
           <p>{next.signal.detail}</p>
           {next.signal.anchor && (

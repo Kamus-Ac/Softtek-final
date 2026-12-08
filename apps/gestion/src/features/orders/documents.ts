@@ -18,7 +18,7 @@ export function orderDocument(
   const anchor = orders.find((order) => order.id === anchorId);
   if (!anchor) throw new Error('El pedido ya no está disponible.');
   if (kind === 'receipt' && anchor.status !== 'paid')
-    throw new Error('El comprobante requiere un cobro demo registrado.');
+    throw new Error('El comprobante requiere un cobro registrado.');
   const selected =
     kind === 'bill'
       ? orders.filter(

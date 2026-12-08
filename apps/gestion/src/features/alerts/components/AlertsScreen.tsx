@@ -23,9 +23,16 @@ export function AlertsScreen({ c }: { c: Workspace }) {
       {c.session && <CameraTablesPanel api={c.api} base={c.base} />}
       <Panel
         title="Alertas de atención"
-        actions={<button onClick={c.refresh}>Actualizar</button>}
+        actions={
+          <button onClick={c.refreshAlerts} disabled={c.offline}>
+            Actualizar
+          </button>
+        }
       >
-        {c.data.events?.map((v) => (
+        {(c.offline || c.alerts?.error) && (
+          <p role="status">{c.offline ? 'Sin conexión.' : c.alerts?.error}</p>
+        )}
+        {c.alerts?.events?.map((v) => (
           <article
             id={'entity-' + v.id}
             tabIndex={-1}
@@ -53,10 +60,12 @@ export function AlertsScreen({ c }: { c: Workspace }) {
             </div>
             {!v.acknowledgedAt && v.eventType === 'table_unattended' && (
               <button
+                className="action-success"
                 disabled={c.busy}
                 onClick={() =>
                   void c.run(async () => {
                     await c.mutate('/vision-events/' + v.id + '/ack');
+                    c.refreshAlerts();
                   })
                 }
               >
@@ -65,7 +74,7 @@ export function AlertsScreen({ c }: { c: Workspace }) {
             )}
           </article>
         ))}
-        {!c.data.events?.length && <Empty />}
+        {c.alerts?.events?.length === 0 && <Empty />}
       </Panel>
     </>
   );

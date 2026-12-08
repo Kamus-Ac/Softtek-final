@@ -1,13 +1,12 @@
 import { test, expect } from '@playwright/test';
+import {
+  navigateWorkspace as nav,
+  openAccount,
+} from './workspace-navigation.js';
 
 const GESTION = 'http://127.0.0.1:15184';
 const PUBLIC = 'http://127.0.0.1:15185';
 const API = 'http://127.0.0.1:13151';
-const nav = (page, label) =>
-  page
-    .getByRole('navigation')
-    .getByRole('button', { name: label, exact: true })
-    .click();
 async function login(page, email = 'admin@simulation.test') {
   await page.goto(GESTION);
   await expect(page.getByLabel('Entorno de simulación')).toBeVisible();
@@ -27,9 +26,9 @@ test('recorre datos precargados, pedido-cocina-cobro y reserva pública', async 
     page.getByRole('heading', { name: 'Resumen', exact: true }),
   ).toBeVisible();
   await page.getByText('Recorrido de simulación', { exact: true }).click();
-  await expect(page.getByLabel('Entorno de simulación')).toContainText(
-    'No implementado',
-  );
+  await expect(
+    page.getByLabel('Entorno de simulación').getByText('No implementado'),
+  ).toHaveCount(0);
   await page.getByRole('button', { name: 'Abrir Mesas', exact: true }).click();
   await expect(page.locator('.tables .table')).toHaveCount(10);
   await page.locator('[data-action="table-detail"][data-id="sim-t1"]').click();
@@ -101,7 +100,7 @@ test('recorre datos precargados, pedido-cocina-cobro y reserva pública', async 
   await expect(page.locator('#reservation-list')).toContainText(
     'Recorrido de prueba',
   );
-  await nav(page, 'Correos demo');
+  await nav(page, 'Correos');
   await expect(page.locator('#view')).toContainText(
     'recorrido@simulation.test',
   );
@@ -170,12 +169,18 @@ test('cuentas precargadas conservan permisos y reservas de cliente', async ({
     await expect(
       page.getByRole('heading', { name: section, exact: true }),
     ).toBeVisible();
-    if (email !== 'plataforma@simulation.test')
+    if (email !== 'plataforma@simulation.test') {
+      await nav(page, 'Configuración');
       await expect(
-        page
-          .getByRole('navigation')
-          .getByRole('button', { name: 'Configuración', exact: true }),
+        page.getByRole('heading', { name: 'Perfil del restaurante' }),
       ).toHaveCount(0);
+      await expect(
+        (await openAccount(page)).getByRole('button', {
+          name: 'Cerrar sesión',
+          exact: true,
+        }),
+      ).toBeVisible();
+    }
     await page.close();
   }
   const customer = await browser.newPage();

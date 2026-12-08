@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createApiClient } from '@/lib/api-client';
 import { errorMessage } from '@/lib/format';
-import { initialTab, tabsFor } from '@/config/navigation';
+import { initialTab, service, tabsFor } from '@/config/navigation';
 import type {
   Session,
   Restaurant,
@@ -19,6 +19,13 @@ import type {
   Modal,
 } from '@/types/domain';
 
+type AlertSnapshot = {
+  session: Session;
+  base: string;
+  events?: VisionEvent[];
+  error?: string;
+};
+
 export function useWorkspace() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
@@ -26,6 +33,9 @@ export function useWorkspace() {
   const [rid, setRid] = useState('demo');
   const [tab, setTab] = useState<Tab>('dashboard');
   const [data, setData] = useState<WorkspaceData>({});
+  const [alertSnapshot, setAlertSnapshot] = useState<AlertSnapshot | null>(
+    null,
+  );
   const [offline, setOffline] = useState(false);
   const [connection, setConnection] = useState('Conectando…');
   const [loading, setLoading] = useState(false);
@@ -38,14 +48,20 @@ export function useWorkspace() {
   const [targetId, setTargetId] = useState<string | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const orderLoadScope = useRef(0);
+  const reloadAlerts = useRef<(() => void) | null>(null);
   const base = '/api/restaurants/' + encodeURIComponent(rid);
   const restaurant = restaurants.find((r) => r.id === rid);
+  const alerts =
+    alertSnapshot?.session === session && alertSnapshot.base === base
+      ? alertSnapshot
+      : null;
   const invalidate = useCallback(() => {
     orderLoadScope.current++;
     localStorage.removeItem('rp-session');
     setSession(null);
     setModal(null);
     setData({});
+    setAlertSnapshot(null);
     setError('');
     setLoadError('');
   }, []);
@@ -72,6 +88,7 @@ export function useWorkspace() {
   }, []);
   const navigate = (next: Tab, entityId?: string) => {
     if (session && tabsFor(session.user.role).some(([id]) => id === next)) {
+      if (next === 'alerts') reloadAlerts.current?.();
       setTab(next);
       setTargetId(entityId || null);
       if (next !== tab) setData({});
@@ -150,7 +167,7 @@ export function useWorkspace() {
   }, [initialize]);
 
   useEffect(() => {
-    if (!session || tab === 'dashboard') return;
+    if (!session || tab === 'dashboard' || tab === 'alerts') return;
     let active = true;
     async function load() {
       setLoading(true);
@@ -191,10 +208,6 @@ export function useWorkspace() {
           next = { users: await api.request<User[]>(base + '/users') };
         else if (tab === 'reports')
           next = { reports: await api.request<Reports>(base + '/reports') };
-        else if (tab === 'alerts')
-          next = {
-            events: await api.request<VisionEvent[]>(base + '/vision-events'),
-          };
         else if (tab === 'mail')
           next = { mail: await api.request<Mail[]>(base + '/mail') };
         if (active) setData(next);
@@ -215,21 +228,33 @@ export function useWorkspace() {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let ws: WebSocket;
+    let alertRequest: AbortController | undefined;
+    let announce = false;
     const seenAlerts = new Set<string>();
-    // Aviso a meseros y gerencia: mesa ocupada sin atención por encima del umbral.
-    const announceUnattended = async () => {
+    const loadAlerts = async (notify = false) => {
+      if (!service(session.user.role)) return;
+      announce ||= notify;
+      alertRequest?.abort();
+      const controller = new AbortController();
+      alertRequest = controller;
       try {
         const events = await api.request<VisionEvent[]>(
           base + '/vision-events',
+          { signal: controller.signal },
         );
-        const fresh = events.find(
-          (event) =>
-            event.eventType === 'table_unattended' &&
-            !event.acknowledgedAt &&
-            !seenAlerts.has(event.id),
-        );
+        if (!active || controller.signal.aborted) return;
+        setAlertSnapshot({ session, base, events });
+        const fresh = announce
+          ? events.find(
+              (event) =>
+                event.eventType === 'table_unattended' &&
+                !event.acknowledgedAt &&
+                !seenAlerts.has(event.id),
+            )
+          : undefined;
+        announce = false;
         events.forEach((event) => seenAlerts.add(event.id));
-        if (!fresh || !active) return;
+        if (!fresh) return;
         const wait = Math.floor((fresh.payload.secondsSinceService || 0) / 60);
         const message = `Mesa ${fresh.tableId} lleva ${wait} min sin atención`;
         setToast(message);
@@ -237,9 +262,22 @@ export function useWorkspace() {
           typeof Notification !== 'undefined' &&
           Notification.permission === 'granted'
         )
-          new Notification('Zomak · Mesa sin atender', { body: message });
-      } catch {
-        // El aviso es complementario: la alerta sigue en la pestaña Alertas.
+          try {
+            new Notification('Zomak · Mesa sin atender', { body: message });
+          } catch {
+            // Some browsers allow notifications only through a service worker.
+          }
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        setAlertSnapshot((previous) => ({
+          session,
+          base,
+          events:
+            previous?.session === session && previous.base === base
+              ? previous.events
+              : undefined,
+          error: errorMessage(error),
+        }));
       }
     };
     let pending = false;
@@ -273,13 +311,15 @@ export function useWorkspace() {
         const result = JSON.parse(event.data);
         if (result.type === 'connected') {
           setConnection('En vivo');
+          void loadAlerts();
           pending = true;
           flush();
           return;
         }
         // El estado de mesas llega cada análisis; su panel ya lo consulta solo.
         if (result.entity === 'tables-state') return;
-        if (result.entity === 'vision-events') void announceUnattended();
+        if (result.entity === 'vision-events' || result.entity === 'vision')
+          void loadAlerts(result.entity === 'vision-events');
         if (String(result.entity).startsWith('vision')) {
           setToast('Actualización de visión recibida');
           if (audio.current) {
@@ -301,9 +341,13 @@ export function useWorkspace() {
         }
       };
     };
+    reloadAlerts.current = () => void loadAlerts();
+    void loadAlerts();
     connect();
     return () => {
       active = false;
+      reloadAlerts.current = null;
+      alertRequest?.abort();
       clearTimeout(timer);
       window.clearInterval(pendingTimer);
       document.removeEventListener('focusout', onFocusOut);
@@ -434,9 +478,15 @@ export function useWorkspace() {
     rid,
     tab,
     data,
+    alerts,
     offline,
     connection,
-    loading: tab === 'dashboard' ? false : loading,
+    loading:
+      tab === 'dashboard'
+        ? false
+        : tab === 'alerts'
+          ? !alerts?.events && !alerts?.error && !offline
+          : loading,
     busy,
     error: error || loadError,
     toast,
@@ -450,6 +500,7 @@ export function useWorkspace() {
     base,
     navigate,
     refresh,
+    refreshAlerts: () => reloadAlerts.current?.(),
     login,
     logout,
     run,

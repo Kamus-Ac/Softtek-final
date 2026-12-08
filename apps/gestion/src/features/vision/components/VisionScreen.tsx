@@ -126,9 +126,7 @@ export function VisionScreen({ c }: { c: Workspace }) {
             event.preventDefault();
             void c.run(async () => {
               await c.mutate('/vision/source', 'PUT', source);
-              c.setToast(
-                'Fuente guardada. La inferencia continúa en modo demo.',
-              );
+              c.setToast('Fuente guardada');
             });
           }}
         >
@@ -189,15 +187,15 @@ export function VisionScreen({ c }: { c: Workspace }) {
           </button>
         </form>
         <p className={styles.muted}>
-          El video local se reproduce en tu navegador y no se sube al servidor.
-          RTSP requiere el adaptador de visión pendiente.
+          El video local se reproduce en tu navegador. Para ver una cámara RTSP,
+          conecta el productor de visión.
         </p>
       </VisionPanel>
       <VisionPanel title="Escena y calibración" icon={ScanLine}>
         <p className={styles.note}>
           <Info aria-hidden />
-          Modo demo guiado. Los fotogramas son reales; las observaciones se
-          introducen con los botones. DINO/SAM todavía no ejecutan inferencia.
+          Usa los botones para simular observaciones sobre el fotograma
+          seleccionado.
         </p>
         <div className={styles.formGrid}>
           <label>
@@ -333,7 +331,7 @@ export function VisionScreen({ c }: { c: Workspace }) {
                     frameIndex: frame,
                   });
                   setObservation(
-                    'Observación demo: ' +
+                    'Observación simulada: ' +
                       result.observation.guests +
                       ' comensales · ' +
                       (result.result.unattended

@@ -1,5 +1,6 @@
 'use client';
 import { useId, useRef, useState } from 'react';
+import { ArrowRight, X } from 'lucide-react';
 import type { Modal as WorkspaceModal } from '@/types/domain';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Modal } from '@/components/ui/Modal';
@@ -45,7 +46,7 @@ export function TableDetails({ c, detail }: { c: Workspace; detail: Detail }) {
       c.setModal(null);
       c.setToast(
         result.paymentMode
-          ? 'Cobro demo registrado: ' + money(result.totalCents || 0)
+          ? 'Cobro registrado: ' + money(result.totalCents || 0)
           : 'Mesa actualizada',
       );
     });
@@ -61,7 +62,7 @@ export function TableDetails({ c, detail }: { c: Workspace; detail: Detail }) {
   return (
     <Modal title={table.label} close={close} className="table-details">
       <button className="table-detail-close" onClick={close} disabled={c.busy}>
-        Cerrar <span aria-hidden="true">×</span>
+        Cerrar <X size={18} aria-hidden="true" />
       </button>
       <div className="table-detail-caption">
         <Status value={table.status} />
@@ -185,14 +186,15 @@ export function TableDetails({ c, detail }: { c: Workspace; detail: Detail }) {
                     Solicitar cuenta
                   </button>
                   <button
+                    className="action-success"
                     disabled={paused || !balanceReady}
                     onClick={() => action('checkout')}
                   >
                     Registrar cobro y liberar
                   </button>
                   <small>
-                    Registro demo. Para liberar, todos los pedidos deben estar
-                    entregados y los abonos registrados deben cubrir el saldo.
+                    Para liberar, todos los pedidos deben estar entregados y los
+                    abonos registrados deben cubrir el saldo.
                   </small>
                 </div>
               )}
@@ -300,10 +302,11 @@ export function TableDetails({ c, detail }: { c: Workspace; detail: Detail }) {
                 </button>
               )}
               <button
+                className="inline-flex items-center gap-2"
                 disabled={paused || !available}
                 onClick={() => void c.run(() => c.newOrder(table.id))}
               >
-                Tomar pedido <span aria-hidden="true">→</span>
+                Tomar pedido <ArrowRight size={16} aria-hidden="true" />
               </button>
             </>
           )}
