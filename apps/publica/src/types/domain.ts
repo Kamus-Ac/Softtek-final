@@ -58,3 +58,36 @@ export interface ReservationCreated {
   token: string;
   confirmationUrl: string;
 }
+/** Estado público de una mesa: libre ahora, con clientes, o en limpieza/bloqueada. */
+export type LiveTableStatus = 'free' | 'occupied' | 'unavailable';
+export interface LiveTable {
+  id: string;
+  label: string;
+  seats: number;
+  status: LiveTableStatus;
+}
+export interface FloorPlacement {
+  tableId: string;
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  rotation: number;
+  shape: 'rectangle' | 'round';
+}
+export interface FloorArea {
+  id: string;
+  name: string;
+  width: number;
+  depth: number;
+  tables: FloorPlacement[];
+}
+/** `GET /public/restaurants/{slug}/floor`: aforo en vivo y plano público. */
+export interface LiveFloor {
+  occupancy: number | null;
+  totalTables: number;
+  freeTables: number;
+  tables: LiveTable[];
+  areas: FloorArea[];
+  updatedAt: string;
+}
