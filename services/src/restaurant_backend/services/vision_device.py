@@ -16,6 +16,7 @@ from restaurant_backend.database.models import (
     VisionDevice,
     VisionEvent,
     VisionReceipt,
+    VisionSource,
     VisionTracking,
     Zone,
 )
@@ -107,6 +108,7 @@ def device_config(db: Session, rid: str) -> dict:
         )
     )
     active_ids = {t.id for t in active_tables}
+    source = db.get(VisionSource, rid)
     zones = [
         {"tableId": z.table_id, "points": json.loads(z.points_json)}
         for z in db.scalars(select(Zone).where(Zone.restaurant_id == rid))
@@ -117,6 +119,7 @@ def device_config(db: Session, rid: str) -> dict:
         "thresholdSeconds": rest.threshold_seconds,
         "tables": [{"id": t.id, "label": t.label, "status": t.status} for t in active_tables],
         "zones": zones,
+        "analysisActive": bool(source and source.analysis_active),
     }
 
 

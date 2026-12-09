@@ -438,7 +438,8 @@ def _build_occupancy(args, source):
     )
     worker = build_worker(options, client, width=width, height=height)
     print(
-        f"Mesas: {len(worker.monitor.zones)} zonas de Gestión, umbral {worker.monitor.threshold_sec:.0f} s,"
+        f"Mesas: {len(worker.analyzer.zones)} zonas de Gestión,"
+        f" {'en pausa' if worker.paused else 'análisis activo'},"
         f" análisis cada {args.mesas_cada:.0f} s, analysis_id={worker.analysis_id}",
         file=sys.stderr,
     )

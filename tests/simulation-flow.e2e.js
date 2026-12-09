@@ -116,6 +116,7 @@ test('recorre datos precargados, pedido-cocina-cobro y reserva pública', async 
     await nav(page, label);
     await expect(page.locator('#view')).not.toBeEmpty();
   }
+  await page.getByText('Simulación sin cámara', { exact: false }).click();
   await expect(page.locator('#frame-image')).toBeVisible();
   await nav(page, 'Página digital');
   await expect(page.locator('#gjs iframe.gjs-frame')).toBeVisible();

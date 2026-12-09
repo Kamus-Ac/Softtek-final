@@ -18,6 +18,7 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Frame, Table, Zone, VideoSource } from '@/types/domain';
 import { errorMessage } from '@/lib/format';
 import { LiveVisionPanel } from './LiveVisionPanel';
+import { CameraCalibrationPanel } from './CameraCalibrationPanel';
 import { CameraTablesPanel } from './CameraTablesPanel';
 import { RecordingsPanel } from './RecordingsPanel';
 import { VisionPanel } from './VisionPanel';
@@ -115,6 +116,7 @@ export function VisionScreen({ c }: { c: Workspace }) {
           rid={c.rid}
         />
       )}
+      {session && <CameraCalibrationPanel c={c} />}
       {session && <CameraTablesPanel api={api} base={base} />}
       {session && (
         <RecordingsPanel key={base + ':recordings'} api={api} base={base} />
@@ -191,185 +193,188 @@ export function VisionScreen({ c }: { c: Workspace }) {
           conecta el productor de visión.
         </p>
       </VisionPanel>
-      <VisionPanel title="Escena y calibración" icon={ScanLine}>
-        <p className={styles.note}>
-          <Info aria-hidden />
-          Usa los botones para simular observaciones sobre el fotograma
-          seleccionado.
-        </p>
-        <div className={styles.formGrid}>
-          <label>
-            Mesa de la escena
-            <select
-              value={tableId}
-              onChange={(event) => setTableId(event.target.value)}
-            >
-              {tables.map((t) => (
-                <option value={t.id} key={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Fotograma
-            <select
-              value={frame}
-              onChange={(event) => setFrame(Number(event.target.value))}
-            >
-              {frames.map((f) => (
-                <option value={f.index} key={f.index}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className={`vision-scene ${styles.media}`}>
-          {videoUrl && source.kind === 'file' ? (
-            <video controls src={videoUrl} style={{ width: '100%' }} />
-          ) : (
-            <>
-              {/* Blob URLs and private camera streams cannot use the Next image optimizer. */}
-              {image && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  id="frame-image"
-                  alt="Fotograma de simulación"
-                  src={
-                    source.kind === 'camera' && /^https?:/.test(source.url)
-                      ? source.url
-                      : image
-                  }
-                />
-              )}
-              <svg
-                id="zone-canvas"
-                viewBox="0 0 1000 1000"
-                preserveAspectRatio="none"
-                style={{
-                  pointerEvents: drawing ? 'auto' : 'none',
-                  cursor: drawing ? 'crosshair' : 'default',
-                }}
-                onClick={(event) => {
-                  if (!drawing || points.length >= 20) return;
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setPoints([
-                    ...points,
-                    [
-                      (event.clientX - rect.left) / rect.width,
-                      (event.clientY - rect.top) / rect.height,
-                    ],
-                  ]);
-                }}
-              >
-                {zones.map((z) => (
-                  <polygon
-                    key={z.id}
-                    points={formatPoints(z.points)}
-                    fill="#22c55e33"
-                    stroke="#22c55e"
-                    strokeWidth="4"
-                  />
-                ))}
-                <polyline
-                  points={formatPoints(points)}
-                  fill="#f59e0b33"
-                  stroke="#f59e0b"
-                  strokeWidth="5"
-                />
-              </svg>
-            </>
-          )}
-        </div>
-        <p id="zone-hint" className={styles.muted}>
-          {drawing
-            ? points.length + ' puntos. Guarda al terminar.'
-            : 'Selecciona una mesa y dibuja su zona sobre la imagen.'}
-        </p>
-        <div className={styles.actions}>
-          <button
-            data-active={drawing}
-            onClick={() => {
-              setDrawing(true);
-              setPoints([]);
-            }}
-          >
-            <Crosshair aria-hidden /> Dibujar zona
-          </button>
-          <button
-            className={styles.primary}
-            disabled={c.busy}
-            onClick={() =>
-              void c.run(async () => {
-                await c.mutate('/zones', 'POST', { tableId, points });
-                setPoints([]);
-                setDrawing(false);
-                c.setToast('Zona guardada');
-              })
-            }
-          >
-            <Save aria-hidden /> Guardar zona
-          </button>
-          <button onClick={() => setPoints([])}>
-            <Eraser aria-hidden /> Borrar puntos
-          </button>
-        </div>
-        <div className={`${styles.actions} ${styles.scenario}`}>
-          {scenarios.map(([action, label, Icon]) => (
-            <button
-              disabled={c.busy}
-              key={action}
-              onClick={() =>
-                void c.run(async () => {
-                  const result = await c.mutate<{
-                    observation: { guests: number };
-                    result: { unattended: boolean };
-                  }>('/vision/observe', 'POST', {
-                    tableId,
-                    action,
-                    frameIndex: frame,
-                  });
-                  setObservation(
-                    'Observación simulada: ' +
-                      result.observation.guests +
-                      ' comensales · ' +
-                      (result.result.unattended
-                        ? 'Alerta enviada y mesa sin atender.'
-                        : 'Mesa actualizada.'),
-                  );
-                })
-              }
-            >
-              <Icon aria-hidden /> {label}
-            </button>
-          ))}
-        </div>
-        <div id="observation" role="status" className={styles.observation}>
-          {observation}
-        </div>
-        <h3 className={styles.zonesTitle}>
-          <Pentagon aria-hidden /> Zonas guardadas
-        </h3>
-        {zones.map((z) => (
-          <p key={z.id} className={styles.zoneRow}>
-            <span>
-              {tables.find((t) => t.id === z.tableId)?.label} ·{' '}
-              {z.points.length} puntos
-            </span>
-            <button
-              className={styles.danger}
-              onClick={() =>
-                void c.run(async () => {
-                  await c.mutate('/zones/' + z.id, 'DELETE');
-                })
-              }
-            >
-              <Trash2 aria-hidden /> Eliminar zona
-            </button>
+      <details className={`${styles.panel} ${styles.simulation}`}>
+        <summary>Simulación sin cámara (fotogramas de prueba)</summary>
+        <VisionPanel title="Escena de simulación" icon={ScanLine}>
+          <p className={styles.note}>
+            <Info aria-hidden />
+            Demo sin cámara: usa los fotogramas grabados de prueba para simular
+            observaciones. Para tu cámara real usa «Calibrar la cámara».
           </p>
-        ))}
-      </VisionPanel>
+          <div className={styles.formGrid}>
+            <label>
+              Mesa de la escena
+              <select
+                value={tableId}
+                onChange={(event) => setTableId(event.target.value)}
+              >
+                {tables.map((t) => (
+                  <option value={t.id} key={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Fotograma
+              <select
+                value={frame}
+                onChange={(event) => setFrame(Number(event.target.value))}
+              >
+                {frames.map((f) => (
+                  <option value={f.index} key={f.index}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className={`vision-scene ${styles.media}`}>
+            {videoUrl && source.kind === 'file' ? (
+              <video controls src={videoUrl} style={{ width: '100%' }} />
+            ) : (
+              <>
+                {/* Blob URLs and private camera streams cannot use the Next image optimizer. */}
+                {image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    id="frame-image"
+                    alt="Fotograma de simulación"
+                    src={
+                      source.kind === 'camera' && /^https?:/.test(source.url)
+                        ? source.url
+                        : image
+                    }
+                  />
+                )}
+                <svg
+                  id="zone-canvas"
+                  viewBox="0 0 1000 1000"
+                  preserveAspectRatio="none"
+                  style={{
+                    pointerEvents: drawing ? 'auto' : 'none',
+                    cursor: drawing ? 'crosshair' : 'default',
+                  }}
+                  onClick={(event) => {
+                    if (!drawing || points.length >= 20) return;
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setPoints([
+                      ...points,
+                      [
+                        (event.clientX - rect.left) / rect.width,
+                        (event.clientY - rect.top) / rect.height,
+                      ],
+                    ]);
+                  }}
+                >
+                  {zones.map((z) => (
+                    <polygon
+                      key={z.id}
+                      points={formatPoints(z.points)}
+                      fill="#22c55e33"
+                      stroke="#22c55e"
+                      strokeWidth="4"
+                    />
+                  ))}
+                  <polyline
+                    points={formatPoints(points)}
+                    fill="#f59e0b33"
+                    stroke="#f59e0b"
+                    strokeWidth="5"
+                  />
+                </svg>
+              </>
+            )}
+          </div>
+          <p id="zone-hint" className={styles.muted}>
+            {drawing
+              ? points.length + ' puntos. Guarda al terminar.'
+              : 'Selecciona una mesa y dibuja su zona sobre la imagen.'}
+          </p>
+          <div className={styles.actions}>
+            <button
+              data-active={drawing}
+              onClick={() => {
+                setDrawing(true);
+                setPoints([]);
+              }}
+            >
+              <Crosshair aria-hidden /> Dibujar zona
+            </button>
+            <button
+              className={styles.primary}
+              disabled={c.busy}
+              onClick={() =>
+                void c.run(async () => {
+                  await c.mutate('/zones', 'POST', { tableId, points });
+                  setPoints([]);
+                  setDrawing(false);
+                  c.setToast('Zona guardada');
+                })
+              }
+            >
+              <Save aria-hidden /> Guardar zona
+            </button>
+            <button onClick={() => setPoints([])}>
+              <Eraser aria-hidden /> Borrar puntos
+            </button>
+          </div>
+          <div className={`${styles.actions} ${styles.scenario}`}>
+            {scenarios.map(([action, label, Icon]) => (
+              <button
+                disabled={c.busy}
+                key={action}
+                onClick={() =>
+                  void c.run(async () => {
+                    const result = await c.mutate<{
+                      observation: { guests: number };
+                      result: { unattended: boolean };
+                    }>('/vision/observe', 'POST', {
+                      tableId,
+                      action,
+                      frameIndex: frame,
+                    });
+                    setObservation(
+                      'Observación simulada: ' +
+                        result.observation.guests +
+                        ' comensales · ' +
+                        (result.result.unattended
+                          ? 'Alerta enviada y mesa sin atender.'
+                          : 'Mesa actualizada.'),
+                    );
+                  })
+                }
+              >
+                <Icon aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+          <div id="observation" role="status" className={styles.observation}>
+            {observation}
+          </div>
+          <h3 className={styles.zonesTitle}>
+            <Pentagon aria-hidden /> Zonas guardadas
+          </h3>
+          {zones.map((z) => (
+            <p key={z.id} className={styles.zoneRow}>
+              <span>
+                {tables.find((t) => t.id === z.tableId)?.label} ·{' '}
+                {z.points.length} puntos
+              </span>
+              <button
+                className={styles.danger}
+                onClick={() =>
+                  void c.run(async () => {
+                    await c.mutate('/zones/' + z.id, 'DELETE');
+                  })
+                }
+              >
+                <Trash2 aria-hidden /> Eliminar zona
+              </button>
+            </p>
+          ))}
+        </VisionPanel>
+      </details>
     </div>
   );
 }
