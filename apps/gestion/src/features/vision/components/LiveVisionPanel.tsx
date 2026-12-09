@@ -142,9 +142,12 @@ function LiveFeed({ api, base, rid }: Pick<Workspace, 'api' | 'base' | 'rid'>) {
     };
   }, [api, base, rid]);
 
+  const analyzed = useLastAnalysis(api, base, showMasks);
   const frame = view.status === 'live' ? view.frame : undefined;
-  const annotated =
+  const own =
     showMasks && frame?.analysisStatus === 'ready' && frame.annotatedJpeg;
+  // En modo mesas la cámara publica el cuadro analizado aparte, cada pocos segundos.
+  const annotated = own || (showMasks && analyzed?.annotatedJpeg);
   return (
     <>
       <p role="status" className={styles.liveStatus} data-status={view.status}>
@@ -155,7 +158,9 @@ function LiveFeed({ api, base, rid }: Pick<Workspace, 'api' | 'base' | 'rid'>) {
           <p className={styles.muted}>
             {sourceName[frame.source]}
             {frame.sourceLabel ? ' · ' + frame.sourceLabel : ''}
-            {' · ' + analysisLabel[frame.analysisStatus]}
+            {frame.analysisStatus !== 'disabled'
+              ? ' · ' + analysisLabel[frame.analysisStatus]
+              : ''}
           </p>
           <div className={styles.segmented}>
             <button
@@ -175,7 +180,16 @@ function LiveFeed({ api, base, rid }: Pick<Workspace, 'api' | 'base' | 'rid'>) {
           </div>
           {showMasks && !annotated && (
             <p className={styles.muted}>
-              Mostrando la imagen original mientras llegan las máscaras.
+              {frame.analysisStatus === 'disabled'
+                ? 'Sin máscaras todavía: aparecen cuando el análisis de mesas está activo (paso 3 de «Calibrar la cámara»).'
+                : 'Mostrando la imagen original mientras llegan las máscaras.'}
+            </p>
+          )}
+          {showMasks && !own && annotated && analyzed && (
+            <p className={styles.muted}>
+              Último análisis de mesas:{' '}
+              {new Date(analyzed.capturedAt).toLocaleTimeString('es-MX')} · se
+              actualiza cada pocos segundos.
             </p>
           )}
           <div className={`vision-scene ${styles.media}`}>
@@ -194,4 +208,41 @@ function LiveFeed({ api, base, rid }: Pick<Workspace, 'api' | 'base' | 'rid'>) {
       )}
     </>
   );
+}
+
+type Analysis = { capturedAt: string; annotatedJpeg?: string };
+
+/** Último cuadro analizado por el análisis de mesas (`/vision/tables-state`). */
+function useLastAnalysis(
+  api: Workspace['api'],
+  base: string,
+  enabled: boolean,
+): Analysis | undefined {
+  const [analysis, setAnalysis] = useState<Analysis>();
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    let next: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const result = await api.request<
+          { status: 'offline' } | { status: 'ready'; state: Analysis }
+        >(base + '/vision/tables-state', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setAnalysis(result.status === 'ready' ? result.state : undefined);
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      next = setTimeout(() => void poll(), 3000);
+    }
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(next);
+    };
+  }, [api, base, enabled]);
+  return enabled ? analysis : undefined;
 }

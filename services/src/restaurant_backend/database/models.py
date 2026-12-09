@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -226,6 +227,14 @@ class VisionSource(Base):
     kind: Mapped[str] = mapped_column(String(16), default="frames")
     label: Mapped[str] = mapped_column(String(100), default="simulacion.1")
     url: Mapped[str] = mapped_column(String(500), default="")
+    # Calibración: foto de referencia tomada desde Gestión y si el análisis de mesas corre.
+    reference_jpeg: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, default=None)
+    reference_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+    analysis_active: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
 
 
 class VisionDevice(Base):

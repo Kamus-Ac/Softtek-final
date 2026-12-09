@@ -124,6 +124,7 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
   ).toContainText('Libre');
 
   await nav(page, 'Visión y zonas');
+  await page.getByText('Simulación sin cámara', { exact: false }).click();
   await expect(page.locator('#frame-image')).toBeVisible();
   await page.getByRole('button', { name: 'Dibujar zona', exact: true }).click();
   const canvas = page.locator('#zone-canvas');

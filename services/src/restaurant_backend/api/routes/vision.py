@@ -1,16 +1,23 @@
+import base64
 import json
 import re
 
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, CurrentUser, commit
 from restaurant_backend.core.errors import require
-from restaurant_backend.core.security import utcnow
+from restaurant_backend.core.security import timestamp, utcnow
 from restaurant_backend.database.models import VisionDevice, VisionEvent, VisionSource, Zone
-from restaurant_backend.schemas.inputs import EventInput, ObservationInput, SourceInput, ZoneInput
+from restaurant_backend.schemas.inputs import (
+    AnalysisInput,
+    EventInput,
+    ObservationInput,
+    SourceInput,
+    ZoneInput,
+)
 from restaurant_backend.services import (
     auth,
     catalog,
@@ -97,10 +104,79 @@ def source(rid: str, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
     row = db.get(VisionSource, rid)
     return (
-        serialize(row, exclude=("restaurant_id",))
+        serialize(row, exclude=("restaurant_id", "reference_jpeg", "reference_at", "analysis_active"))
         if row
         else {"kind": "frames", "label": "simulacion.1", "url": ""}
     )
+
+
+def _source_row(db, rid: str) -> VisionSource:
+    row = db.get(VisionSource, rid)
+    if not row:
+        row = VisionSource(restaurant_id=rid, kind="frames", label="simulacion.1", url="")
+        db.add(row)
+    return row
+
+
+def _calibration(db, rid: str) -> dict:
+    row = db.get(VisionSource, rid)
+    zones = db.scalars(select(Zone).where(Zone.restaurant_id == rid)).all()
+    has_reference = bool(row and row.reference_jpeg)
+    return {
+        "reference": {"capturedAt": timestamp(row.reference_at)}
+        if has_reference and row.reference_at
+        else None,
+        "analysisActive": bool(row and row.analysis_active),
+        "zones": len(zones),
+    }
+
+
+@router.get("/vision/calibration")
+def calibration(rid: str, db: DB, user: CurrentUser):
+    """Paso a paso de la cámara: foto de referencia, zonas y si el análisis está encendido."""
+    auth.authorize(user, rid, auth.MANAGE)
+    return _calibration(db, rid)
+
+
+@router.post("/vision/calibration/reference")
+async def take_reference(rid: str, request: Request, db: DB, user: CurrentUser):
+    """Guarda el cuadro en vivo actual como foto de referencia para marcar las mesas."""
+    auth.authorize(user, rid, auth.MANAGE)
+    require(catalog.restaurant(db, rid, lock=True).active, "Restaurante inactivo", 403)
+    frame = request.app.state.live_vision.latest(rid)
+    device = db.get(VisionDevice, frame["cameraId"]) if frame else None
+    require(
+        frame is not None and device is not None and device.active and device.restaurant_id == rid,
+        "No hay señal de la cámara; conéctala antes de tomar la foto",
+        409,
+    )
+    row = _source_row(db, rid)
+    row.reference_jpeg = base64.b64decode(frame["jpeg"])
+    row.reference_at = utcnow()
+    await commit(request, db, rid, "vision")
+    return _calibration(db, rid)
+
+
+@router.get("/vision/calibration/reference")
+def reference_image(rid: str, db: DB, user: CurrentUser):
+    auth.authorize(user, rid, auth.MANAGE)
+    row = db.get(VisionSource, rid)
+    require(row is not None and row.reference_jpeg is not None, "Aún no hay foto de referencia", 404)
+    return Response(row.reference_jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.put("/vision/calibration/analysis")
+async def set_analysis(rid: str, data: AnalysisInput, request: Request, db: DB, user: CurrentUser):
+    """Enciende o pausa el análisis de mesas; la cámara lo lee de /vision/config."""
+    auth.authorize(user, rid, auth.MANAGE)
+    catalog.restaurant(db, rid, lock=True)
+    if data.active:
+        has_zones = db.scalar(select(Zone.id).where(Zone.restaurant_id == rid).limit(1)) is not None
+        require(has_zones, "Marca al menos una zona de mesa antes de iniciar el análisis")
+    row = _source_row(db, rid)
+    row.analysis_active = data.active
+    await commit(request, db, rid, "vision")
+    return _calibration(db, rid)
 
 
 @router.put("/vision/source")

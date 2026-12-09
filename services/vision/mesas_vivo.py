@@ -196,7 +196,7 @@ class OccupancyWorker:
     def __init__(
         self,
         analyzer: FrameAnalyzer,
-        monitor: RestaurantMonitor,
+        monitor: RestaurantMonitor | None,
         *,
         every: float = 30.0,
         client: BetaClient | None = None,
@@ -206,9 +206,12 @@ class OccupancyWorker:
         decode=None,
         clock=time.monotonic,
         render_images: bool = True,
+        gestion: "GestionConfig | None" = None,
     ) -> None:
         self.analyzer = analyzer
         self.monitor = monitor
+        self.gestion = gestion
+        self.paused = False
         self.every = every
         self.client = client
         self.outbox = outbox
@@ -260,6 +263,8 @@ class OccupancyWorker:
                 from detectores import decode_rgb
 
                 rgb = decode_rgb(frame.jpeg)
+            if self.gestion is not None and not self._follow_gestion(rgb.shape[1], rgb.shape[0]):
+                return
             people, details, tables = self.analyzer.analyze(rgb)
             events = self.monitor.observe(frame.captured_at, people, frame_seq=frame.seq)
             snapshot = self.monitor.snapshot()
@@ -295,6 +300,65 @@ class OccupancyWorker:
         finally:
             with self._lock:
                 self._busy = False
+
+    def _follow_gestion(self, width: int, height: int) -> bool:
+        """Aplica lo que Gestión decidió: análisis en pausa o activo, y zonas actuales."""
+        update = self.gestion.poll(width, height)
+        if update is None:
+            return self.monitor is not None and not self.paused
+        active, zones, threshold = update
+        if not active or not zones:
+            if not self.paused:
+                self.log(
+                    "Mesas: análisis en pausa; inícialo en Gestión > Visión y zonas"
+                    if not active
+                    else "Mesas: no hay zonas de mesa; márcalas en Gestión > Visión y zonas"
+                )
+            self.paused = True
+            return False
+        if self.paused:
+            self.log(f"Mesas: análisis activo con {len(zones)} zonas")
+        self.paused = False
+        self.monitor = self.gestion.monitor(zones, threshold)
+        self.analyzer.zones = zones
+        self.analyzer._masks_size = None
+        return True
+
+
+class GestionConfig:
+    """Lee `/vision/config` en cada ciclo para seguir las zonas y el encendido de Gestión.
+
+    `poll` devuelve `None` si nada cambió, o `(activo, zonas, umbral)` si cambió.
+    Un fallo de la API conserva lo último que se supo.
+    """
+
+    def __init__(self, client: BetaClient, settings: dict, log=None) -> None:
+        self.client = client
+        self.settings = settings
+        self.log = log or (lambda message: print(message, file=sys.stderr))
+        self._key: str | None = None
+
+    def poll(self, width: int, height: int):
+        try:
+            config = self.client.config()
+        except BridgeError as error:
+            self.log(f"Mesas: no se pudo leer la configuración de Gestión ({error})")
+            return None
+        active = bool(config.get("analysisActive", True))
+        labels = [(t.get("id"), t.get("label")) for t in config.get("tables", [])]
+        key = json.dumps([active, config.get("zones"), labels, config.get("thresholdSeconds"), width, height])
+        if key == self._key:
+            return None
+        self._key = key
+        return active, zones_from_config(config, width, height), float(config["thresholdSeconds"])
+
+    def monitor(self, zones: list[TableZone], threshold: float) -> RestaurantMonitor:
+        return RestaurantMonitor(
+            zones,
+            threshold_sec=threshold,
+            occupy_after_sec=float(self.settings.get("occupy_after_sec", DEFAULT_OCCUPY_AFTER_SEC)),
+            free_after_sec=float(self.settings.get("free_after_sec", DEFAULT_FREE_AFTER_SEC)),
+        )
 
 
 def person_backend(args) -> str:
@@ -336,24 +400,20 @@ def build_pipeline(args, *, tables: bool = False):
 
 
 def build_worker(args, client: BetaClient, *, width: int, height: int) -> OccupancyWorker:
-    """Arma el analizador con las zonas y el umbral que el restaurante tiene en Gestión."""
-    config = client.config()
-    zones = zones_from_config(config, width, height)
+    """Arma el analizador; zonas, umbral y encendido se siguen leyendo de Gestión en cada ciclo."""
     settings = load_settings(args.mesas_config)
-    monitor = RestaurantMonitor(
-        zones,
-        threshold_sec=float(config["thresholdSeconds"]),
-        occupy_after_sec=float(settings.get("occupy_after_sec", DEFAULT_OCCUPY_AFTER_SEC)),
-        free_after_sec=float(settings.get("free_after_sec", DEFAULT_FREE_AFTER_SEC)),
-    )
-    analyzer = FrameAnalyzer(build_pipeline(args), zones, RoleRules.from_dict(settings.get("roles")))
-    return OccupancyWorker(
+    gestion = GestionConfig(client, settings)
+    analyzer = FrameAnalyzer(build_pipeline(args), [], RoleRules.from_dict(settings.get("roles")))
+    worker = OccupancyWorker(
         analyzer,
-        monitor,
+        None,
         every=args.mesas_cada,
         client=client,
         outbox=Outbox(args.outbox),
+        gestion=gestion,
     )
+    worker._follow_gestion(width, height)
+    return worker
 
 
 def add_model_args(parser) -> None:
