@@ -509,9 +509,32 @@ a.go-card:hover .go-card-media {
   font-weight: 600;
   letter-spacing: -0.04em;
 }
+.go-card-rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 14px;
+  font-size: 8px;
+  letter-spacing: -0.04em;
+}
+.go-card-rating strong {
+  margin-right: 2px;
+  font-weight: 600;
+}
+.go-stars {
+  display: inline-flex;
+}
+.go-stars svg {
+  width: 10px;
+  height: 10px;
+  color: rgba(26, 26, 26, 0.25);
+}
+.go-stars svg.is-on {
+  color: #f5b301;
+  fill: #f5b301;
+}
 .go-badge {
   align-self: flex-start;
-  margin-top: 1px;
   padding: 3px 6px;
   border-radius: 2px;
   color: #fff;
@@ -533,9 +556,144 @@ a.go-card:hover .go-card-media {
 .go-empty {
   color: rgba(26, 26, 26, 0.6);
 }
+/* Tablet y escritorio: mismo diseño, escalado y con rejillas en lugar de
+   carruseles cuando hay espacio. */
 @media (min-width: 768px) {
+  .public-header {
+    padding: 20px 24px;
+  }
+  .public-header .logo img {
+    width: 104px;
+    height: auto;
+  }
+  .public-header .logo span {
+    font-size: 18px;
+  }
+  .go-menu {
+    left: 16px;
+  }
+  .go-home {
+    gap: 20px;
+    margin-top: -10px;
+  }
+  .go-search {
+    max-width: 640px;
+    width: 100%;
+    align-self: center;
+    height: 52px;
+  }
+  .go-search input {
+    font-size: 16px;
+  }
   .go-carousel {
     margin-right: 0;
     padding-right: 0;
+  }
+  .go-banners {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    overflow: visible;
+  }
+  .go-banner {
+    width: auto;
+    height: 180px;
+    border-radius: 8px;
+  }
+  .go-banner-copy {
+    width: 60%;
+    gap: 10px;
+    padding: 26px 0 26px 24px;
+  }
+  .go-banner h2 {
+    font-size: 22px;
+  }
+  .go-banner p {
+    font-size: 12px;
+  }
+  .go-banner-cta {
+    padding: 8px 20px;
+    font-size: 12px;
+  }
+  .go-banner-art {
+    left: auto;
+    right: -200px;
+    width: 400px;
+    height: 400px;
+    transform: translateY(-50%);
+  }
+  .go-banner-art img {
+    padding: 130px 270px 130px 20px;
+  }
+  .go-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 8px;
+  }
+  .go-chip {
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .go-section {
+    gap: 14px;
+  }
+  .go-section > h2 {
+    font-size: 20px;
+  }
+  .go-section .go-carousel {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px 16px;
+    overflow: visible;
+  }
+  .go-card {
+    width: auto;
+    gap: 8px;
+  }
+  .go-card-media {
+    height: auto;
+    aspect-ratio: 200 / 108;
+    border-radius: 8px;
+    font-size: 56px;
+  }
+  .go-card-info {
+    gap: 5px;
+  }
+  .go-card-title {
+    height: 18px;
+    gap: 6px;
+  }
+  .go-card-title h3 {
+    font-size: 15px;
+  }
+  .go-dot {
+    width: 12px;
+    height: 12px;
+  }
+  .go-heart {
+    width: 18px;
+    height: 18px;
+  }
+  .go-card-meta,
+  .go-card-rating,
+  .go-badge {
+    font-size: 12px;
+  }
+  .go-card-rating {
+    height: 18px;
+    gap: 4px;
+  }
+  .go-stars svg {
+    width: 14px;
+    height: 14px;
+  }
+  .go-badge {
+    padding: 4px 8px;
+  }
+}
+@media (min-width: 1200px) {
+  .go-section .go-carousel {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
