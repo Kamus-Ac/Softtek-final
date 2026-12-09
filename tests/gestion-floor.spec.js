@@ -76,20 +76,38 @@ async function saveLayout(request) {
   expect(response.ok()).toBeTruthy();
 }
 
-test('sin distribución guardada no se inventa el plano de la cámara', async ({
+test('sin distribución guardada muestra una cuadrícula automática, no el plano de la cámara', async ({
   page,
+  request,
 }) => {
   await login(page);
   await page
     .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
     .click();
+  const canvas = page.getByRole('img', {
+    name: 'Plano superior de Salón (distribución automática)',
+    exact: true,
+  });
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(
-    page.getByText('Todavía no hay una distribución configurada.', {
+    page.getByText('Distribución automática: aún no se ha guardado un plano.', {
       exact: false,
     }),
   ).toBeVisible();
   await expect(page.locator('.tables .table')).toHaveCount(6);
-  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Vista 3D', exact: true }).click();
+  await expect(
+    page.getByRole('img', {
+      name: 'Plano 3D de Salón (distribución automática)',
+      exact: true,
+    }),
+  ).toHaveAttribute('data-ready', 'true');
+  // La cuadrícula es solo de lectura: no se guarda hasta editarla.
+  const headers = await fixtureHeaders(request);
+  const layout = await (
+    await request.get(path + '/floor-layout', { headers })
+  ).json();
+  expect(layout.areas).toEqual([]);
 });
 
 test('plano ortográfico usa distribución SQL, conserva lista y abre ficha', async ({

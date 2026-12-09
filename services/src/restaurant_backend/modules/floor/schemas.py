@@ -135,6 +135,14 @@ class ActiveVisitResponse(Input):
     visual: PlacesResponse | None = None
 
 
+class UpcomingReservationResponse(Input):
+    id: str
+    name: str
+    guests: int
+    starts_at: datetime
+    ends_at: datetime
+
+
 class FloorTableResponse(Input):
     id: str
     label: str
@@ -150,6 +158,7 @@ class FloorTableResponse(Input):
     active_orders: int
     active_visit: ActiveVisitResponse | None
     service_orders: list[ServiceOrderResponse]
+    upcoming_reservation: UpcomingReservationResponse | None = None
 
 
 class FloorStateResponse(Input):

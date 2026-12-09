@@ -3,7 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
 import { elapsed } from './elapsed';
-import { buildDiorama, tableColors } from './diorama';
+import { buildDiorama } from './diorama';
+import { occupancy } from './occupancy';
 import { serviceSignal, type ServiceSignal } from './service-signals';
 import { createServiceProps } from './service-props';
 import { overlaps, type BadgeRect } from './service-badges';
@@ -152,7 +153,6 @@ export function createFloorScene({
     operation?: FloorTable;
     signal: ServiceSignal;
   }[] = [];
-  const colors = tableColors;
   let detailedId = '';
   let lastNow = NaN;
   let labelsEnabled = true;
@@ -200,10 +200,8 @@ export function createFloorScene({
     const table = tables.find((row) => row.id === placement.tableId);
     if (!table) continue;
     const operation = operations.find((row) => row.id === table.id);
-    const color =
-      operation?.availability !== 'ready' && operation?.availability
-        ? '#b3b7b2'
-        : colors[table.status] || '#d4d8d1';
+    // Mismo color de ocupación que la maqueta 3D y la lista.
+    const color = occupancy(table, operation).color;
     if (!is3D) {
       const geometry =
         placement.shape === 'round'
@@ -239,7 +237,14 @@ export function createFloorScene({
           toneMapped: false,
         }),
       );
-      sprite.position.set(placement.x, is3D ? 2.5 : 0.3, placement.z);
+      // En 2D la etiqueta va debajo de la mesa para no tapar su color.
+      sprite.position.set(
+        placement.x,
+        is3D ? 2.5 : 0.3,
+        is3D
+          ? placement.z
+          : placement.z + Math.max(placement.width, placement.depth) / 2 + 0.3,
+      );
       scene.add(sprite);
       labelRows.push({
         sprite,
@@ -297,8 +302,8 @@ export function createFloorScene({
         ? Math.min(256, canvas.clientWidth - 24)
         : is3D
           ? 108
-          : 144;
-      const height = detail ? width / 2 : is3D ? 27 : 36;
+          : 168;
+      const height = detail ? width / 2 : is3D ? 27 : 42;
       const worldPerPixel =
         camera instanceof THREE.OrthographicCamera
           ? (camera.top - camera.bottom) /
@@ -354,10 +359,13 @@ export function createFloorScene({
         ctx.font = '28px system-ui';
         const status = row.signal.label;
         ctx.fillText(status, 256, 90, 480);
+        const state = occupancy(table, operation);
         ctx.fillText(
-          table.status === 'free'
-            ? 'Sin visita activa'
-            : 'En mesa: ' +
+          state.kind === 'reserved'
+            ? state.label.replace('Reserva próxima', 'Reserva')
+            : table.status === 'free'
+              ? 'Sin visita activa'
+              : 'En mesa: ' +
                 elapsed(
                   operation?.activeVisit?.openedAt || operation?.occupiedAt,
                   now,
@@ -385,9 +393,21 @@ export function createFloorScene({
         ctx.font = '700 68px system-ui';
         ctx.fillText(table.label.slice(0, 24), 256, 64, 476);
       } else {
+        const state = occupancy(table, operation);
+        ctx.fillStyle = '#ffffffe6';
+        ctx.beginPath();
+        ctx.roundRect(24, 6, 432, 108, 22);
+        ctx.fill();
         ctx.fillStyle = '#17261d';
-        ctx.font = '600 52px system-ui';
-        ctx.fillText(table.label.slice(0, 24), 240, 60, 416);
+        ctx.font = '600 46px system-ui';
+        ctx.fillText(table.label.slice(0, 24), 240, 40, 416);
+        ctx.fillStyle = state.color;
+        ctx.beginPath();
+        ctx.arc(64, 88, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#33443a';
+        ctx.font = '500 32px system-ui';
+        ctx.fillText(state.short, 250, 88, 360);
       }
       row.texture.needsUpdate = true;
     }

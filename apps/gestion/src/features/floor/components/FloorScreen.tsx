@@ -10,6 +10,7 @@ import { FloorServiceBoard } from './FloorServiceBoard';
 import { useFloorState } from '../hooks/use-floor-state';
 import { serviceQueue } from '../service-signals';
 import { elapsed } from '../elapsed';
+import { occupancy } from '../occupancy';
 import { ServiceIcon } from './ServiceIcon';
 import { useCameraTables } from '@/features/vision/hooks/use-camera-tables';
 import { CameraFloorStrip } from '@/features/vision/components/CameraFloorStrip';
@@ -184,6 +185,7 @@ export function FloorScreen({ c }: { c: Workspace }) {
               ['dining', 'Comiendo · confirmado'],
               ['finishing', 'Terminando · confirmado'],
               ['bill', 'Cuenta'],
+              ['reserved', 'Reserva próxima'],
             ].map(([kind, label]) => (
               <span className={'signal-' + kind} key={kind}>
                 <ServiceIcon kind={kind} /> {label}
@@ -233,6 +235,7 @@ export function FloorScreen({ c }: { c: Workspace }) {
               (row) => row.id === table.id,
             );
             const visit = operation?.activeVisit;
+            const state = occupancy(table, operation);
             return (
               <button
                 id={'entity-' + table.id}
@@ -241,6 +244,8 @@ export function FloorScreen({ c }: { c: Workspace }) {
                   table.status +
                   ' signal-' +
                   signal.kind +
+                  ' occupancy-' +
+                  state.kind +
                   (c.targetId === table.id ? ' focused-entity' : '') +
                   (nextId === table.id ? ' is-next' : '')
                 }
@@ -260,7 +265,16 @@ export function FloorScreen({ c }: { c: Workspace }) {
                   <ServiceIcon kind={signal.kind} /> {signal.label}
                 </strong>
                 <span className="floor-table-state">
-                  {labels[table.status]}
+                  <span
+                    className="floor-occupancy-dot"
+                    style={{ background: state.color }}
+                    aria-hidden="true"
+                  />
+                  {state.kind === 'occupied' && table.status !== 'occupied'
+                    ? state.label +
+                      ' · ' +
+                      (labels[table.status] || table.status)
+                    : state.label}
                 </span>
                 <span className="floor-table-detail">{signal.detail}</span>
                 {operation?.availability &&

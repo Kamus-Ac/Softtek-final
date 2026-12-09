@@ -1,10 +1,11 @@
 import json
+from datetime import timedelta
 
 from sqlalchemy import func, select
 
 from restaurant_backend.core.errors import require
 from restaurant_backend.core.security import aware, timestamp, utcnow
-from restaurant_backend.database.models import Order, TableVisit, User
+from restaurant_backend.database.models import Order, Reservation, TableVisit, User
 from restaurant_backend.modules.floor.models import (
     FloorLayout,
     MealProgress,
@@ -15,6 +16,7 @@ from restaurant_backend.modules.floor.models import (
 from restaurant_backend.modules.kitchen.production_models import KitchenLineState
 from restaurant_backend.modules.ordering.models import OrderState
 from restaurant_backend.services import auth, catalog
+from restaurant_backend.services.reservations import booking_instant
 
 
 def layout(db, rid):
@@ -54,8 +56,38 @@ def save_layout(db, rid, data, user):
     return layout(db, rid)
 
 
+# Ventana en la que una reserva confirmada se anuncia en el plano como próxima.
+UPCOMING_RESERVATION_WINDOW = timedelta(hours=3)
+
+
+def upcoming_reservations(db, rid, now):
+    """Siguiente reserva confirmada por mesa: en curso o que empieza dentro de la ventana."""
+    upcoming = {}
+    # SQLite guarda la hora de pared de CDMX sin zona: el filtro SQL solo acota
+    # con margen y la comparación exacta usa el instante real de la reserva.
+    margin = timedelta(days=1)
+    for row in db.scalars(
+        select(Reservation)
+        .where(
+            Reservation.restaurant_id == rid,
+            Reservation.status == "confirmed",
+            Reservation.ends_at > now - margin,
+            Reservation.starts_at <= now + UPCOMING_RESERVATION_WINDOW + margin,
+        )
+        .order_by(Reservation.starts_at)
+    ):
+        if (
+            booking_instant(row.ends_at) > now
+            and booking_instant(row.starts_at) <= now + UPCOMING_RESERVATION_WINDOW
+        ):
+            upcoming.setdefault(row.table_id, row)
+    return upcoming
+
+
 def state(db, rid):
+    now = utcnow()
     tables = catalog.tables(db, rid)
+    reservations = upcoming_reservations(db, rid, now)
     service_orders = {}
     quantities = {
         oid: (ready, served)
@@ -147,6 +179,7 @@ def state(db, rid):
         control, waiter_name = controls.get(table.id, (None, None))
         visit = active.get(table.id)
         info = details.get(visit.id) if visit else None
+        booking = reservations.get(table.id)
         result.append(
             {
                 "id": table.id,
@@ -162,6 +195,15 @@ def state(db, rid):
                 "controlRevision": control.revision if control else 0,
                 "activeOrders": len(service_orders.get(table.id, [])),
                 "serviceOrders": service_orders.get(table.id, []),
+                "upcomingReservation": {
+                    "id": booking.id,
+                    "name": booking.customer_name,
+                    "guests": booking.guests,
+                    "startsAt": timestamp(booking_instant(booking.starts_at)),
+                    "endsAt": timestamp(booking_instant(booking.ends_at)),
+                }
+                if booking
+                else None,
                 "activeVisit": {
                     "id": visit.id,
                     "openedAt": timestamp(visit.opened_at),
@@ -189,7 +231,7 @@ def state(db, rid):
                 else None,
             }
         )
-    return {"schemaVersion": 1, "serverNow": timestamp(utcnow()), "tables": result}
+    return {"schemaVersion": 1, "serverNow": timestamp(now), "tables": result}
 
 
 def update_guests(db, rid, visit_id, data, user):
