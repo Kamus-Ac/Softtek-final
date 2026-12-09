@@ -112,6 +112,10 @@ class ZoneInput(Input):
     points: list[tuple[Coordinate, Coordinate]] = Field(min_length=3, max_length=20)
 
 
+class AnalysisInput(Input):
+    active: bool
+
+
 class ObservationInput(Input):
     table_id: str
     action: Literal["arrive", "wait", "attend", "dish"]

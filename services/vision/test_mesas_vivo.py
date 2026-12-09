@@ -177,6 +177,84 @@ class WorkerTests(unittest.TestCase):
         self.assertTrue(worker.submit(Frame(0, 1_765_000_000.0), block=True))
         self.assertEqual(worker.stats["errors"], 1)
 
+    def test_worker_follows_start_pause_and_new_zones_from_gestion(self):
+        from mesas_vivo import GestionConfig
+
+        class ConfigClient(FakeClient):
+            def __init__(self):
+                super().__init__()
+                self.settings = {
+                    "thresholdSeconds": 900,
+                    "tables": [{"id": "t1", "label": "Mesa 1"}, {"id": "t2", "label": "Mesa 2"}],
+                    "zones": [],
+                    "analysisActive": False,
+                }
+
+            def config(self):
+                return self.settings
+
+        rgb = np.zeros((H, W, 3), dtype=np.uint8)
+        client = ConfigClient()
+        pipeline = FakePipeline([Detection("person", SEATED, 0.95)])
+        ticks = iter(range(0, 10_000, 30))
+        logs = []
+        worker = OccupancyWorker(
+            FrameAnalyzer(pipeline, [], RoleRules()),
+            None,
+            every=30,
+            client=client,
+            outbox=FakeOutbox(),
+            log=logs.append,
+            decode=lambda _jpeg: rgb,
+            clock=lambda: next(ticks),
+            gestion=GestionConfig(client, {}, log=logs.append),
+        )
+        t0 = 1_765_000_000.0
+
+        def states():
+            return [b for p, _m, b in client.calls if p.endswith("/tables-state")]
+
+        # En pausa: no se analiza ni se publica estado.
+        self.assertTrue(worker.submit(Frame(0, t0), block=True))
+        self.assertEqual(states(), [])
+        self.assertTrue(worker.paused)
+
+        # Gestión marca la zona de la mesa 1 e inicia el análisis, sin reiniciar.
+        zone = [[x / W, y / H] for x, y in ZONE_A.polygon]
+        client.settings = {
+            **client.settings,
+            "zones": [{"tableId": "t1", "points": zone}],
+            "analysisActive": True,
+        }
+        self.assertTrue(worker.submit(Frame(1, t0 + 30), block=True))
+        self.assertEqual([t["tableId"] for t in states()[-1]["tables"]], ["t1"])
+
+        # Se agrega la mesa 2; un cambio de estado de mesa no reinicia los tiempos.
+        zone_b = [[x / W, y / H] for x, y in ZONE_B.polygon]
+        client.settings = {
+            **client.settings,
+            "zones": [{"tableId": "t1", "points": zone}, {"tableId": "t2", "points": zone_b}],
+        }
+        self.assertTrue(worker.submit(Frame(2, t0 + 60), block=True))
+        self.assertEqual([t["tableId"] for t in states()[-1]["tables"]], ["t1", "t2"])
+        monitor = worker.monitor
+        client.settings = {
+            **client.settings,
+            "tables": [
+                {"id": "t1", "label": "Mesa 1", "status": "occupied"},
+                {"id": "t2", "label": "Mesa 2"},
+            ],
+        }
+        self.assertTrue(worker.submit(Frame(3, t0 + 90), block=True))
+        self.assertIs(worker.monitor, monitor)
+
+        # Pausa otra vez.
+        client.settings = {**client.settings, "analysisActive": False}
+        published = len(states())
+        self.assertTrue(worker.submit(Frame(4, t0 + 120), block=True))
+        self.assertEqual(len(states()), published)
+        self.assertEqual(worker.stats["errors"], 0)
+
 
 class TableFilterTests(unittest.TestCase):
     def test_drops_huge_and_containing_tables(self):

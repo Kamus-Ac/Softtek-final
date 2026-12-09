@@ -7,7 +7,10 @@ import { restaurantColor, restaurantLogo } from '../utils/visuals';
 /** Calificación fija para la demo: la API aún no guarda reseñas. */
 const DEMO_RATING = 5;
 
-/** Tarjeta del directorio. Solo es enlace si el restaurante tiene página publicada. */
+/**
+ * Tarjeta del directorio. Todas llevan al perfil del restaurante (menú, aforo y
+ * reserva); «Próximamente» solo indica que aún no publica su página digital.
+ */
 export function RestaurantCard({ restaurant: r }: { restaurant: Restaurant }) {
   const logo = restaurantLogo(r.name);
   const color = restaurantColor(r.slug);
@@ -55,7 +58,7 @@ export function RestaurantCard({ restaurant: r }: { restaurant: Restaurant }) {
       </div>
     </>
   );
-  return r.published ? (
+  return (
     <Link
       href={'/' + r.slug}
       className="go-card"
@@ -63,7 +66,5 @@ export function RestaurantCard({ restaurant: r }: { restaurant: Restaurant }) {
     >
       {body}
     </Link>
-  ) : (
-    <article className="go-card is-disabled">{body}</article>
   );
 }

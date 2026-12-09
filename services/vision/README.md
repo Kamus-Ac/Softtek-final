@@ -321,7 +321,9 @@ Medido el 7 de diciembre de 2026 en un Intel Core i3-1115G4 (4 hilos, 7.6 GB, si
 
 ### 2. Calibrar las mesas una sola vez
 
-Toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada un 15 % a los lados y un 25 % arriba y abajo para incluir sillas y comensales. Si se le escapa una mesa, baja `--umbral-mesa` (por defecto 0.3). Se descartan las "mesas" que ocupan más del 20 % del cuadro (`--mesa-max`) y las que contienen casi por completo a otra; la salida JSON incluye la caja, el score y la fracción del cuadro de cada mesa.
+**Desde Gestión (lo normal):** con `live.py --mesas` corriendo, abre **Gestión > Visión y zonas > Calibrar la cámara** y sigue los tres pasos: 1) **Tomar foto de referencia** guarda el cuadro en vivo de ese momento (puedes repetirla); 2) elige cada mesa y marca su zona con clics sobre esa foto; 3) **Iniciar análisis**. `live.py` arranca en pausa y lee `/vision/config` en cada ciclo (`analysisActive` y las zonas), así que iniciar, pausar o cambiar zonas no requiere reiniciarlo. Con el análisis activo, el botón **Máscaras** del visor en vivo muestra el último cuadro analizado.
+
+**Propuesta automática (opcional, por línea de comandos):** toma un JPEG del salón desde la posición fija de la cámara (por ejemplo, guarda `http://127.0.0.1:5513/liveview.jpg`). Detectron2 detecta las mesas y propone una zona por mesa: su caja ampliada un 15 % a los lados y un 25 % arriba y abajo para incluir sillas y comensales. Si se le escapa una mesa, baja `--umbral-mesa` (por defecto 0.3). Se descartan las "mesas" que ocupan más del 20 % del cuadro (`--mesa-max`) y las que contienen casi por completo a otra; la salida JSON incluye la caja, el score y la fracción del cuadro de cada mesa.
 
 ```bash
 proyecto=/mnt/c/Users/acman/Desktop/Softtek-final
