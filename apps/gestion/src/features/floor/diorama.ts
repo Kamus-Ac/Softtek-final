@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
 import { seatingPlan } from './visual-service';
+import { occupancy } from './occupancy';
 
 type Pose = {
   x: number;
@@ -13,13 +14,6 @@ type Pose = {
   sz?: number;
   color?: string;
   id?: string;
-};
-export const tableColors: Record<string, string> = {
-  free: '#7caf94',
-  occupied: '#d7ac66',
-  ordered: '#a89aca',
-  waiting: '#db8d73',
-  bill: '#80aab7',
 };
 
 function roundedBox(
@@ -184,10 +178,9 @@ export function buildDiorama(
     const table = tables.find((row) => row.id === placement.tableId);
     if (!table) continue;
     const operation = operations.find((row) => row.id === table.id);
-    const unavailable = operation && operation.availability !== 'ready';
-    const color = unavailable
-      ? '#a2aaa3'
-      : tableColors[table.status] || '#a2aaa3';
+    const state = occupancy(table, operation);
+    const unavailable = state.kind === 'cleaning' || state.kind === 'blocked';
+    const color = state.color;
     const yaw = -THREE.MathUtils.degToRad(placement.rotation);
     const top = {
       x: placement.x,

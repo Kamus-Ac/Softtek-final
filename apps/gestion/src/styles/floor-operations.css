@@ -653,3 +653,31 @@ button.camera-chip {
   background: var(--ui-danger-bg);
   color: var(--ui-danger);
 }
+
+/* Ocupación compartida por la lista, la vista 2D y la maqueta 3D. */
+.floor-occupancy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+.floor-occupancy-legend > span,
+.floor-table-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.floor-occupancy-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+}
+.signal-reserved {
+  --signal-fill: #5a6bb0;
+  --signal: light-dark(#4a5aa0, #b9c4f5);
+  --tint: light-dark(#eef0fb, #272b40);
+}

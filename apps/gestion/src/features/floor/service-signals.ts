@@ -1,6 +1,91 @@
 import type { Table } from '@/types/domain';
 import type { FloorTable, ServiceOrder } from './types';
 
+// La ocupación vive aquí (sin imports en tiempo de ejecución) para que las
+// pruebas de Node carguen este módulo; occupancy.ts la reexporta.
+export type OccupancyKind =
+  'free' | 'reserved' | 'occupied' | 'cleaning' | 'blocked';
+
+/** Un único color por ocupación para la vista 2D, la maqueta 3D y la lista. */
+export const occupancyColors: Record<OccupancyKind, string> = {
+  free: '#7caf94',
+  reserved: '#7f8fd1',
+  occupied: '#d7ac66',
+  cleaning: '#b3b7b2',
+  blocked: '#a2aaa3',
+};
+
+export interface Occupancy {
+  kind: OccupancyKind;
+  label: string;
+  /** Texto corto para el plano, p. ej. "Reservada 20:30". */
+  short: string;
+  color: string;
+  reservation: FloorTable['upcomingReservation'] | null;
+}
+
+const clock = new Intl.DateTimeFormat('es-MX', {
+  timeZone: 'America/Mexico_City',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+export function reservationTime(value: string) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? clock.format(date) : '';
+}
+
+/**
+ * Ocupación derivada de la misma fuente en todas las vistas: una mesa con
+ * visita abierta o estado distinto de libre está ocupada; si está libre y
+ * tiene una reserva confirmada próxima, se muestra como reservada.
+ */
+export function occupancy(table: Table, operation?: FloorTable): Occupancy {
+  const op = operation || (table as Partial<FloorTable>);
+  const reservation = op.upcomingReservation || null;
+  if (op.availability === 'cleaning' || op.availability === 'blocked') {
+    const label = op.availability === 'cleaning' ? 'En limpieza' : 'Bloqueada';
+    return {
+      kind: op.availability,
+      label,
+      short: label,
+      color: occupancyColors[op.availability],
+      reservation,
+    };
+  }
+  if (table.status !== 'free' || !!op.activeVisit)
+    return {
+      kind: 'occupied',
+      label: 'Ocupada',
+      short: 'Ocupada',
+      color: occupancyColors.occupied,
+      reservation,
+    };
+  if (reservation) {
+    const time = reservationTime(reservation.startsAt);
+    return {
+      kind: 'reserved',
+      label:
+        'Reserva próxima' +
+        (time ? ' · ' + time : '') +
+        ' · ' +
+        reservation.guests +
+        (reservation.guests === 1 ? ' persona' : ' personas'),
+      short: 'Reservada' + (time ? ' ' + time : ''),
+      color: occupancyColors.reserved,
+      reservation,
+    };
+  }
+  return {
+    kind: 'free',
+    label: 'Libre',
+    short: 'Libre',
+    color: occupancyColors.free,
+    reservation,
+  };
+}
+
 export const signalPalette: Record<string, string> = {
   clearing: '#986b38',
   missing: '#b18333',
@@ -15,6 +100,7 @@ export const signalPalette: Record<string, string> = {
   served: '#448268',
   unknown: '#727b78',
   free: '#789582',
+  reserved: occupancyColors.reserved,
   cleaning: '#8a7768',
   blocked: '#727b78',
 };
@@ -173,6 +259,21 @@ export function serviceSignal(
     detail =
       'No se conoce el avance de comida. Puedes confirmarlo manualmente.';
     since = served[served.length - 1].updatedAt;
+  } else if (occupancy(table, op as FloorTable).kind === 'reserved') {
+    const booking = op.upcomingReservation!;
+    kind = 'reserved';
+    label = 'Reserva próxima';
+    verb = 'Ver mesa';
+    priority = 8.5;
+    detail =
+      occupancy(table, op as FloorTable).label.replace(
+        'Reserva próxima · ',
+        '',
+      ) +
+      ' · ' +
+      booking.name +
+      '. Mantén la mesa libre para su llegada.';
+    since = booking.startsAt;
   } else if (table.status === 'free') {
     kind = 'free';
     label = 'Disponible';

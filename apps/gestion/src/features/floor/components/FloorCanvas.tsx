@@ -17,6 +17,7 @@ import { elapsed } from '../elapsed';
 import { labels } from '@/config/navigation';
 import { serviceSignal } from '../service-signals';
 import { ServiceVisualLegend } from './ServiceVisualLegend';
+import { occupancy, occupancyColors } from '../occupancy';
 
 const NO_OPERATIONS: FloorTable[] = [];
 export default function FloorCanvas({
@@ -135,7 +136,10 @@ export default function FloorCanvas({
               <strong>{area.name}</strong>
             </div>
             <span className="floor-scene-badge">
-              {mode.toUpperCase()} · Distribución manual
+              {mode.toUpperCase()} ·{' '}
+              {area.id === 'auto'
+                ? 'Distribución automática'
+                : 'Distribución manual'}
             </span>
           </div>
           {stale && (
@@ -238,6 +242,30 @@ export default function FloorCanvas({
           Pulsa una mesa para abrir su ficha.
         </p>
       )}
+      {!error && (
+        <div
+          className="floor-occupancy-legend"
+          aria-label="Estado de las mesas"
+        >
+          {(
+            [
+              ['free', 'Libre'],
+              ['reserved', 'Reserva próxima'],
+              ['occupied', 'Ocupada'],
+              ['blocked', 'En limpieza o bloqueada'],
+            ] as const
+          ).map(([kind, label]) => (
+            <span key={kind}>
+              <span
+                className="floor-occupancy-dot"
+                style={{ background: occupancyColors[kind] }}
+                aria-hidden="true"
+              />
+              {label}
+            </span>
+          ))}
+        </div>
+      )}
       {!!viewNotice && (
         <p role="status" className="floor-help">
           {viewNotice}
@@ -290,11 +318,15 @@ export default function FloorCanvas({
             </span>
           )}
           <span>
-            {selectedOperation?.availability === 'blocked'
-              ? 'Bloqueada'
-              : selectedOperation?.availability === 'cleaning'
-                ? 'En limpieza'
-                : labels[selectedTable.status] || selectedTable.status}
+            {(() => {
+              const state = occupancy(selectedTable, selectedOperation);
+              return state.kind === 'occupied' &&
+                selectedTable.status !== 'occupied'
+                ? state.label +
+                    ' · ' +
+                    (labels[selectedTable.status] || selectedTable.status)
+                : state.label;
+            })()}
           </span>
           <span>
             En mesa:{' '}

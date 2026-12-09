@@ -1,12 +1,13 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { Box, Eye, EyeOff, Grid2X2, MapPin, Pencil } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { useFloorLayout } from '../hooks/use-floor-layout';
 import { manager } from '@/config/navigation';
 import type { FloorLayout, FloorState } from '../types';
+import { automaticLayout } from '../occupancy';
 
 const FloorCanvas = dynamic(() => import('./FloorCanvas'), {
   ssr: false,
@@ -55,10 +56,22 @@ export function FloorPlanPanel({
   const [focusTableId, setFocusTableId] = useState('');
   const [editing, setEditing] = useState<FloorLayout | null>(null);
   const result = useFloorLayout(c);
+  const tables = useMemo(
+    () => operations?.tables || c.data.tables || [],
+    [operations, c.data.tables],
+  );
+  // Sin distribución guardada, 2D y 3D usan una cuadrícula provisional con
+  // todas las mesas; la gerencia puede editarla y guardarla como definitiva.
+  const empty = !!result.layout && !result.layout.areas.length;
+  // Memorizado: un área nueva en cada render reiniciaría el visor.
+  const automatic = useMemo(
+    () => (empty ? automaticLayout(tables) : null),
+    [empty, tables],
+  );
+  const layout = automatic || result.layout;
   const area =
-    result.layout?.areas.find((row) => row.id === areaId) ||
-    result.layout?.areas[0];
-  const recommendationArea = result.layout?.areas.find((row) =>
+    layout?.areas.find((row) => row.id === areaId) || layout?.areas[0];
+  const recommendationArea = layout?.areas.find((row) =>
     row.tables.some((table) => table.tableId === recommendedId),
   );
   return (
@@ -91,7 +104,7 @@ export function FloorPlanPanel({
               !result.layout ||
               !!result.error
             }
-            onClick={() => setEditing(structuredClone(result.layout!))}
+            onClick={() => setEditing(structuredClone(layout!))}
           >
             <Pencil aria-hidden="true" /> Editar distribución
           </button>
@@ -170,7 +183,7 @@ export function FloorPlanPanel({
                   value={area.id}
                   onChange={(event) => setAreaId(event.target.value)}
                 >
-                  {result.layout!.areas.map((row) => (
+                  {layout!.areas.map((row) => (
                     <option key={row.id} value={row.id}>
                       {row.name}
                     </option>
@@ -180,7 +193,7 @@ export function FloorPlanPanel({
               <FloorCanvas
                 key={area.id + '/' + mode + '/' + focusTableId}
                 area={area}
-                tables={operations?.tables || c.data.tables || []}
+                tables={tables}
                 operations={operations?.tables}
                 now={now}
                 thresholdSeconds={thresholdSeconds}
@@ -190,9 +203,11 @@ export function FloorPlanPanel({
                 onSelect={onSelect}
               />
               <p className="floor-help">
-                Distribución configurada manualmente · revisión{' '}
-                {result.layout!.revision}. Las mesas sin colocación siguen en la
-                lista.
+                {automatic
+                  ? 'Distribución automática: aún no se ha guardado un plano. Usa Editar distribución para colocar las mesas como en el salón.'
+                  : 'Distribución configurada manualmente · revisión ' +
+                    result.layout!.revision +
+                    '. Las mesas sin colocación siguen en la lista.'}
               </p>
             </>
           ) : (

@@ -80,6 +80,7 @@ import {
   overlaps,
 } from '../apps/gestion/src/features/floor/service-badges.ts';
 import {
+  occupancy,
   serviceSignal,
   serviceQueue,
 } from '../apps/gestion/src/features/floor/service-signals.ts';
@@ -251,4 +252,32 @@ test('sin fecha o sin órdenes no inventa urgencia; no asigna mesas no disponibl
       .kind,
     'free',
   );
+});
+
+test('2D, 3D y lista comparten ocupación: libre, reservada u ocupada', () => {
+  const reservation = {
+    id: 'r1',
+    name: 'Ana',
+    guests: 2,
+    startsAt: '2026-12-03T20:30:00Z',
+    endsAt: '2026-12-03T22:00:00Z',
+  };
+  const free = table('1', { status: 'free', activeVisit: null });
+  assert.equal(occupancy(free).kind, 'free');
+  assert.equal(serviceSignal(free, now, 120).kind, 'free');
+
+  const booked = { ...free, upcomingReservation: reservation };
+  assert.equal(occupancy(booked).kind, 'reserved');
+  assert.equal(occupancy(booked).short, 'Reservada 14:30');
+  assert.equal(serviceSignal(booked, now, 120).kind, 'reserved');
+  assert.notEqual(occupancy(booked).color, occupancy(free).color);
+
+  // Una visita abierta manda sobre la reserva, aunque el estado diga libre.
+  const seated = { ...booked, activeVisit: { id: 'v', openedAt: ago(60) } };
+  assert.equal(occupancy(seated).kind, 'occupied');
+  for (const status of ['occupied', 'ordered', 'waiting', 'bill'])
+    assert.equal(occupancy(table('2', { status })).kind, 'occupied');
+
+  const blocked = { ...booked, availability: 'blocked' };
+  assert.equal(occupancy(blocked).kind, 'blocked');
 });

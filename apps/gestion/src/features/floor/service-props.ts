@@ -3,6 +3,7 @@ import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
 import { seatingPlan } from './visual-service';
 import { serviceQueue, serviceSignal } from './service-signals';
+import { occupancy } from './occupancy';
 import { paintServiceGlyph } from './service-glyph';
 import { layoutServiceBadges, type BadgeRect } from './service-badges';
 
@@ -141,11 +142,7 @@ export function createServiceProps(
         stats.waiting++;
       }
     }
-    if (
-      table.status === 'free' &&
-      (!operation?.availability || operation.availability === 'ready')
-    )
-      continue;
+    if (occupancy(table, operation).kind === 'free') continue;
     const canvas = document.createElement('canvas');
     canvas.width = 192;
     canvas.height = 260;
