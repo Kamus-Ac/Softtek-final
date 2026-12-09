@@ -33,18 +33,25 @@ async function get<T>(path: string): Promise<T> {
 }
 export const getRestaurant = (slug: string) =>
   get<Restaurant>('/public/restaurants/' + encodeURIComponent(slug));
-export const getDirectory = (
+/**
+ * Directorio público. Una API anterior ignora `include_unpublished` y no manda
+ * `published`, pero entonces solo devuelve restaurantes publicados: por eso el
+ * valor ausente cuenta como publicado.
+ */
+export const getDirectory = async (
   filters: Record<string, string> = {},
   { includeUnpublished = false } = {},
 ) =>
-  get<Restaurant[]>(
-    '/public/restaurants?' +
-      new URLSearchParams(
-        includeUnpublished
-          ? { ...filters, include_unpublished: 'true' }
-          : filters,
-      ),
-  );
+  (
+    await get<Restaurant[]>(
+      '/public/restaurants?' +
+        new URLSearchParams(
+          includeUnpublished
+            ? { ...filters, include_unpublished: 'true' }
+            : filters,
+        ),
+    )
+  ).map((r) => ({ ...r, published: r.published ?? true }));
 export const getAvailability = (slug: string, query: string) =>
   get<AvailableTable[]>(
     '/public/restaurants/' +
