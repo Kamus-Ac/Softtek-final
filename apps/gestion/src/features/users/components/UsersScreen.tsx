@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Panel } from '@/components/ui/Controls';
 import { labels } from '@/config/navigation';
@@ -9,7 +10,13 @@ export function UsersScreen({ c }: { c: Workspace }) {
     <Panel
       title="Equipo y permisos"
       actions={
-        <button onClick={() => c.setModal({ kind: 'user' })}>+ Usuario</button>
+        <button
+          className="header-control header-primary"
+          aria-label="+ Usuario"
+          onClick={() => c.setModal({ kind: 'user' })}
+        >
+          <Plus className="size-4" aria-hidden="true" /> Usuario
+        </button>
       }
     >
       {team.map((u) => (

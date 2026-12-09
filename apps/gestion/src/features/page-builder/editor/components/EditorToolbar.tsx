@@ -52,14 +52,13 @@ export function EditorToolbar({
           <Icon name="back" />
         </button>
         <Image
-          className={styles.wordmark}
-          src="/zomak-white.svg"
-          width={102}
-          height={26}
+          className={styles.wordmark + ' zomak-wordmark'}
+          src="/zomak-wordmark.svg"
+          width={97}
+          height={35}
           alt="Zomak"
           unoptimized
         />
-        <span className={styles.divider} />
         <span className={styles.restaurant} title={restaurant}>
           {restaurant}
         </span>

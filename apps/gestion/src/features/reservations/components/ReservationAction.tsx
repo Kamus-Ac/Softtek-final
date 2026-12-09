@@ -55,6 +55,7 @@ export function ReservationAction({
       )}
       <div className="actions">
         <button
+          className={arrival ? 'action-success' : 'action-danger'}
           disabled={saving || review || c.offline || !reservation.version}
           onClick={() => {
             setSaving(true);

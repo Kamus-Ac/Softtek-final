@@ -7,6 +7,7 @@ import type {
 } from '@/types/domain';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Modal } from '@/components/ui/Modal';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { errorMessage } from '@/lib/format';
 
 const id = () => crypto.randomUUID().slice(0, 8);
@@ -99,7 +100,12 @@ export function ProductOptionsEditor({
           Revisión {revision}. Un grupo obligatorio sin opciones activas impide
           pedir el platillo.
         </p>
-        {!loaded && !error && <p role="status">Cargando opciones…</p>}
+        {!loaded && !error && (
+          <LoadingState
+            title={'Consultando variantes y extras de ' + product.name}
+            shape="list"
+          />
+        )}
         {groups.map((group, index) => (
           <fieldset className="options-group" key={group.id}>
             <legend>
@@ -280,9 +286,14 @@ export function ProductOptionsEditor({
           </button>
         </div>
         {error && (
-          <p role="alert" className="error">
+          <Notice
+            tone="error"
+            title={
+              'No se pudieron cargar o guardar las opciones de ' + product.name
+            }
+          >
             {error}
-          </p>
+          </Notice>
         )}
         <button
           type="button"

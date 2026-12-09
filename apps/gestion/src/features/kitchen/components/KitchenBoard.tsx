@@ -106,15 +106,13 @@ export function KitchenBoard({
   };
   return (
     <section className="kitchen-screen" aria-label="Tablero de Cocina">
-      <div className="kitchen-heading">
-        <div>
-          <h2>Tickets de preparación</h2>
-          <p>
-            Prepara y entrega unidades de platillos y extras. El ticket conserva
-            sus notas y cantidades vendidas.
-          </p>
-        </div>
-        <button disabled={c.loading || c.offline} onClick={c.refresh}>
+      <div className="panel-head">
+        <h2>Tickets de preparación</h2>
+        <button
+          className="header-control"
+          disabled={c.loading || c.offline}
+          onClick={c.refresh}
+        >
           Actualizar Cocina
         </button>
       </div>
@@ -157,21 +155,11 @@ export function KitchenBoard({
           </button>
         )}
       </div>
-      {c.offline && (
-        <p role="note">
-          Sin conexión. Los tickets consultados quedan en lectura.
-        </p>
-      )}
-      {c.error && <p role="alert">No se pudo actualizar Cocina. {c.error}</p>}
-      {c.loading && <p role="status">Actualizando tickets…</p>}
       <KitchenSound
         orders={c.data.orders}
         paused={c.offline || c.loading || !!c.error}
       />
-      <p className="kitchen-scope">
-        Tickets más antiguos primero. Los tiempos registrados y las referencias
-        del catálogo se muestran por separado.
-      </p>
+      <p className="kitchen-scope">Tickets en orden de llegada.</p>
       <div className="kitchen-board">
         {lanes.map(([status, title]) => {
           const tickets = orders.filter(
@@ -244,7 +232,12 @@ export function KitchenBoard({
                               <strong>Preparación:</strong> {line.notes}
                             </p>
                           )}
-                          <p className="kitchen-allergens">
+                          <p
+                            className="kitchen-allergens"
+                            data-listed={Boolean(
+                              line.kitchen?.allergens?.length,
+                            )}
+                          >
                             <strong>Alérgenos declarados:</strong>{' '}
                             {line.kitchen?.allergens == null
                               ? 'Sin información del catálogo'
@@ -270,6 +263,7 @@ export function KitchenBoard({
                       )}
                     {kitchen(role) && status === 'new' && (
                       <button
+                        className="action-primary"
                         disabled={paused || !!station}
                         onClick={() => transition(order, 'preparing')}
                       >
@@ -278,6 +272,7 @@ export function KitchenBoard({
                     )}
                     {kitchen(role) && status === 'preparing' && (
                       <button
+                        className="action-success"
                         disabled={paused || !!station}
                         onClick={() => transition(order, 'ready')}
                       >
@@ -286,6 +281,7 @@ export function KitchenBoard({
                     )}
                     {service(role) && status === 'ready' && (
                       <button
+                        className="action-success"
                         disabled={paused || !!station}
                         onClick={() => transition(order, 'served')}
                       >

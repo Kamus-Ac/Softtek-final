@@ -1,6 +1,8 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/inter';
+import { appearanceScript } from '@/lib/appearance';
+import '@/styles/tailwind.css';
 import '@/styles/globals.css';
 import '@/styles/workspace.css';
 import '@/styles/dashboard.css';
@@ -12,15 +14,18 @@ import '@/styles/kitchen.css';
 import '@/styles/production.css';
 import '@/styles/reservations.css';
 import '@/styles/reports.css';
+import '@/styles/feedback.css';
 export const metadata: Metadata = {
   title: 'Gestión · Zomak',
   manifest: '/manifest.webmanifest',
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: '#202124' };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );

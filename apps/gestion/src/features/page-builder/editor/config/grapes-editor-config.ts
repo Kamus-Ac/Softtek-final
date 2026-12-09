@@ -64,6 +64,7 @@ export function createGrapesEditorConfig(
     height: '100%',
     width: '100%',
     panels: { defaults: [] },
+    cssIcons: '',
     icons: Object.fromEntries(
       Object.entries(canvasIcons).map(([key, icon]) => [
         key,

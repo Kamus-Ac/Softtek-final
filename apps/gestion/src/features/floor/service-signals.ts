@@ -120,7 +120,7 @@ export function serviceSignal(
     label = 'Pide la cuenta';
     verb = 'Revisar cuenta';
     priority = 3;
-    detail = 'Revisa consumos antes de registrar un cobro demo.';
+    detail = 'Revisa consumos antes de registrar un cobro.';
     since = null; // There is no request-bill timestamp in the current contract.
   } else if (dirty.length) {
     kind = 'clearing';

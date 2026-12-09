@@ -49,7 +49,7 @@ const sourceName = {
 
 const analysisLabel = {
   disabled: 'Análisis desactivado',
-  pending: 'Análisis pendiente',
+  pending: 'Esperando análisis',
   ready: 'Análisis disponible',
   degraded: 'Análisis degradado',
 };

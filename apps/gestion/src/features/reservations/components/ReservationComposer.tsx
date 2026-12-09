@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { Field } from '@/components/ui/Controls';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Reservation } from '@/types/domain';
@@ -14,12 +15,16 @@ const key = (slot: Criteria) => new URLSearchParams(slot).toString();
 export function ReservationComposer({
   c,
   reservation,
+  initialDate,
 }: {
   c: Workspace;
   reservation?: Reservation;
+  initialDate?: string;
 }) {
   const [slot, setSlot] = useState<Criteria>({
-    date: reservation ? reservationDay(reservation.startsAt) : localDate(),
+    date: reservation
+      ? reservationDay(reservation.startsAt)
+      : initialDate || localDate(),
     time: reservation ? reservationTime(reservation.startsAt) : '14:00',
     guests: String(reservation?.guests ?? 2),
   });
@@ -133,12 +138,22 @@ export function ReservationComposer({
         Horario actual: {c.restaurant!.openingTime}–{c.restaurant!.closingTime}{' '}
         · CDMX. Cada reserva ocupa 90 minutos y debe quedar dentro del horario.
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && !uncertain && (
+        <Notice
+          tone="error"
+          title={
+            reservation
+              ? 'No se pudo completar el cambio de horario'
+              : 'Revisa los datos de la reserva'
+          }
+        >
+          {error}
+        </Notice>
+      )}
       {uncertain && (
-        <p role="alert">
-          No se confirmó el resultado del envío. Cierra y revisa la agenda antes
-          de registrar otra reserva.
-        </p>
+        <Notice tone="error" title="No se confirmó el resultado del envío.">
+          Cierra y revisa la agenda antes de registrar otra reserva.
+        </Notice>
       )}
       <form
         onSubmit={(event) => {
@@ -242,16 +257,24 @@ export function ReservationComposer({
               ))}
             </select>
           </div>
-          <p role="status">
-            {tables === null
-              ? 'Consulta disponibilidad para elegir mesa.'
-              : !checked
-                ? 'Disponibilidad anterior: vuelve a consultar.'
-                : tables.length
-                  ? tables.length +
-                    ' mesas disponibles en esta consulta. Se comprobarán otra vez al guardar.'
-                  : 'No hay mesas disponibles para ese horario y cantidad.'}
-          </p>
+          {querying ? (
+            <LoadingState
+              title="Consultando mesas disponibles"
+              description="Estamos revisando la capacidad y las reservas de ese horario."
+              shape="list"
+            />
+          ) : (
+            <p role="status">
+              {tables === null
+                ? 'Consulta disponibilidad para elegir mesa.'
+                : !checked
+                  ? 'Disponibilidad anterior: vuelve a consultar.'
+                  : tables.length
+                    ? tables.length +
+                      ' mesas disponibles en esta consulta. Se comprobarán otra vez al guardar.'
+                    : 'No hay mesas disponibles para ese horario y cantidad.'}
+            </p>
+          )}
           {!reservation && (
             <>
               <Field
@@ -284,8 +307,8 @@ export function ReservationComposer({
             </>
           )}
           <small>
-            La confirmación se guarda en la bandeja demo; no se envía correo
-            real.
+            La confirmación se guarda en la bandeja de correos. No se envía
+            correo real.
           </small>
         </fieldset>
         {c.offline && (
@@ -296,6 +319,7 @@ export function ReservationComposer({
         )}
         <div className="actions">
           <button
+            className="action-success"
             disabled={!ready || saving || querying || uncertain || c.offline}
           >
             {saving

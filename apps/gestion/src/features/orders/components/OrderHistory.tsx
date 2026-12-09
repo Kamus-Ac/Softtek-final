@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { labels } from '@/config/navigation';
 import { dateTime, errorMessage } from '@/lib/format';
@@ -61,8 +62,22 @@ export function OrderHistory({
       <summary>Historial del pedido</summary>
       {open && (
         <>
-          {!data && !error && <p role="status">Consultando historial…</p>}
-          {error && <p role="alert">{error}</p>}
+          {!data && !error && (
+            <LoadingState
+              title="Consultando el historial del pedido"
+              description="Estamos recuperando los cambios de estado y sus responsables."
+              shape="list"
+            />
+          )}
+          {error && (
+            <Notice
+              tone="error"
+              title="No se pudo consultar el historial del pedido"
+            >
+              {error} Cierra y vuelve a abrir el historial para consultarlo otra
+              vez.
+            </Notice>
+          )}
           {data && (
             <>
               <p>Registro consultado · revisión {data.revision} · horas CDMX</p>

@@ -1,4 +1,5 @@
 'use client';
+import { ConfirmationToast } from '@/components/ui/Feedback';
 import { useEffect, useRef, useState } from 'react';
 import type { Editor, ProjectData } from 'grapesjs';
 import 'grapesjs/dist/css/grapes.min.css';
@@ -288,9 +289,7 @@ export function PageBuilder({ c }: { c: Workspace }) {
         />
       )}
       {c.toast && (
-        <div id="toast" className={styles.toast} role="status">
-          {c.toast}
-        </div>
+        <ConfirmationToast message={c.toast.message} tone={c.toast.tone} />
       )}
       {preview && (
         <Modal title="Vista previa del borrador" close={() => setPreview(null)}>

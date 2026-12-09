@@ -1,6 +1,6 @@
 import type { Restaurant } from '@/types/domain';
 import { Field } from '@/components/ui/Controls';
-export function ProfileFields({
+export function RestaurantIdentityFields({
   profile = {},
 }: {
   profile?: Partial<Restaurant>;
@@ -28,6 +28,17 @@ export function ProfileFields({
         name="description"
         defaultValue={profile.description}
       />
+    </>
+  );
+}
+
+export function RestaurantOperationFields({
+  profile = {},
+}: {
+  profile?: Partial<Restaurant>;
+}) {
+  return (
+    <>
       <Field
         label="Apertura"
         name="openingTime"
@@ -51,6 +62,15 @@ export function ProfileFields({
         max="3600"
         required
       />
+    </>
+  );
+}
+
+export function ProfileFields({ profile }: { profile?: Partial<Restaurant> }) {
+  return (
+    <>
+      <RestaurantIdentityFields profile={profile} />
+      <RestaurantOperationFields profile={profile} />
     </>
   );
 }

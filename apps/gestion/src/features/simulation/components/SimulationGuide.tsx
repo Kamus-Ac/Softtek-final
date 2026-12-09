@@ -48,7 +48,6 @@ export function SimulationGuide({ c }: { c?: Workspace }) {
             </li>
           ))}
         </ol>
-        <p className="note">{recorrido.pending}</p>
         <p>
           Para repetir desde datos nuevos: detén la simulación y ejecuta npm run
           simulation -- --fresh. La base anterior se conserva; el arranque

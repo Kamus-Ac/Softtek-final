@@ -4,18 +4,22 @@ import type { ServiceSignal } from '../service-signals';
 import { elapsed } from '../elapsed';
 import { service } from '@/config/navigation';
 import { MealProgressControls } from './MealProgressControls';
+import { ServiceIcon } from './ServiceIcon';
 
 export function FloorServiceBoard({
   c,
   rows,
   now,
   stale,
+  refreshing = false,
   onSelect,
 }: {
   c: Workspace;
   rows: { table: FloorTable; signal: ServiceSignal }[];
   now: number;
   stale: boolean;
+  /** Recarga en segundo plano con datos previos: no cambia el alto del panel. */
+  refreshing?: boolean;
   onSelect: (id: string) => void;
 }) {
   const tasks = rows.filter((row) => row.signal.priority <= 5);
@@ -56,21 +60,12 @@ export function FloorServiceBoard({
   return (
     <aside className="floor-service-board" aria-label="Prioridades de servicio">
       <div className="floor-board-title">
-        <div>
-          <span className="floor-eyebrow">TU SIGUIENTE MOVIMIENTO</span>
-          <h3>
-            {stale
-              ? 'Verifica la conexión'
-              : next
-                ? 'Empieza por aquí'
-                : 'Servicio bajo control'}
-          </h3>
-        </div>
+        <h3>Prioridades del servicio</h3>
         <span className="floor-task-count">
-          {stale ? '—' : tasks.length} pendientes
+          {stale && !refreshing ? '—' : tasks.length} pendientes
         </span>
       </div>
-      {stale && (
+      {stale && !refreshing && (
         <p className="floor-stale" role="status">
           Datos anteriores o incompletos. Las sugerencias no están actualizadas
           y las acciones rápidas están deshabilitadas.
@@ -81,7 +76,9 @@ export function FloorServiceBoard({
           className={'floor-next signal-' + next.signal.kind}
           aria-label="Siguiente acción sugerida"
         >
-          <span className="floor-signal-badge">{next.signal.label}</span>
+          <span className="floor-signal-badge">
+            <ServiceIcon kind={next.signal.kind} /> {next.signal.label}
+          </span>
           <h4>{next.table.label}</h4>
           <p>{next.signal.detail}</p>
           {next.signal.anchor && (

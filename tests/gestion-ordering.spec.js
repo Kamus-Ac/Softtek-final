@@ -43,6 +43,22 @@ test('un envío confirmado con respuesta perdida se recupera sin duplicarlo', as
     .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.order-card')).toHaveCount(1);
+  const filters = page.getByRole('group', {
+    name: 'Filtrar pedidos por estado',
+  });
+  await filters.getByRole('button', { name: 'Cerrados', exact: true }).click();
+  await expect(
+    page.getByText('No hay pedidos que coincidan con los filtros.'),
+  ).toBeVisible();
+  await filters.getByRole('button', { name: 'En curso', exact: true }).click();
+  await page.getByLabel('Buscar pedidos').fill('mésa');
+  await expect(page.locator('.order-card')).toHaveCount(1);
+  await page.getByLabel('Buscar pedidos').fill('sin-coincidencias');
+  await expect(page.locator('.order-card')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Limpiar filtros', exact: true })
+    .click();
+  await expect(page.locator('.order-card')).toHaveCount(1);
   await page.getByText('Historial del pedido', { exact: true }).click();
   await expect(page.locator('.order-history')).toContainText(
     'Administrador plataforma',
@@ -387,13 +403,13 @@ test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolució
   await dialog
     .getByRole('button', { name: 'Abonar a Cuenta principal', exact: true })
     .click();
-  await dialog.getByLabel('Efectivo demo (pesos)', { exact: true }).fill('40');
-  await dialog.getByLabel('Tarjeta demo (pesos)', { exact: true }).fill('60');
+  await dialog.getByLabel('Efectivo (pesos)', { exact: true }).fill('40');
+  await dialog.getByLabel('Tarjeta (pesos)', { exact: true }).fill('60');
   await dialog
     .getByLabel('Motivo del movimiento', { exact: true })
     .fill('Anticipo mixto solicitado');
   await dialog
-    .getByRole('button', { name: 'Registrar abono demo', exact: true })
+    .getByRole('button', { name: 'Registrar abono', exact: true })
     .click();
   await expect(dialog).toContainText(
     'Abonos netos: $100.00 · saldo pendiente: $140.00',
@@ -432,12 +448,12 @@ test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolució
   await dialog
     .getByRole('button', { name: 'Abonar a Cuenta principal', exact: true })
     .click();
-  await dialog.getByLabel('Efectivo demo (pesos)', { exact: true }).fill('140');
+  await dialog.getByLabel('Efectivo (pesos)', { exact: true }).fill('140');
   await dialog
     .getByLabel('Motivo del movimiento', { exact: true })
     .fill('Liquidación restante');
   await dialog
-    .getByRole('button', { name: 'Registrar abono demo', exact: true })
+    .getByRole('button', { name: 'Registrar abono', exact: true })
     .click();
   await expect(dialog).toContainText(
     'Abonos netos: $240.00 · saldo pendiente: $0.00',
@@ -476,7 +492,7 @@ test('abonos mixtos recuperan respuesta perdida, liquidan y registran devolució
     .getByLabel('Motivo del movimiento', { exact: true })
     .fill('Ajuste autorizado QA');
   await dialog
-    .getByRole('button', { name: 'Registrar devolución demo', exact: true })
+    .getByRole('button', { name: 'Registrar devolución', exact: true })
     .click();
   await expect(dialog).toContainText(
     'Abonos netos: $230.00 · saldo pendiente: $0.00',
@@ -543,12 +559,12 @@ test('un abono incierto conserva el mismo envío al recargar la pestaña', async
   await dialog
     .getByRole('button', { name: 'Abonar a Cuenta principal', exact: true })
     .click();
-  await dialog.getByLabel('Efectivo demo (pesos)', { exact: true }).fill('50');
+  await dialog.getByLabel('Efectivo (pesos)', { exact: true }).fill('50');
   await dialog
     .getByLabel('Motivo del movimiento', { exact: true })
     .fill('Mismo anticipo');
   await dialog
-    .getByRole('button', { name: 'Registrar abono demo', exact: true })
+    .getByRole('button', { name: 'Registrar abono', exact: true })
     .click();
   await expect(dialog.getByRole('alert')).toContainText('Envío sin confirmar');
   expect(
@@ -867,10 +883,8 @@ test('imprimir y reimprimir conserva pedido, cocina, entrega y cobro demo', asyn
   expect(paid.status()).toBe(200);
   expect((await paid.json()).totalCents).toBe(31000);
   await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
-  await card
-    .getByRole('button', { name: 'Comprobante demo', exact: true })
-    .click();
-  await expect(preview).toContainText('Pago registrado en modo demo');
+  await card.getByRole('button', { name: 'Comprobante', exact: true }).click();
+  await expect(preview).toContainText('Registro interno de pago');
   await expect(preview).toContainText('Documento sin valor fiscal');
   await expect(preview).toContainText('Total registrado: $310.00');
   await preview

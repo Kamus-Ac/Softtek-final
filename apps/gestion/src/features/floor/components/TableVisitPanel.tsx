@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { FloorTable } from '../types';
 import { manager, service, labels } from '@/config/navigation';
@@ -73,7 +74,7 @@ function GuestEditor({
             }
             onClick={() => update(String(Number(value) - 1))}
           >
-            −
+            <Minus size={18} aria-hidden="true" />
           </button>
           <input
             id={inputId}
@@ -96,7 +97,7 @@ function GuestEditor({
             }
             onClick={() => update(String(Number(value || 0) + 1))}
           >
-            +
+            <Plus size={18} aria-hidden="true" />
           </button>
         </span>
         <small>

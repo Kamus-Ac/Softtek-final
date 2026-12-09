@@ -1,14 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { ServiceReport } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
-import { errorMessage, dateTime } from '@/lib/format';
-
-const today = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(
-    new Date(),
-  );
+import { dateTime, localDate } from '@/lib/format';
+import { HourlyChart, ReportFeedback, ReportTable } from './ReportCharts';
+import { useDatedReport } from '../hooks/use-dated-report';
 
 export const duration = (seconds: number | null) => {
   if (seconds === null) return 'Sin datos';
@@ -22,27 +19,12 @@ export const duration = (seconds: number | null) => {
 };
 
 export function ServiceReportPanel({ c }: { c: Workspace }) {
-  const [day, setDay] = useState(today);
-  const [report, setReport] = useState<ServiceReport | null>(null);
-  const [error, setError] = useState('');
-  const { api, base, revision } = c;
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .request<ServiceReport>(
-        base + '/reports/service?date=' + encodeURIComponent(day),
-      )
-      .then((next) => {
-        if (!alive) return;
-        setReport(next);
-        setError('');
-      })
-      .catch((reason: unknown) => alive && setError(errorMessage(reason)));
-    return () => {
-      alive = false;
-    };
-  }, [api, base, day, revision]);
+  const [day, setDay] = useState(localDate);
+  const { report, error, loading, retry } = useDatedReport<ServiceReport>(
+    c,
+    'service',
+    day,
+  );
 
   const peak = report?.alertsByHour.reduce(
     (best, row) => (row.alerts > (best?.alerts ?? 0) ? row : best),
@@ -83,28 +65,41 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
             <input
               type="date"
               value={day}
-              max={today()}
-              onChange={(event) =>
-                event.target.value && setDay(event.target.value)
-              }
+              max={localDate()}
+              onChange={(event) => {
+                if (!event.target.value) return;
+                setDay(event.target.value);
+              }}
             />
           </label>
         }
       >
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {!report && !error && <p role="status">Calculando servicio…</p>}
+        <ReportFeedback
+          name="el informe de servicio y visión"
+          description="Estamos reuniendo los tiempos de atención y las alertas de la fecha seleccionada."
+          offline={c.offline}
+          loading={loading}
+          error={error}
+          hasData={!!report}
+          retry={retry}
+        />
         {report && (
           <div aria-live="polite">
             <p className="cash-close-meta">
-              Día {report.date}: {report.visits} visitas abiertas. La primera
-              atención cuenta desde que se ocupa la mesa hasta el primer pedido
-              o la atención detectada; las alertas vienen de la cámara.
+              {report.date} · {report.visits} visitas abiertas · Hora de Ciudad
+              de México
             </p>
-            <div className="metrics">
+            <HourlyChart
+              title="Alertas de visión por hora"
+              tone="alerts"
+              unit="count"
+              points={report.alertsByHour.map(({ hour, alerts }) => ({
+                hour,
+                value: alerts,
+              }))}
+              empty="Sin alertas de visión este día"
+            />
+            <div className="metrics report-detail-metrics">
               {metrics.map(([label, value]) => (
                 <article key={label}>
                   <span>{label}</span>
@@ -118,7 +113,7 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
             >
               <h3>Atención por mesa</h3>
               {report.tables.length ? (
-                <table>
+                <ReportTable>
                   <thead>
                     <tr>
                       <th scope="col">Mesa</th>
@@ -148,7 +143,7 @@ export function ServiceReportPanel({ c }: { c: Workspace }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ReportTable>
               ) : (
                 <p className="empty">Sin visitas ni alertas este día.</p>
               )}

@@ -78,6 +78,5 @@ test('datos precargados tienen IDs únicos y cubren todas las secciones actuales
   assert.equal(fixture.tables.length, 10);
   assert.equal(fixture.layout.areas.length, 2);
   assert.equal(guide.steps.length, 14);
-  assert.match(guide.pending, /Inventario/);
   assert.equal(fixture.waiting.guestCount, null);
 });

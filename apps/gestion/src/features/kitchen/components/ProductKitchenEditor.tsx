@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Product } from '@/types/domain';
 import { errorMessage } from '@/lib/format';
@@ -70,8 +71,21 @@ export function ProductKitchenEditor({
         Solo se aplica a pedidos nuevos. Las notas y opciones del pedido siguen
         siendo independientes.
       </p>
-      {error && <p role="alert">{error}</p>}
-      {!profile && !error && <p role="status">Consultando ficha…</p>}
+      {error && (
+        <Notice
+          tone="error"
+          title={'No se pudo completar la ficha de ' + product.name}
+        >
+          {error}
+        </Notice>
+      )}
+      {!profile && !error && (
+        <LoadingState
+          title={'Consultando la ficha de ' + product.name}
+          description="Estamos recuperando la estación, el tiempo de preparación y los alérgenos registrados."
+          shape="list"
+        />
+      )}
       {profile && (
         <form
           onSubmit={(event) => {

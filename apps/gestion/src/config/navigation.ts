@@ -43,11 +43,11 @@ export function tabsFor(role: Role): [Tab, string][] {
           ['vision', 'Visión y zonas'],
           ['page', 'Página digital'],
           ['reports', 'Reportes'],
-          ['mail', 'Correos demo'],
+          ['mail', 'Correos'],
           ['users', 'Equipo'],
-          ['settings', 'Configuración'],
         ]
       : []),
+    ['settings', 'Configuración'],
   ] as [Tab, string][];
 }
 export const initialTab = (role: Role): Tab =>

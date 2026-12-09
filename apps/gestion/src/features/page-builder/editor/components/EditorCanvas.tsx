@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { devices } from './EditorToolbar';
 import { Icon } from './icons';
 import styles from './GrapesEditor.module.css';
@@ -39,11 +40,23 @@ export function EditorCanvas({
         <span>
           <Icon name={currentDevice.id} /> {currentDevice.label}
         </span>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <Notice tone="error" title="No se pudo preparar el editor">
+            {error}
+          </Notice>
+        )}
       </div>
       <div className={styles.stage} inert={busy}>
         <div id="gjs" className={styles.canvas} ref={mount} />
-        {!ready && !error && <p className={styles.loading}>Cargando lienzo…</p>}
+        {!ready && !error && (
+          <div className={styles.loading}>
+            <LoadingState
+              title="Preparando el lienzo"
+              description="Estamos abriendo el borrador y las herramientas de edición."
+              shape="canvas"
+            />
+          </div>
+        )}
       </div>
       <div className={styles.canvasFooter}>
         <div

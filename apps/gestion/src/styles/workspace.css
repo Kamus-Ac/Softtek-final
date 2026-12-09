@@ -1,21 +1,6 @@
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
 :focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 3px;
-}
-.workspace-nav :focus-visible,
-.mobile-bar :focus-visible {
-  outline-color: #93bdff;
 }
 .skip-link {
   position: fixed;
@@ -30,263 +15,12 @@
 .skip-link:focus {
   left: 12px;
 }
-.management-shell {
-  grid-template-columns: 224px minmax(0, 1fr);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-}
-.mobile-bar {
-  display: none;
-}
-.management-shell .workspace-nav {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  overflow-y: auto;
-  padding: 20px 14px 14px;
-  border-inline-end: 1px solid #35383e;
-  background: #202124;
-  color: #f5f6f8;
-  scrollbar-width: thin;
-  scrollbar-color: #525359 transparent;
-}
-.workspace-nav .brand {
-  padding: 2px 10px 20px;
-}
-.workspace-nav .brand img {
-  display: block;
-}
-.workspace-identity {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  margin-bottom: 14px;
-  padding: 11px 9px;
-  border-block: 1px solid #3b3e44;
-}
-.workspace-identity > div {
-  display: grid;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.workspace-identity strong {
-  font-weight: 650;
-}
-.workspace-identity small {
-  margin-top: 1px;
-  color: #b9bdc5;
-  font-size: 12px;
-}
-.workspace-identity > svg {
-  color: #b9bdc5;
-}
-.workspace-nav nav {
-  gap: 2px;
-}
-.workspace-nav nav button,
-.workspace-nav .aside-foot button {
-  gap: 9px;
-  align-items: center;
-  min-height: 37px;
-  padding: 7px 9px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: #c8cbd2;
-  font-size: 13px;
-}
-.workspace-nav nav button:hover,
-.workspace-nav .aside-foot button:hover {
-  background: #2f3238;
-  color: white;
-}
-.workspace-nav nav button.active {
-  border-color: #454b55;
-  background: #343943;
-  color: #fff;
-}
-.workspace-nav nav .digital-page-entry {
-  min-height: 41px;
-  margin-bottom: 10px;
-  border-color: #5276ac;
-  background: #273b57;
-  color: #e5efff;
-  font-weight: 650;
-}
-.workspace-nav nav .digital-page-entry:hover {
-  border-color: #91baff;
-  background: #304e77;
-}
-.nav-arrow {
-  margin-inline-start: auto;
-}
-.workspace-nav svg,
-.header-tools svg,
-.mobile-bar svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  stroke-width: 1.65;
-}
-.workspace-nav .tenant-label {
-  margin: 0 0 12px;
-  color: #c8cbd2;
-  font-size: 12px;
-}
-.workspace-nav .tenant-label select {
-  border-color: #454b55;
-  background: #2b2e34;
-  color: #f5f6f8;
-  font-size: 13px;
-}
-.workspace-nav .aside-foot {
-  display: block;
-  padding-top: 18px;
-}
-.aside-foot p {
-  margin: 0 10px 5px;
-  color: #b9bdc5;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.management-shell .workspace {
-  padding: 0 clamp(20px, 4vw, 64px) 36px;
-}
-.management-shell .workspace > header {
-  min-height: 82px;
-  gap: 14px 20px;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
-  padding-block: 12px;
-  border-bottom: 1px solid var(--ui-line);
-}
-.workspace > header > div,
-.metrics > article {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.management-shell .workspace h1 {
-  margin: 2px 0 0;
-  font-size: clamp(1.55rem, 2.6vw, 2rem);
-  line-height: 1.13;
-  font-weight: 670;
-  letter-spacing: -0.045em;
-}
-.management-shell .eyebrow,
-.management-shell .metrics span {
-  color: var(--ui-muted);
-  font-size: 12px;
-  font-weight: 550;
-  letter-spacing: 0;
-}
-.management-shell .header-tools {
-  font-size: 13px;
-  gap: 7px;
-}
-.header-tools :is(button, a, .status),
-.mobile-bar button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--ui-line);
-  border-radius: 6px;
-  background: var(--ui-panel);
-  color: var(--ui-text);
-  font-size: 13px;
-  font-weight: 550;
-  text-decoration: none;
-}
-.header-tools :is(button, a):hover {
-  border-color: #9daec4;
-  background: var(--ui-selected);
-}
-.header-tools .status {
-  color: var(--ui-muted);
-}
-.header-tools .status[data-live='true'] {
-  color: #275f4d;
-}
-@media (max-width: 900px) {
-  .management-shell {
-    display: block;
-  }
-  .mobile-bar {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 16px;
-    background: #202124;
-    color: white;
-  }
-  .mobile-bar strong {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .mobile-bar button {
-    flex-shrink: 0;
-    min-height: 40px;
-    border-color: #454b55;
-    background: #2b2e34;
-    color: #f5f6f8;
-  }
-  .management-shell .workspace-nav {
-    display: none;
-    position: static;
-    height: auto;
-  }
-  .management-shell .workspace-nav.is-open {
-    display: flex;
-  }
-  .workspace-nav :is(.brand, .workspace-identity) {
-    display: none;
-  }
-  .workspace-nav nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .workspace-nav nav button {
-    min-height: 44px;
-  }
-  .workspace-nav nav .digital-page-entry {
-    grid-column: 1 / -1;
-    min-height: 44px;
-    margin-bottom: 4px;
-  }
-  .header-tools :is(button, a) {
-    min-height: 44px;
-  }
-  .management-shell .workspace > header {
-    align-items: flex-start;
-  }
-}
-@media (max-width: 480px) {
-  .management-shell .workspace {
-    padding: 0 16px 24px;
-  }
-  .management-shell .metrics {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .management-shell .metrics article:last-child {
-    grid-column: auto;
-  }
-  .login-card {
-    padding: 28px 22px;
-  }
-}
 .simulation-guide {
   margin-bottom: 1.5rem;
   padding: 1rem;
-  border: 1px solid #9cae60;
   border-radius: 12px;
-  background: #f1f7dd;
-  color: #22351a;
+  background: var(--ui-subtle);
+  color: var(--ui-text);
   overflow-wrap: anywhere;
 }
 .simulation-guide p {
@@ -303,4 +37,10 @@
 }
 .simulation-guide li {
   margin-block: 1rem;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 28px 22px;
+  }
 }
