@@ -311,9 +311,22 @@ export function ReservationForm({
         </p>
         {checked && selectedTable ? (
           <div className="go-contact">
-            <p className="go-selected">
-              {selectedTable.label} · {selectedTable.seats} personas
-            </p>
+            {/* Alternativa al mapa con teclado o lector de pantalla. */}
+            <label>
+              Mesa disponible
+              <select
+                name="tableId"
+                value={selected}
+                required
+                onChange={(e) => setSelected(e.target.value)}
+              >
+                {tables.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label} · {t.seats} personas
+                  </option>
+                ))}
+              </select>
+            </label>
             <Field
               label="Tu nombre"
               name="name"

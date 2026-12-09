@@ -1090,10 +1090,6 @@ a.go-card:hover .go-card-media {
   gap: 12px;
   padding-top: 4px;
 }
-.go-selected {
-  margin: 0;
-  font-weight: 600;
-}
 .go-dishes {
   padding-bottom: 34px;
 }
