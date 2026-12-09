@@ -253,7 +253,7 @@ test('PWA conserva el último plano en modo offline y permite consulta', async (
   expect(
     cached.every(
       (path) =>
-        ['/', '/icon.svg', '/manifest.webmanifest'].includes(path) ||
+        ['/', '/acceso', '/icon.svg', '/manifest.webmanifest'].includes(path) ||
         path.startsWith('/_next/static/'),
     ),
   ).toBe(true);
