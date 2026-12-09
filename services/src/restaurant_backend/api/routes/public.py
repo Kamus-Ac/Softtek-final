@@ -18,22 +18,40 @@ def public_restaurant(db, slug):
 
 
 @router.get("/public/restaurants")
-def directory(db: DB, q: str = "", city: str = "", cuisine: str = "", guests: int | None = None):
-    query = (
-        select(Restaurant)
-        .join(RestaurantPage)
-        .where(Restaurant.active.is_(True), RestaurantPage.published_at.is_not(None))
-    )
+def directory(
+    db: DB,
+    q: str = "",
+    city: str = "",
+    cuisine: str = "",
+    guests: int | None = None,
+    include_unpublished: bool = False,
+):
+    """Directorio público. Por defecto solo restaurantes con página publicada;
+    con ``include_unpublished`` también los activos aún sin página (no navegables)."""
+    published = RestaurantPage.published_at.is_not(None)
+    query = select(Restaurant, published.label("published")).outerjoin(RestaurantPage)
+    query = query.where(Restaurant.active.is_(True))
+    if not include_unpublished:
+        query = query.where(published)
     for value, column in [(q, Restaurant.name), (city, Restaurant.city), (cuisine, Restaurant.cuisine)]:
         if value:
             query = query.where(column.ilike("%" + value[:100] + "%"))
     if guests is not None:
         require(1 <= guests <= 30, "Personas inválidas")
-    return [
-        catalog.profile_view(db, r.id)
-        for r in db.scalars(query.order_by(Restaurant.name))
-        if guests is None or any(t.seats >= guests for t in catalog.tables(db, r.id))
-    ]
+    rows = []
+    for r, is_published in db.execute(query.order_by(Restaurant.name)):
+        tables = catalog.tables(db, r.id)
+        if guests is not None and not any(t.seats >= guests for t in tables):
+            continue
+        occupied = sum(t.status != "free" for t in tables)
+        rows.append(
+            {
+                **catalog.profile_view(db, r.id),
+                "published": bool(is_published),
+                "occupancy": round(100 * occupied / len(tables)) if tables else None,
+            }
+        )
+    return rows
 
 
 @router.get("/public/restaurants/{slug}")

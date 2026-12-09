@@ -1,11 +1,17 @@
 import { test, expect } from '@playwright/test';
+import {
+  accountOptions,
+  accountTrigger,
+  navigateWorkspace,
+  openAccount,
+} from './workspace-navigation.js';
 
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 const reportRoute = API + '/api/restaurants/demo/reports';
 
 async function login(page, email = 'admin@demo.local') {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   const title = email.startsWith('cocina')
@@ -48,6 +54,17 @@ for (const width of [360, 768, 1440]) {
       await expect(
         navigation.getByRole('button', { name: 'Resumen', exact: true }),
       ).toHaveAttribute('aria-current', 'page');
+      await expect(
+        navigation.getByRole('button', { name: 'Alertas', exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole('banner').getByRole('link', { name: /Página pública/ }),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .getByRole('complementary')
+          .getByRole('link', { name: /Página pública/ }),
+      ).toHaveAttribute('href', /\/casa-demo$/);
       await navigation
         .getByRole('button', { name: 'Mesas', exact: true })
         .click();
@@ -61,13 +78,38 @@ for (const width of [360, 768, 1440]) {
       }
       await expect(
         page.getByRole('button', { name: 'Cerrar sesión', exact: true }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
         ),
       ).toBe(true);
-      await page
+      await expect(
+        navigation.getByRole('button', { name: 'Configuración' }),
+      ).toHaveCount(0);
+      const accountButton = accountTrigger(page);
+      await accountButton.focus();
+      await page.keyboard.press('Enter');
+      const options = accountOptions(page);
+      await expect(options).toBeVisible();
+      await expect(options.getByRole('button')).toHaveText([
+        'Equipo',
+        'Correos',
+        'Ayuda y soporte',
+        'Configuración',
+        'Cerrar sesión',
+      ]);
+      await page.keyboard.press('Tab');
+      await expect(
+        options.getByRole('button', { name: 'Equipo' }),
+      ).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(options).not.toBeVisible();
+      await expect(accountButton).toBeFocused();
+      await navigateWorkspace(page, 'Configuración');
+      await (
+        await openAccount(page)
+      )
         .getByRole('button', { name: 'Cerrar sesión', exact: true })
         .click();
       await expect(
@@ -89,29 +131,93 @@ for (const email of ['cocina@demo.local', 'mesero@demo.local']) {
       navigation.getByRole('button', { name: 'Resumen', exact: true }),
     ).toHaveCount(0);
     await expect(
-      navigation.getByRole('button', { name: 'Equipo', exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      navigation.getByRole('button', { name: 'Configuración', exact: true }),
-    ).toHaveCount(0);
-    await expect(
       navigation.getByRole('button', { name: 'Reservas', exact: true }),
     ).toHaveCount(email.startsWith('mesero') ? 1 : 0);
+    await expect(
+      page.getByRole('button', { name: /^Notificaciones(?:,|$)/ }),
+    ).toHaveCount(email.startsWith('mesero') ? 1 : 0);
+    const options = await openAccount(page);
+    await expect(
+      options.getByRole('button', { name: 'Equipo', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      options.getByRole('button', { name: 'Correos', exact: true }),
+    ).toHaveCount(0);
+    await navigateWorkspace(page, 'Configuración');
+    await expect(
+      page.getByRole('heading', { name: 'Perfil del restaurante' }),
+    ).toHaveCount(0);
+    await (
+      await openAccount(page)
+    )
+      .getByRole('button', { name: 'Cerrar sesión', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Iniciar sesión' }),
+    ).toBeVisible();
   });
 }
+
+test('la apariencia sigue al sistema y guarda la elección de Configuración', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await login(page);
+  const shell = page.locator('.management-shell');
+  await expect(shell).toHaveCSS('background-color', 'rgb(20, 20, 20)');
+  const metric = page.getByTestId('metric-occupancy');
+  await expect(metric).toHaveCSS('border-top-width', '0px');
+  await expect(metric).toHaveCSS('background-color', 'rgb(32, 32, 32)');
+  await expect(page.getByRole('banner')).toHaveCSS(
+    'border-bottom-width',
+    '0px',
+  );
+  await expect(page.getByRole('banner').getByLabel('Tema')).toHaveCount(0);
+
+  await navigateWorkspace(page, 'Configuración');
+  await page.getByRole('button', { name: 'Apariencia', exact: true }).click();
+  const settingsTheme = page.getByRole('main').getByLabel('Tema');
+  await settingsTheme.selectOption('light');
+  await expect(shell).toHaveCSS('background-color', 'rgb(240, 241, 242)');
+  await page.reload();
+  await navigateWorkspace(page, 'Configuración');
+  await page.getByRole('button', { name: 'Apariencia', exact: true }).click();
+  await expect(settingsTheme).toHaveValue('light');
+  await expect(shell).toHaveCSS('background-color', 'rgb(240, 241, 242)');
+
+  await settingsTheme.selectOption('dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(shell).toHaveCSS('background-color', 'rgb(20, 20, 20)');
+  await settingsTheme.selectOption('system');
+  await expect(shell).toHaveCSS('background-color', 'rgb(240, 241, 242)');
+});
 
 test('Resumen contrasta seis indicadores con la API y declara sus periodos', async ({
   page,
 }) => {
   await login(page);
   await expect(page.getByTestId('metric-occupancy')).toBeVisible();
-  const report = await page.evaluate(async (api) => {
+  await expect(
+    page.getByRole('heading', { name: 'Actividad del restaurante' }),
+  ).toBeVisible();
+  await expect(page.getByText('Beta · registros de prueba')).toHaveCount(0);
+  const { report, tables } = await page.evaluate(async (api) => {
     const session = JSON.parse(localStorage.getItem('rp-session'));
+    const headers = { authorization: 'Bearer ' + session.accessToken };
     const response = await fetch(api + '/api/restaurants/demo/reports', {
-      headers: { authorization: 'Bearer ' + session.accessToken },
+      headers,
     });
     if (!response.ok) throw new Error('No se pudo contrastar el reporte');
-    return response.json();
+    const tableResponse = await fetch(api + '/api/restaurants/demo/tables', {
+      headers,
+    });
+    if (!tableResponse.ok)
+      throw new Error('No se pudieron contrastar las mesas');
+    return {
+      report: await response.json(),
+      tables: await tableResponse.json(),
+    };
   }, API);
   const values = {
     occupancy: report.occupied + ' de ' + report.tables,
@@ -133,12 +239,18 @@ test('Resumen contrasta seis indicadores con la API y declara sus periodos', asy
       page.getByTestId('metric-' + id).locator('.metric-value'),
     ).toHaveText(value);
   }
-  await expect(page.getByTestId('metric-revenue')).toContainText('Acumulado');
+  await expect(page.getByTestId('metric-revenue')).toContainText(
+    'Importe acumulado de pedidos pagados',
+  );
+  const free = tables.filter((table) => table.status === 'free').length;
+  await expect(
+    page.getByRole('region', { name: 'Cada mesa cuenta', exact: true }),
+  ).toContainText(free + ' de ' + tables.length + ' mesas con estado Libre');
   await expect(page.getByTestId('metric-reservations')).toContainText(
     'todos los estados y fechas',
   );
   await expect(page.locator('.summary-definition').last()).toContainText(
-    'no equivalen a ventas o reservas de hoy',
+    'incluyen todo el historial del restaurante',
   );
 });
 
@@ -180,6 +292,22 @@ test('indicadores abren secciones y pendientes enfocan entidades reales', async 
     severity: 'warning',
     payload: { inference: false },
   });
+  const notifications = page.getByRole('button', {
+    name: /^Notificaciones(?:,|$)/,
+  });
+  await expect(notifications).toHaveAccessibleName(/por revisar/);
+  await notifications.click();
+  const notificationMenu = page.getByRole('group', {
+    name: 'Notificaciones',
+    exact: true,
+  });
+  const notification = notificationMenu.getByRole('button', {
+    name: /Mesa enlaces resumen/,
+  });
+  await expect(notification).toContainText('Por revisar');
+  await notification.click();
+  await expect(page.locator('[id="entity-' + alert.id + '"]')).toBeFocused();
+  await expect(notificationMenu).not.toBeVisible();
   const reservation = await send('/reservations', {
     tableId: table.id,
     name: 'Reserva enlaces resumen',
@@ -232,6 +360,14 @@ test('indicadores abren secciones y pendientes enfocan entidades reales', async 
     await expect(page.locator('[id="entity-' + id + '"]')).toBeFocused();
     await returnToSummary();
   }
+  await notifications.click();
+  await notification.click();
+  await page
+    .locator('[id="entity-' + alert.id + '"]')
+    .getByRole('button', { name: 'Reconocer alerta' })
+    .click();
+  await notifications.click();
+  await expect(notification).toContainText('Reconocida');
 });
 
 test('carga inicial no inventa ceros y permite recuperarse de un error', async ({
@@ -290,7 +426,7 @@ test('error parcial no convierte reservas desconocidas en una lista vacía', asy
     name: 'Reservas por recibir',
     exact: true,
   });
-  await expect(group).toContainText('Pendientes no disponibles');
+  await expect(group).toContainText('No se pudo consultar la actividad');
   await expect(group).not.toContainText('No hay reservas confirmadas');
   await expect(
     page
@@ -380,6 +516,12 @@ for (const width of [360, 768, 1440]) {
       ).not.toHaveText('—');
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('h1')).toHaveText('Resumen');
+      await expect(
+        page.getByRole('heading', { name: 'Cada mesa cuenta', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Servicio en marcha', exact: true }),
+      ).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

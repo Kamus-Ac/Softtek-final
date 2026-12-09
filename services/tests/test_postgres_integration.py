@@ -40,6 +40,9 @@ from test_provisioning import (
 from test_provisioning import (
     test_reservation_token_is_private_and_legacy_queries_still_work as test_reservation_token_is_private_and_legacy_queries_still_work,
 )
+from test_pwa_upgrade import (
+    test_legacy_pwa_upgrade_preserves_data_and_owner_constraint as test_legacy_pwa_upgrade_preserves_data_and_owner_constraint,
+)
 from test_team import (
     test_concurrent_owner_creation as test_concurrent_owner_creation,
 )

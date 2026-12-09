@@ -1,11 +1,11 @@
 {
   "title": "Recorrido de simulación",
-  "introduction": "Usas la API y SQL reales sobre una base local separada. Los datos son ficticios; el cobro es un registro demo, los correos quedan en bandeja y visión es guiada.",
+  "introduction": "Usas la API y SQL reales sobre una base local separada. Los datos son ficticios; los cobros se registran de forma interna, los correos quedan en bandeja y visión es guiada.",
   "steps": [
     {
       "tab": "dashboard",
       "title": "Resumen",
-      "text": "Contrasta ocupación, pedidos activos, reservas, alertas y ventas históricas; abre los pendientes."
+      "text": "Contrasta ocupación, pedidos activos, reservas, alertas y ventas históricas; consulta la actividad del restaurante."
     },
     {
       "tab": "floor",
@@ -20,7 +20,7 @@
     {
       "tab": "kitchen",
       "title": "Cocina y entrega",
-      "text": "Mueve el pedido de Mesa 1 de Nuevo a Preparando y Listo; márcalo entregado. Luego vuelve a Mesas, solicita la cuenta, registra el cobro demo y verifica que queda libre."
+      "text": "Mueve el pedido de Mesa 1 de Nuevo a Preparando y Listo; márcalo entregado. Luego vuelve a Mesas, solicita la cuenta, registra el cobro y verifica que queda libre."
     },
     {
       "tab": "reservations",
@@ -35,12 +35,12 @@
     {
       "tab": "products",
       "title": "Menú",
-      "text": "Edita o crea platillos y precios. El pastel inactivo no aparece al público ni al tomar pedidos. Costos, variantes e inventario avanzado aún están pendientes."
+      "text": "Edita o crea platillos y precios. El pastel inactivo no aparece al público ni al tomar pedidos."
     },
     {
       "tab": "vision",
       "title": "Visión y zonas",
-      "text": "La zona de ejemplo NO es una calibración real. Usa Mesa 1 libre y los botones Llegan, Espera, Atiende y Platillo; consulta los eventos y alertas. No hay inferencia DINO/SAM."
+      "text": "La zona de ejemplo NO es una calibración real. Usa Mesa 1 libre y los botones Llegan, Espera, Atiende y Platillo; consulta los eventos y alertas."
     },
     {
       "tab": "page",
@@ -50,11 +50,11 @@
     {
       "tab": "reports",
       "title": "Reportes",
-      "text": "Contrasta las ventas de prueba y primera atención con los pedidos y visitas. Son acumulados del historial disponible, no todos indicadores del día."
+      "text": "Contrasta las ventas registradas y la primera atención con los pedidos y visitas. Son acumulados del historial disponible, no todos indicadores del día."
     },
     {
       "tab": "mail",
-      "title": "Correos demo",
+      "title": "Correos",
       "text": "Consulta confirmaciones y cancelaciones de reservas. Los enlaces funcionan solo dentro de esta simulación; no se envía correo a Internet."
     },
     {
@@ -65,13 +65,12 @@
     {
       "tab": "settings",
       "title": "Configuración",
-      "text": "Edita el perfil, horarios y umbral. No hay procesador bancario ni despliegue configurado."
+      "text": "Edita el perfil, horarios y umbral."
     },
     {
       "tab": "restaurants",
       "title": "Administración de plataforma",
       "text": "Entra con plataforma@simulation.test para crear otro restaurante y verificar separación. No se ve con el rol de gerente."
     }
-  ],
-  "pending": "No implementado por esta carga: Inventario/recetas, caja por turno, pagos reales/mixtos, división de cuentas, escrituras offline, correo externo, cámara en vivo/DINO/SAM y las mejoras pendientes del plan."
+  ]
 }

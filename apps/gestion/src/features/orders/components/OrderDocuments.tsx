@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Modal } from '@/components/ui/Modal';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import { labels, service } from '@/config/navigation';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, errorMessage, money } from '@/lib/format';
@@ -17,7 +18,7 @@ import {
 const titles: Record<DocumentKind, string> = {
   command: 'Comanda',
   bill: 'Precuenta',
-  receipt: 'Comprobante demo',
+  receipt: 'Comprobante',
 };
 type Preview = {
   scope: string;
@@ -144,7 +145,7 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
             disabled={c.offline || c.busy || c.loading}
             onClick={() => void open('receipt')}
           >
-            Comprobante demo
+            Comprobante
           </button>
         )}
       </div>
@@ -157,9 +158,22 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
               className="order-document-dialog"
             >
               {!visible.document && !visible.error && (
-                <p role="status">Consultando pedido registrado…</p>
+                <LoadingState
+                  title={'Preparando ' + titles[visible.kind].toLowerCase()}
+                  description="Estamos consultando los datos registrados para generar la vista de impresión."
+                  shape="list"
+                />
               )}
-              {visible.error && <p role="alert">{visible.error}</p>}
+              {visible.error && (
+                <Notice
+                  tone="error"
+                  title={
+                    'No se pudo preparar el documento · ' + titles[visible.kind]
+                  }
+                >
+                  {visible.error}
+                </Notice>
+              )}
               {visible.document && (
                 <section
                   className="order-document-paper"
@@ -186,7 +200,7 @@ export function OrderDocuments({ c, order }: { c: Workspace; order: Order }) {
                   )}
                   {visible.kind === 'receipt' && (
                     <p>
-                      Pago registrado en modo demo. Documento sin valor fiscal.
+                      Registro interno de pago. Documento sin valor fiscal.
                       Consulta abonos y devoluciones de la visita en Organizar
                       cuentas.
                     </p>

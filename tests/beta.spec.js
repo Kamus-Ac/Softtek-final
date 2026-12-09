@@ -1,17 +1,19 @@
 import { test, expect } from '@playwright/test';
+import {
+  navigateWorkspace as nav,
+  openAccount,
+} from './workspace-navigation.js';
 
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 const PUBLIC = 'http://127.0.0.1:' + (process.env.E2E_PUBLIC_PORT || 15175);
 const tomorrow = () =>
   new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 async function login(page, address = 'admin@demo.local') {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(address);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
 }
-const nav = (page, label) =>
-  page.locator('nav').getByRole('button', { name: label, exact: true }).click();
 
 test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', async ({
   page,
@@ -45,8 +47,10 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
   const visitor = await context.newPage();
   await visitor.goto(PUBLIC);
   await visitor
-    .getByRole('link', { name: 'Ver restaurante y reservar' })
+    .getByRole('link', { name: 'Casa Demo · Ver restaurante y reservar' })
+    .first()
     .click();
+  await expect(visitor).toHaveURL(PUBLIC + '/casa-demo');
   await expect(
     visitor.getByRole('heading', { name: 'Casa Demo', exact: true }),
   ).toBeVisible();
@@ -74,7 +78,7 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
   expect(privateLink.hash.startsWith('#token=')).toBe(true);
   await nav(page, 'Reservas');
   await expect(page.locator('#reservation-list')).toContainText('Ana Beta');
-  await nav(page, 'Correos demo');
+  await nav(page, 'Correos');
   await expect(page.locator('#view')).toContainText('ana@demo.local');
   await visitor.getByRole('button', { name: 'Cancelar mi reserva' }).click();
   await expect(
@@ -139,6 +143,19 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
   await expect(page.locator('#view')).toContainText('Mesa sin atender');
   await nav(page, 'Reportes');
   await expect(page.locator('#view')).toContainText('$120.00');
+  const hourlySales = page.getByRole('figure', {
+    name: 'Ventas cerradas por hora',
+  });
+  await expect(
+    hourlySales.getByText('$120.00 · máximo por hora'),
+  ).toBeVisible();
+  await hourlySales.getByText('Ver valores por hora').click();
+  await expect(hourlySales.locator('dd')).toHaveText('$120.00');
+  await hourlySales.getByText('Ver valores por hora').click();
+  const hourlyAlerts = page.getByRole('figure', {
+    name: 'Alertas de visión por hora',
+  });
+  await expect(hourlyAlerts.getByText(/\d+ · máximo por hora/)).toBeVisible();
   await page.screenshot({
     path: 'test-results/reportes-beta.png',
     fullPage: true,
@@ -165,7 +182,10 @@ test('roles de cocina y cuenta de cliente con sus reservas', async ({
     page.getByRole('heading', { name: 'Cocina', exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator('nav').getByRole('button', { name: 'Equipo', exact: true }),
+    (await openAccount(page)).getByRole('button', {
+      name: 'Equipo',
+      exact: true,
+    }),
   ).toHaveCount(0);
   const customer = await context.newPage();
   await customer.goto(PUBLIC + '/cuenta');
@@ -183,6 +203,7 @@ test('roles de cocina y cuenta de cliente con sus reservas', async ({
   await expect(
     customer.getByRole('heading', { name: 'Reserva confirmada', exact: true }),
   ).toBeVisible();
+  await customer.getByRole('button', { name: 'Menú', exact: true }).click();
   await customer
     .getByRole('link', { name: 'Mis reservas', exact: true })
     .click();
@@ -232,7 +253,7 @@ test('PWA conserva el último plano en modo offline y permite consulta', async (
   expect(
     cached.every(
       (path) =>
-        ['/', '/icon.svg', '/manifest.webmanifest'].includes(path) ||
+        ['/', '/acceso', '/icon.svg', '/manifest.webmanifest'].includes(path) ||
         path.startsWith('/_next/static/'),
     ),
   ).toBe(true);

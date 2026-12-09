@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Film, Play } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
-import { ApiError } from '@/lib/api-client';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
+import { errorMessage } from '@/lib/format';
 import { VisionPanel } from './VisionPanel';
 import styles from './Vision.module.css';
 
@@ -43,9 +44,12 @@ export function RecordingsPanel({
   const [day, setDay] = useState(localDay());
   const [list, setList] = useState<RecordingList | null>(null);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<Recording | null>(null);
   const [video, setVideo] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState('');
   const videoUrl = useRef<string | null>(null);
+  const videoRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,16 +63,13 @@ export function RecordingsPanel({
           { cache: 'no-store', signal: controller.signal },
         )
         .then((result) => {
+          if (controller.signal.aborted) return;
           setList(result);
           setError('');
         })
         .catch((reason) => {
           if (controller.signal.aborted) return;
-          setError(
-            reason instanceof ApiError || reason instanceof Error
-              ? reason.message
-              : 'No se pudieron cargar las grabaciones',
-          );
+          setError(errorMessage(reason));
         });
     void load();
     const timer = setInterval(() => void load(), 60000);
@@ -76,27 +77,34 @@ export function RecordingsPanel({
       controller.abort();
       clearInterval(timer);
     };
-  }, [api, base, day]);
+  }, [api, base, day, attempt]);
 
   useEffect(
     () => () => {
+      videoRequest.current?.abort();
       if (videoUrl.current) URL.revokeObjectURL(videoUrl.current);
     },
     [],
   );
 
   async function play(recording: Recording) {
+    videoRequest.current?.abort();
+    const controller = new AbortController();
+    videoRequest.current = controller;
     setSelected(recording);
     setVideo(null);
+    setVideoError('');
     try {
-      const file = await api.blob(`${base}/vision/recordings/${recording.id}`);
+      const file = await api.blob(
+        `${base}/vision/recordings/${recording.id}`,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
       if (videoUrl.current) URL.revokeObjectURL(videoUrl.current);
       videoUrl.current = URL.createObjectURL(file);
       setVideo(videoUrl.current);
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : 'No se pudo abrir el video',
-      );
+      if (!controller.signal.aborted) setVideoError(errorMessage(reason));
     }
   }
 
@@ -109,9 +117,18 @@ export function RecordingsPanel({
             type="date"
             value={day}
             max={localDay()}
-            onChange={(event) =>
-              event.target.value && setDay(event.target.value)
-            }
+            onChange={(event) => {
+              if (!event.target.value || event.target.value === day) return;
+              videoRequest.current?.abort();
+              if (videoUrl.current) URL.revokeObjectURL(videoUrl.current);
+              videoUrl.current = null;
+              setDay(event.target.value);
+              setList(null);
+              setError('');
+              setSelected(null);
+              setVideo(null);
+              setVideoError('');
+            }}
           />
         </label>
       </div>
@@ -121,7 +138,28 @@ export function RecordingsPanel({
           h y luego se borran solos.
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Notice
+          tone="error"
+          title="No se pudieron consultar las grabaciones de este día"
+          action={{
+            label: 'Reintentar grabaciones',
+            onClick: () => {
+              setError('');
+              setAttempt((value) => value + 1);
+            },
+          }}
+        >
+          {error}
+        </Notice>
+      )}
+      {!list && !error && (
+        <LoadingState
+          title="Consultando grabaciones de cámara"
+          description="Estamos buscando los bloques disponibles en la fecha seleccionada."
+          shape="list"
+        />
+      )}
       {selected && (
         <div className={`vision-scene ${styles.media}`}>
           {video ? (
@@ -134,8 +172,29 @@ export function RecordingsPanel({
               playsInline
               aria-label={`Grabación de ${time(selected.startedAt)} a ${time(selected.endedAt)}`}
             />
+          ) : videoError ? (
+            <Notice
+              tone="error"
+              title="No se pudo reproducir este bloque"
+              action={{
+                label: 'Reintentar reproducción',
+                onClick: () => void play(selected),
+              }}
+            >
+              {videoError}
+            </Notice>
           ) : (
-            <p className={styles.muted}>Cargando video…</p>
+            <LoadingState
+              title="Preparando la reproducción"
+              description={
+                'Estamos abriendo la grabación de ' +
+                time(selected.startedAt) +
+                ' a ' +
+                time(selected.endedAt) +
+                '.'
+              }
+              shape="canvas"
+            />
           )}
           {video && (
             <a
@@ -148,10 +207,11 @@ export function RecordingsPanel({
           )}
         </div>
       )}
-      {list && !list.recordings.length && (
-        <p className={styles.muted}>
-          Sin grabaciones ese día. Inicia live.py con --grabar.
-        </p>
+      {list && !list.recordings.length && !error && (
+        <Notice title="No hay grabaciones para esta fecha">
+          Selecciona otro día. Si esperabas un video, comprueba que la grabación
+          esté activada en la cámara.
+        </Notice>
       )}
       {list?.recordings.map((recording) => (
         <article key={recording.id} className="list-row">

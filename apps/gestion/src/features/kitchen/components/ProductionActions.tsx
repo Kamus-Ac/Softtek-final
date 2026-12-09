@@ -273,6 +273,7 @@ export function ProductionProvider({
             </fieldset>
             <div className="actions">
               <button
+                className="action-primary"
                 disabled={
                   busy ||
                   c.offline ||

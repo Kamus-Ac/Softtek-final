@@ -4,6 +4,7 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { StockItem } from '@/types/domain';
 import { Panel } from '@/components/ui/Controls';
 import { errorMessage } from '@/lib/format';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 
 const statusLabel: Record<StockItem['status'], string> = {
   untracked: 'Sin control',
@@ -105,11 +106,22 @@ export function InventoryPanel({ c }: { c: Workspace }) {
         {items && ` Agotados: ${soldOut} · Por agotarse: ${low}.`}
       </p>
       {error && (
-        <p className="error" role="alert">
+        <Notice
+          tone="error"
+          title="No se pudieron consultar las existencias"
+          action={{ label: 'Reintentar inventario', onClick: c.refresh }}
+        >
           {error}
-        </p>
+          {items && ' Los niveles visibles corresponden a la última consulta.'}
+        </Notice>
       )}
-      {!items && !error && <p role="status">Cargando existencias…</p>}
+      {!items && !error && (
+        <LoadingState
+          title="Consultando existencias"
+          description="Estamos revisando el stock disponible por producto."
+          shape="list"
+        />
+      )}
       <div className="list">
         {items?.map((item) => (
           <StockRow

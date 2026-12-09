@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Panel } from '@/components/ui/Controls';
 export function RestaurantsScreen({ c }: { c: Workspace }) {
@@ -5,8 +6,12 @@ export function RestaurantsScreen({ c }: { c: Workspace }) {
     <Panel
       title="Restaurantes de la plataforma"
       actions={
-        <button onClick={() => c.setModal({ kind: 'restaurant' })}>
-          + Restaurante
+        <button
+          className="header-control header-primary"
+          aria-label="+ Restaurante"
+          onClick={() => c.setModal({ kind: 'restaurant' })}
+        >
+          <Plus className="size-4" aria-hidden="true" /> Restaurante
         </button>
       }
     >

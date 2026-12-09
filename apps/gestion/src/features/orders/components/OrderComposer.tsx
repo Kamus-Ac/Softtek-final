@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, SelectHTMLAttributes } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { Modal as ModalData, Product } from '@/types/domain';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { Modal } from '@/components/ui/Modal';
+import { Notice } from '@/components/ui/Feedback';
 import { money, errorMessage } from '@/lib/format';
 import {
   draftError,
@@ -12,6 +14,18 @@ import {
   orderPayload,
   type DraftLine,
 } from '../draft';
+
+function OrderSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative block min-w-0">
+      <select {...props} />
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted"
+        aria-hidden="true"
+      />
+    </span>
+  );
+}
 
 export function OrderComposer({
   c,
@@ -169,7 +183,7 @@ export function OrderComposer({
       >
         <label>
           Mesa
-          <select
+          <OrderSelect
             name="tableId"
             value={tableId}
             onChange={(event) => setTableId(event.target.value)}
@@ -189,7 +203,7 @@ export function OrderComposer({
                   : ''}
               </option>
             ))}
-          </select>
+          </OrderSelect>
         </label>
         <div className="order-compose-columns">
           <section aria-label="Catálogo de platillos" className="order-catalog">
@@ -205,7 +219,7 @@ export function OrderComposer({
               </label>
               <label>
                 Categoría de platillos
-                <select
+                <OrderSelect
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
                 >
@@ -219,7 +233,7 @@ export function OrderComposer({
                     .map((name) => (
                       <option key={name}>{name}</option>
                     ))}
-                </select>
+                </OrderSelect>
               </label>
             </div>
             <button
@@ -340,7 +354,7 @@ export function OrderComposer({
                       group.kind === 'variant' ? (
                         <label key={group.id}>
                           {group.name} · línea {index + 1}
-                          <select
+                          <OrderSelect
                             aria-label={group.name + ' · línea ' + (index + 1)}
                             required={group.minSelections > 0}
                             disabled={c.busy}
@@ -378,7 +392,7 @@ export function OrderComposer({
                                   {money(choice.priceDeltaCents)}
                                 </option>
                               ))}
-                          </select>
+                          </OrderSelect>
                         </label>
                       ) : (
                         <fieldset className="order-extras" key={group.id}>
@@ -480,9 +494,17 @@ export function OrderComposer({
             </p>
           </div>
           {(error || c.offline) && (
-            <p role="alert" className="error">
-              {error || 'Sin conexión: no se puede enviar el pedido.'}
-            </p>
+            <Notice
+              tone={c.offline ? 'warning' : 'error'}
+              title={
+                c.offline
+                  ? 'El pedido sigue en el borrador'
+                  : 'Revisa el envío del pedido'
+              }
+            >
+              {error ||
+                'Sin conexión: no se puede enviar el pedido. Reconecta para consultar el catálogo y enviarlo.'}
+            </Notice>
           )}
           <div className="dialog-actions">
             <button

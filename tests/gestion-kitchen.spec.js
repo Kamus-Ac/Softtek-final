@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openAccount } from './workspace-navigation.js';
 const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 const GESTION = 'http://127.0.0.1:' + (process.env.E2E_GESTION_PORT || 15174);
 async function nav(page, label) {
@@ -49,7 +50,7 @@ async function setup(request) {
   return { r, headers, base, table, product };
 }
 async function login(page, ctx, email = 'plataforma@demo.local') {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
@@ -398,7 +399,9 @@ test('Cocina no entrega unidades y Servicio no prepara ni cambia estaciones', as
   await expect(
     page.getByRole('button', { name: 'Cancelar pedido', exact: true }),
   ).toHaveCount(0);
-  await page
+  await (
+    await openAccount(page)
+  )
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
     .click();
   await login(page, ctx, accounts.mesero);

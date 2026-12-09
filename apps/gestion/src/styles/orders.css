@@ -11,7 +11,6 @@
   max-width: none;
 }
 .accounts-dialog fieldset {
-  border: 1px solid #b8cdbd;
   padding: 14px;
   margin: 10px 0;
   border-radius: 10px;
@@ -55,7 +54,6 @@
 }
 .account-payments li {
   padding: 12px 0;
-  border-bottom: 1px solid #b8cdbd;
 }
 .account-audit-detail {
   overflow-wrap: anywhere;
@@ -73,9 +71,8 @@
   box-sizing: border-box;
 }
 .order-document-paper {
-  color: #182b20;
-  background: #fff;
-  border: 1px solid #c6d5cb;
+  color: var(--ui-text);
+  background: var(--ui-panel);
   padding: clamp(12px, 3vw, 28px);
   overflow-wrap: anywhere;
 }
@@ -89,7 +86,6 @@
   margin: 14px 0;
 }
 .document-order {
-  border-top: 1px dashed #799780;
   padding-top: 10px;
   break-inside: avoid;
 }
@@ -150,8 +146,7 @@
 .order-history {
   margin: 14px 0;
   padding: 10px 14px;
-  background: #f5f8f4;
-  border: 1px solid #d5e1d6;
+  background: var(--ui-subtle);
   border-radius: 12px;
 }
 .order-history summary {
@@ -163,7 +158,6 @@
 .order-history ol {
   list-style: none;
   padding: 0 0 0 16px;
-  border-left: 2px solid #b8cdbd;
 }
 .order-history li {
   display: grid;
@@ -174,7 +168,7 @@
 .order-history li span,
 .order-history time {
   font-size: 0.875rem;
-  color: #385642;
+  color: var(--ui-muted);
 }
 .order-history button {
   min-height: 44px;
@@ -183,22 +177,17 @@
 }
 .order-composer .dialog-actions .secondary,
 .product-options-editor .dialog-actions .secondary {
-  background: #edf2ed;
-  color: #234a35;
-  border: 1px solid #b8cdbd;
+  background: var(--ui-subtle);
+  color: var(--ui-text);
 }
 .order-product > button {
-  background: #235638;
-  color: white;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
   font-weight: 650;
 }
-.order-composer select,
-.product-options-editor select {
+.order-composer select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23385d45' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 14px center;
-  background-size: 16px 16px;
-  background-repeat: no-repeat;
+  width: 100%;
   padding-right: 38px;
 }
 dialog.order-composer {
@@ -241,7 +230,6 @@ dialog.order-composer form {
   justify-content: space-between;
   gap: 12px;
   padding: 16px 0;
-  border-bottom: 1px solid #d5e1d6;
 }
 .order-product div {
   min-width: 0;
@@ -252,7 +240,7 @@ dialog.order-composer form {
   display: block;
 }
 .order-product small {
-  color: #526959;
+  color: var(--ui-muted);
   font-size: 0.875rem;
   margin-top: 4px;
 }
@@ -267,7 +255,6 @@ dialog.order-composer form {
   border-radius: 9px;
 }
 .order-line {
-  border: 1px solid #b8cdbd;
   border-radius: 12px;
   padding: 16px;
   margin: 0 0 16px;
@@ -279,7 +266,7 @@ dialog.order-composer form {
 .options-group > legend {
   font-weight: 700;
   padding: 0 6px;
-  color: #234a35;
+  color: var(--ui-text);
   overflow-wrap: anywhere;
 }
 .order-line-top {
@@ -321,7 +308,6 @@ dialog.order-composer form {
   min-width: 0;
   font: inherit;
   padding: 12px;
-  border: 1px solid #b9ccbd;
   border-radius: 10px;
 }
 .order-composer textarea {
@@ -337,8 +323,7 @@ dialog.order-composer form {
 .order-compose-footer {
   position: sticky;
   bottom: -25px;
-  background: white;
-  border-top: 1px solid #d5e1d6;
+  background: var(--ui-panel);
   padding: 16px 0;
   margin-top: 8px;
 }
@@ -374,7 +359,6 @@ dialog.order-composer form {
 .options-group {
   display: grid;
   gap: 12px;
-  border: 1px solid #b8cdbd;
   border-radius: 12px;
   padding: 16px;
   min-width: 0;
@@ -384,7 +368,6 @@ dialog.order-composer form {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   padding: 12px 0;
-  border-top: 1px solid #d5e1d6;
 }
 .order-composer :focus-visible,
 .product-options-editor :focus-visible {

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import styles from './Vision.module.css';
 
 export function VisionPanel({
@@ -11,10 +11,11 @@ export function VisionPanel({
   icon: LucideIcon;
   children: ReactNode;
 }) {
+  const heading = useId();
   return (
-    <section className={styles.panel}>
+    <section className={styles.panel} aria-labelledby={heading}>
       <header className={styles.panelHeader}>
-        <h2>
+        <h2 id={heading}>
           <Icon aria-hidden />
           {title}
         </h2>

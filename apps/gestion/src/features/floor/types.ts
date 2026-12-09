@@ -70,6 +70,14 @@ export interface FloorTable {
   activeOrders: number;
   activeVisit: ActiveVisit | null;
   serviceOrders?: ServiceOrder[];
+  upcomingReservation?: UpcomingReservation | null;
+}
+export interface UpcomingReservation {
+  id: string;
+  name: string;
+  guests: number;
+  startsAt: string;
+  endsAt: string;
 }
 export interface FloorState {
   schemaVersion: 1;

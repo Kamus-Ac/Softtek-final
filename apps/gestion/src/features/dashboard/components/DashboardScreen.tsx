@@ -12,7 +12,9 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, money } from '@/lib/format';
 import type { Tab } from '@/types/domain';
 import { DashboardActivity } from './DashboardActivity';
+import { DashboardPulse } from './DashboardPulse';
 import { useDashboardSnapshot } from '../hooks/use-dashboard-snapshot';
+import { Notice } from '@/components/ui/Feedback';
 
 export function DashboardScreen({ c }: { c: Workspace }) {
   const snapshot = useDashboardSnapshot(c);
@@ -42,7 +44,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
       icon: Wallet,
       label: 'Ventas registradas',
       value: report ? money(report.revenueCents) + ' MXN' : '—',
-      detail: 'Acumulado de pedidos pagados · registro demo, no pago bancario.',
+      detail: 'Importe acumulado de pedidos pagados.',
       tab: 'reports',
       action: 'Ver reporte de ventas',
     },
@@ -58,9 +60,9 @@ export function DashboardScreen({ c }: { c: Workspace }) {
     {
       id: 'alerts',
       icon: Bell,
-      label: 'Alertas pendientes',
+      label: 'Alertas por revisar',
       value: report ? String(report.alerts) : '—',
-      detail: 'Alertas de mesa sin atender · aún no reconocidas.',
+      detail: 'Alertas sin confirmar por mesas sin atender.',
       tab: 'alerts',
       action: 'Ver alertas',
     },
@@ -81,24 +83,19 @@ export function DashboardScreen({ c }: { c: Workspace }) {
 
   return (
     <div className="dashboard">
-      <section
-        className="dashboard-intro"
-        aria-labelledby="dashboard-intro-title"
-      >
-        <h2 id="dashboard-intro-title">Indicadores</h2>
-        <span className="dashboard-mode">Beta · registros de prueba</span>
-      </section>
       <div className="summary-toolbar">
         <div>
-          <p role="status">
-            {!snapshot.online
-              ? 'Sin conexión · los datos visibles no se actualizan.'
-              : snapshot.loading
-                ? 'Consultando datos del restaurante…'
-                : Object.keys(snapshot.errors).length
-                  ? 'Consulta incompleta · revisa los avisos de cada grupo.'
-                  : 'Consulta completada.'}
-          </p>
+          {(!snapshot.online ||
+            snapshot.loading ||
+            Object.keys(snapshot.errors).length > 0) && (
+            <p role="status">
+              {!snapshot.online
+                ? 'Sin conexión · los datos visibles no se actualizan.'
+                : snapshot.loading
+                  ? 'Consultando datos del restaurante…'
+                  : 'Consulta incompleta · revisa los avisos de cada grupo.'}
+            </p>
+          )}
           <p className="summary-definition" data-testid="summary-updated">
             {reportAt ? (
               <>
@@ -118,56 +115,52 @@ export function DashboardScreen({ c }: { c: Workspace }) {
           <RefreshCw aria-hidden /> Actualizar resumen
         </button>
       </div>
+      <DashboardActivity c={c} snapshot={snapshot} />
+      <DashboardPulse c={c} snapshot={snapshot} />
       {snapshot.errors.reports && (
-        <p className="error" role="alert">
-          No se pudieron actualizar los indicadores: {snapshot.errors.reports}{' '}
+        <Notice tone="error" title="No se pudieron actualizar los indicadores">
+          {snapshot.errors.reports}{' '}
           {report
             ? 'Se conservan los valores de la última consulta válida.'
             : 'Los valores no están disponibles; no representan cero.'}
-        </p>
+        </Notice>
       )}
       <section
         aria-label="Indicadores del restaurante"
-        className="summary-metrics"
         aria-busy={snapshot.loading}
       >
-        {metrics.map((metric) => (
-          <article
-            className="summary-metric"
-            key={metric.id}
-            data-testid={'metric-' + metric.id}
-            aria-labelledby={'metric-title-' + metric.id}
-          >
-            <h3 id={'metric-title-' + metric.id}>
-              <metric.icon aria-hidden /> {metric.label}
-            </h3>
-            <p className="metric-value">{metric.value}</p>
-            <p className="metric-detail">{metric.detail}</p>
-            {(!snapshot.online || snapshot.errors.reports) && report && (
-              <p className="metric-warning">
-                Datos anteriores · consulta la fecha de actualización.
-              </p>
-            )}
-            {!report && (
-              <span className="metric-warning">
-                {snapshot.loading ? 'Consultando…' : 'Dato no disponible'}
-              </span>
-            )}
-            <button
-              className="summary-link"
-              onClick={() => c.navigate(metric.tab as Tab)}
+        <h2 className="dashboard-section-title">Indicadores</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {metrics.map((metric) => (
+            <article
+              className="summary-metric flex min-w-0 flex-col rounded-xl bg-panel p-5"
+              key={metric.id}
+              data-testid={'metric-' + metric.id}
+              aria-labelledby={'metric-title-' + metric.id}
             >
-              {metric.action} <ArrowRight aria-hidden />
-            </button>
-          </article>
-        ))}
+              <h3 id={'metric-title-' + metric.id}>
+                <metric.icon aria-hidden /> {metric.label}
+              </h3>
+              <p
+                className="metric-value"
+                data-skeleton={!report && snapshot.loading}
+              >
+                {metric.value}
+              </p>
+              <p className="metric-detail">{metric.detail}</p>
+              <button
+                className="summary-link"
+                onClick={() => c.navigate(metric.tab as Tab)}
+              >
+                {metric.action} <ArrowRight aria-hidden />
+              </button>
+            </article>
+          ))}
+        </div>
+        <p className="summary-definition summary-metric-scope">
+          Las cifras acumuladas incluyen todo el historial del restaurante.
+        </p>
       </section>
-      <p className="summary-definition">
-        Fuente: API del restaurante. Los acumulados incluyen todo el historial
-        disponible; no equivalen a ventas o reservas de hoy. Las métricas no
-        tienen filtro de fechas todavía.
-      </p>
-      <DashboardActivity c={c} snapshot={snapshot} />
     </div>
   );
 }

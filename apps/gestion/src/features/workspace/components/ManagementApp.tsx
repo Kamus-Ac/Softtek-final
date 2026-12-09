@@ -1,8 +1,17 @@
 'use client';
+import { useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
 import { useWorkspace } from '../hooks/use-workspace';
 import { WorkspaceModal } from './WorkspaceModal';
 import { Field } from '@/components/ui/Controls';
+import {
+  ConfirmationToast,
+  LoadingState,
+  Notice,
+} from '@/components/ui/Feedback';
 import { WorkspaceShell } from './WorkspaceShell';
+import { workspaceQuery } from '../workspace-feedback';
 import { FloorScreen } from '@/features/floor/components/FloorScreen';
 import { OrdersScreen } from '@/features/orders/components/OrdersScreen';
 import { ReportsScreen } from '@/features/reports/components/ReportsScreen';
@@ -20,20 +29,37 @@ import {
   SimulationGuide,
   simulationEnabled,
 } from '@/features/simulation/components/SimulationGuide';
+import { LandingPage } from '@/features/landing/components/LandingPage';
 
 const fixtureLogins = Boolean(process.env.ZOMAK_FIXTURE_PROFILE);
 const fixturePassword = process.env.ZOMAK_FIXTURE_LOGIN_HINT || '';
 
-export function ManagementApp() {
+export type ManagementEntry = 'landing' | 'login';
+
+export function ManagementApp({
+  entry = 'landing',
+}: {
+  entry?: ManagementEntry;
+}) {
   const c = useWorkspace();
+  // La landing solo se muestra a quien aún no inició sesión en esta visita;
+  // al cerrar sesión se vuelve directo al formulario de acceso.
+  const [view, setView] = useState<ManagementEntry>(entry);
+  if (c.session && view === 'landing') setView('login');
   const publicOrigin =
     process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
   if (!c.ready)
     return (
       <main className="login-shell">
-        <p role="status">Cargando gestión…</p>
+        <LoadingState
+          title="Preparando Gestión"
+          description="Estamos comprobando tu sesión y el restaurante activo."
+          shape="workspace"
+        />
       </main>
     );
+  if ((!c.session || !c.restaurant) && view === 'landing')
+    return <LandingPage loginHref="/acceso" publicOrigin={publicOrigin} />;
   if (!c.session || !c.restaurant)
     return (
       <main className="login-shell">
@@ -44,14 +70,34 @@ export function ManagementApp() {
             void c.login(Object.fromEntries(new FormData(event.currentTarget)));
           }}
         >
+          {entry === 'landing' ? (
+            <button
+              type="button"
+              className="login-back"
+              onClick={() => setView('landing')}
+            >
+              ← Volver al inicio
+            </button>
+          ) : (
+            <Link className="login-back" href="/">
+              ← Volver al inicio
+            </Link>
+          )}
           <SimulationGuide />
-          <span className="eyebrow">RESTAURANT PLATFORM · BETA</span>
+          <Image
+            src="/zomak-wordmark.svg"
+            alt="Zomak"
+            width={97}
+            height={35}
+            className="zomak-wordmark mb-3 block h-auto"
+            unoptimized
+            priority
+          />
           <h1>Iniciar sesión</h1>
-          <p>Prueba la operación completa de un restaurante.</p>
           {c.error && (
-            <p className="error" role="alert">
+            <Notice tone="error" title="Revisa tu acceso a Gestión">
               {c.error}
-            </p>
+            </Notice>
           )}
           <Field
             label="Correo"
@@ -73,7 +119,15 @@ export function ManagementApp() {
             defaultValue={fixturePassword}
             required
           />
-          <button disabled={c.busy}>Entrar</button>
+          <button disabled={c.busy}>
+            {c.busy ? 'Verificando acceso…' : 'Entrar'}
+          </button>
+          {c.busy && (
+            <p role="status" className="mt-0 text-sm text-muted">
+              Estamos validando tus datos de acceso y recuperando los
+              restaurantes disponibles.
+            </p>
+          )}
           {fixtureLogins && !simulationEnabled && (
             <details>
               <summary>Accesos de prueba</summary>
@@ -94,33 +148,49 @@ export function ManagementApp() {
       </main>
     );
   if (c.tab === 'page') return <PageBuilder c={c} key={c.rid} />;
+  const query = workspaceQuery(c);
+  const waitingForData = query && !query.hasData;
   return (
     <>
       <WorkspaceShell c={c}>
         <SimulationGuide c={c} />
         <div id="view">
-          {c.loading && <p role="status">Actualizando…</p>}
-          {c.tab === 'dashboard' && <DashboardScreen c={c} key={c.rid} />}
-          {c.tab === 'reports' && <ReportsScreen c={c} />}
-          {c.tab === 'floor' && <FloorScreen c={c} />}
-          {(c.tab === 'orders' || c.tab === 'kitchen') && (
-            <OrdersScreen c={c} />
+          {waitingForData && !c.offline && !c.loadError && (
+            <LoadingState
+              title={query.title}
+              description={query.description}
+              shape={query.shape}
+            />
           )}
-          {c.tab === 'products' && <ProductsScreen c={c} />}
-          {c.tab === 'reservations' && <ReservationsScreen c={c} />}
-          {c.tab === 'users' && <UsersScreen c={c} />}
-          {c.tab === 'settings' && <SettingsScreen c={c} />}
-          {c.tab === 'restaurants' && <RestaurantsScreen c={c} />}
-          {c.tab === 'alerts' && <AlertsScreen c={c} />}
-          {c.tab === 'mail' && <MailScreen c={c} />}
-          {c.tab === 'vision' && <VisionScreen c={c} key={c.rid} />}
+          {query?.hasData && c.loading && (
+            <LoadingState
+              title={'Actualizando ' + query.name}
+              description="Puedes seguir consultando la última información recibida."
+            />
+          )}
+          {!waitingForData && (
+            <>
+              {c.tab === 'dashboard' && <DashboardScreen c={c} key={c.rid} />}
+              {c.tab === 'reports' && <ReportsScreen c={c} />}
+              {c.tab === 'floor' && <FloorScreen c={c} />}
+              {(c.tab === 'orders' || c.tab === 'kitchen') && (
+                <OrdersScreen c={c} />
+              )}
+              {c.tab === 'products' && <ProductsScreen c={c} />}
+              {c.tab === 'reservations' && <ReservationsScreen c={c} />}
+              {c.tab === 'users' && <UsersScreen c={c} />}
+              {c.tab === 'settings' && <SettingsScreen c={c} />}
+              {c.tab === 'restaurants' && <RestaurantsScreen c={c} />}
+              {c.tab === 'alerts' && <AlertsScreen c={c} />}
+              {c.tab === 'mail' && <MailScreen c={c} />}
+              {c.tab === 'vision' && <VisionScreen c={c} key={c.rid} />}
+            </>
+          )}
         </div>
       </WorkspaceShell>
       {c.modal && <WorkspaceModal key={c.modal.kind} c={c} />}
       {c.toast && (
-        <div id="toast" className="toast" role="status">
-          {c.toast}
-        </div>
+        <ConfirmationToast message={c.toast.message} tone={c.toast.tone} />
       )}
     </>
   );

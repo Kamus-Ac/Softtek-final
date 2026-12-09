@@ -21,7 +21,7 @@ async function fixtureHeaders(request) {
 }
 
 async function login(page) {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
   const menu = page.getByRole('button', { name: 'Abrir menú', exact: true });
@@ -76,20 +76,38 @@ async function saveLayout(request) {
   expect(response.ok()).toBeTruthy();
 }
 
-test('sin distribución guardada no se inventa el plano de la cámara', async ({
+test('sin distribución guardada muestra una cuadrícula automática, no el plano de la cámara', async ({
   page,
+  request,
 }) => {
   await login(page);
   await page
     .getByRole('button', { name: 'Mostrar plano 2D', exact: true })
     .click();
+  const canvas = page.getByRole('img', {
+    name: 'Plano superior de Salón (distribución automática)',
+    exact: true,
+  });
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(
-    page.getByText('Todavía no hay una distribución configurada.', {
+    page.getByText('Distribución automática: aún no se ha guardado un plano.', {
       exact: false,
     }),
   ).toBeVisible();
   await expect(page.locator('.tables .table')).toHaveCount(6);
-  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Vista 3D', exact: true }).click();
+  await expect(
+    page.getByRole('img', {
+      name: 'Plano 3D de Salón (distribución automática)',
+      exact: true,
+    }),
+  ).toHaveAttribute('data-ready', 'true');
+  // La cuadrícula es solo de lectura: no se guarda hasta editarla.
+  const headers = await fixtureHeaders(request);
+  const layout = await (
+    await request.get(path + '/floor-layout', { headers })
+  ).json();
+  expect(layout.areas).toEqual([]);
 });
 
 test('plano ortográfico usa distribución SQL, conserva lista y abre ficha', async ({
@@ -143,7 +161,7 @@ test('sin WebGL mantiene consulta accesible y acciones de la lista', async ({
     };
   });
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Abrir menú', exact: true }).click();
   await page
@@ -464,6 +482,10 @@ test('vistas 2D y 3D comparten plano y conteo, respetando reducción de movimien
     exact: true,
   });
   await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('.service-visual-legend svg')).toHaveCount(7);
+  expect(
+    Number(await canvas.getAttribute('data-total-signals')),
+  ).toBeGreaterThan(0);
   await expect(canvas).toHaveAttribute('data-guest-figures', '2');
   await expect(canvas).toHaveAttribute('data-motion', 'reduced');
   await expect(canvas).toHaveAttribute('data-animation-frames', '0');
@@ -686,7 +708,7 @@ test('presupuesto de render con fixture explícita de 100 mesas', async ({
       },
     }),
   );
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page
     .getByRole('navigation')

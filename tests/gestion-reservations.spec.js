@@ -58,7 +58,7 @@ async function nav(page, label) {
     .click();
 }
 async function login(page, ctx) {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page
     .getByLabel('Correo', { exact: true })
     .fill('plataforma@demo.local');
@@ -97,6 +97,29 @@ test('agenda agrupa cronológicamente y combina fecha, turno, estado y búsqueda
   await expect(cards.first()).toContainText('10:00');
   await expect(cards.last()).toContainText('19:00');
   await page.getByLabel('Filtrar por fecha', { exact: true }).fill(ctx.date);
+  const calendar = page.getByRole('region', { name: 'Calendario de reservas' });
+  const bookedDay = calendar.getByRole('button', { name: /, 3 reservas$/ });
+  await expect(bookedDay).toHaveAttribute('aria-pressed', 'true');
+  const month = await calendar.getByRole('heading').textContent();
+  await calendar.getByRole('button', { name: 'Mes siguiente' }).click();
+  await expect(calendar.getByRole('heading')).not.toHaveText(month);
+  await calendar.getByRole('button', { name: 'Mes anterior' }).click();
+  await expect(calendar.getByRole('heading')).toHaveText(month);
+  await bookedDay.click();
+  await page.screenshot({
+    path: 'test-results/calendario-reservas.png',
+    fullPage: true,
+  });
+  await expect(
+    page.getByLabel('Filtrar por fecha', { exact: true }),
+  ).toHaveValue(ctx.date);
+  await page.getByRole('button', { name: '+ Reserva', exact: true }).click();
+  await expect(
+    page.getByRole('dialog').getByLabel('Fecha', { exact: true }),
+  ).toHaveValue(ctx.date);
+  await page
+    .getByRole('button', { name: 'Cerrar reserva', exact: true })
+    .click();
   await page
     .getByLabel('Turno (franja horaria)', { exact: true })
     .selectOption('morning');

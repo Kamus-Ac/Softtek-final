@@ -1,5 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import {
+  Focus,
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  Tag,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type { FloorArea, FloorTable } from '../types';
 import type { Table } from '@/types/domain';
 import { createFloorScene, type FloorScene } from '../scene';
@@ -7,6 +17,7 @@ import { elapsed } from '../elapsed';
 import { labels } from '@/config/navigation';
 import { serviceSignal } from '../service-signals';
 import { ServiceVisualLegend } from './ServiceVisualLegend';
+import { occupancy, occupancyColors } from '../occupancy';
 
 const NO_OPERATIONS: FloorTable[] = [];
 export default function FloorCanvas({
@@ -125,7 +136,10 @@ export default function FloorCanvas({
               <strong>{area.name}</strong>
             </div>
             <span className="floor-scene-badge">
-              {mode.toUpperCase()} · Distribución manual
+              {mode.toUpperCase()} ·{' '}
+              {area.id === 'auto'
+                ? 'Distribución automática'
+                : 'Distribución manual'}
             </span>
           </div>
           {stale && (
@@ -140,14 +154,19 @@ export default function FloorCanvas({
             {mode === '3d' && (
               <>
                 <button
-                  className="secondary"
+                  className="secondary floor-icon-button"
                   aria-pressed={motion}
                   onClick={() => setMotion(!motion)}
                 >
+                  {motion ? (
+                    <Pause aria-hidden="true" />
+                  ) : (
+                    <Play aria-hidden="true" />
+                  )}
                   {motion ? 'Pausar animaciones' : 'Activar animaciones'}
                 </button>
                 <button
-                  className="secondary"
+                  className="secondary floor-icon-button"
                   onClick={() =>
                     void (async () => {
                       try {
@@ -162,30 +181,35 @@ export default function FloorCanvas({
                     })()
                   }
                 >
+                  {expanded ? (
+                    <Minimize aria-hidden="true" />
+                  ) : (
+                    <Maximize aria-hidden="true" />
+                  )}
                   {expanded ? 'Salir de pantalla completa' : 'Ampliar sala'}
                 </button>
               </>
             )}
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               onClick={() => commands.current?.zoom(1.2)}
             >
-              Acercar plano
+              <ZoomIn aria-hidden="true" /> Acercar plano
             </button>
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               onClick={() => commands.current?.zoom(1 / 1.2)}
             >
-              Alejar plano
+              <ZoomOut aria-hidden="true" /> Alejar plano
             </button>
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               onClick={() => commands.current?.reset()}
             >
-              Centrar plano
+              <Focus aria-hidden="true" /> Centrar plano
             </button>
             <button
-              className="secondary"
+              className="secondary floor-icon-button"
               aria-pressed={showLabels}
               onClick={() => {
                 const next = !showLabels;
@@ -194,6 +218,7 @@ export default function FloorCanvas({
                 commands.current?.labels(next);
               }}
             >
+              <Tag aria-hidden="true" />{' '}
               {showLabels ? 'Ocultar etiquetas' : 'Mostrar etiquetas'}
             </button>
           </div>
@@ -216,6 +241,30 @@ export default function FloorCanvas({
             : 'Vista superior del área.'}{' '}
           Pulsa una mesa para abrir su ficha.
         </p>
+      )}
+      {!error && (
+        <div
+          className="floor-occupancy-legend"
+          aria-label="Estado de las mesas"
+        >
+          {(
+            [
+              ['free', 'Libre'],
+              ['reserved', 'Reserva próxima'],
+              ['occupied', 'Ocupada'],
+              ['blocked', 'En limpieza o bloqueada'],
+            ] as const
+          ).map(([kind, label]) => (
+            <span key={kind}>
+              <span
+                className="floor-occupancy-dot"
+                style={{ background: occupancyColors[kind] }}
+                aria-hidden="true"
+              />
+              {label}
+            </span>
+          ))}
+        </div>
       )}
       {!!viewNotice && (
         <p role="status" className="floor-help">
@@ -269,11 +318,15 @@ export default function FloorCanvas({
             </span>
           )}
           <span>
-            {selectedOperation?.availability === 'blocked'
-              ? 'Bloqueada'
-              : selectedOperation?.availability === 'cleaning'
-                ? 'En limpieza'
-                : labels[selectedTable.status] || selectedTable.status}
+            {(() => {
+              const state = occupancy(selectedTable, selectedOperation);
+              return state.kind === 'occupied' &&
+                selectedTable.status !== 'occupied'
+                ? state.label +
+                    ' · ' +
+                    (labels[selectedTable.status] || selectedTable.status)
+                : state.label;
+            })()}
           </span>
           <span>
             En mesa:{' '}

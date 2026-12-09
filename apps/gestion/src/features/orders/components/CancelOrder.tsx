@@ -23,6 +23,7 @@ export function CancelOrder({ c, order }: { c: Workspace; order: Order }) {
     <>
       <button
         ref={opener}
+        className="action-danger"
         disabled={c.busy || c.offline}
         onClick={() => {
           setSnapshot(order);
@@ -83,6 +84,7 @@ export function CancelOrder({ c, order }: { c: Workspace; order: Order }) {
             <div className="actions">
               <button
                 type="submit"
+                className="action-danger"
                 disabled={busy || c.offline || !reason.trim()}
               >
                 Confirmar cancelación

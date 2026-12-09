@@ -7,7 +7,7 @@ Desde esta carpeta:
     npm ci
     npm run dev
 
-Abre http://127.0.0.1:5174. El backend Python debe estar activo en 3150; no hace falta iniciar la web pública para desarrollar mesas, pedidos o cocina. Copia .env.example a .env.local solo si necesitas cambiar las direcciones públicas.
+Abre http://127.0.0.1:5174: la primera pantalla es la landing de Zomak System; **Iniciar sesión** lleva a /acceso (enlace directo para el equipo) y, con una sesión guardada, se entra directo a Gestión. El backend Python debe estar activo en 3150; no hace falta iniciar la web pública para desarrollar mesas, pedidos o cocina. Copia .env.example a .env.local solo si necesitas cambiar las direcciones públicas.
 
 ## Carpetas
 

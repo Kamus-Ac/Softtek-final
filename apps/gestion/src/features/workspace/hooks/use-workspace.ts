@@ -1,8 +1,12 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createApiClient } from '@/lib/api-client';
+import {
+  ApiConnectionError,
+  ApiError,
+  createApiClient,
+} from '@/lib/api-client';
 import { errorMessage } from '@/lib/format';
-import { initialTab, tabsFor } from '@/config/navigation';
+import { initialTab, service, tabsFor } from '@/config/navigation';
 import type {
   Session,
   Restaurant,
@@ -19,6 +23,14 @@ import type {
   Modal,
 } from '@/types/domain';
 
+type AlertSnapshot = {
+  session: Session;
+  base: string;
+  events?: VisionEvent[];
+  error?: string;
+};
+type Toast = { message: string; tone: 'success' | 'warning' | 'info' };
+
 export function useWorkspace() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
@@ -26,28 +38,44 @@ export function useWorkspace() {
   const [rid, setRid] = useState('demo');
   const [tab, setTab] = useState<Tab>('dashboard');
   const [data, setData] = useState<WorkspaceData>({});
+  const [alertSnapshot, setAlertSnapshot] = useState<AlertSnapshot | null>(
+    null,
+  );
   const [offline, setOffline] = useState(false);
   const [connection, setConnection] = useState('Conectando…');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
-  const [toast, setToast] = useState('');
+  const [toast, setFeedback] = useState<Toast | null>(null);
+  const setToast = useCallback(
+    (message: string, tone: Toast['tone'] = 'success') => {
+      setFeedback({ message, tone });
+    },
+    [],
+  );
   const [revision, setRevision] = useState(0);
   const [modal, setModal] = useState<Modal | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const orderLoadScope = useRef(0);
+  const reloadAlerts = useRef<(() => void) | null>(null);
   const base = '/api/restaurants/' + encodeURIComponent(rid);
   const restaurant = restaurants.find((r) => r.id === rid);
+  const alerts =
+    alertSnapshot?.session === session && alertSnapshot.base === base
+      ? alertSnapshot
+      : null;
   const invalidate = useCallback(() => {
     orderLoadScope.current++;
     localStorage.removeItem('rp-session');
     setSession(null);
     setModal(null);
     setData({});
+    setAlertSnapshot(null);
     setError('');
     setLoadError('');
+    setFeedback(null);
   }, []);
   const api = useMemo(() => {
     // Construct the client when a request runs, never call an event callback
@@ -55,7 +83,12 @@ export function useWorkspace() {
     const client = () =>
       createApiClient({
         getSession: () => session,
-        onUnauthorized: invalidate,
+        onUnauthorized: () => {
+          invalidate();
+          setError(
+            'Tu sesión ya no está vigente. Inicia sesión para continuar.',
+          );
+        },
       });
     return {
       request: <T>(path: string, options: RequestInit = {}) =>
@@ -72,6 +105,7 @@ export function useWorkspace() {
   }, []);
   const navigate = (next: Tab, entityId?: string) => {
     if (session && tabsFor(session.user.role).some(([id]) => id === next)) {
+      if (next === 'alerts') reloadAlerts.current?.();
       setTab(next);
       setTargetId(entityId || null);
       if (next !== tab) setData({});
@@ -89,7 +123,10 @@ export function useWorkspace() {
         if (user.role === 'customer')
           throw new Error('Las cuentas de cliente entran en el sitio público.');
         const list = await client.request<Restaurant[]>('/api/restaurants');
-        if (!list.length) throw new Error('No hay restaurantes en la sesión');
+        if (!list.length)
+          throw new Error(
+            'Tu cuenta todavía no tiene un restaurante asignado. Solicita acceso a la persona que administra tu equipo.',
+          );
         const selected = list.find((r) => r.id === preferredRid) || list[0];
         const next = { ...saved, user };
         localStorage.setItem('rp-session', JSON.stringify(next));
@@ -106,12 +143,7 @@ export function useWorkspace() {
         const cached = localStorage.getItem(
           'rp-profile-' + (preferredRid || saved.user.restaurantId || 'demo'),
         );
-        if (
-          !(error instanceof Error) ||
-          !error.message.includes('No se puede conectar') ||
-          !cached
-        )
-          throw error;
+        if (!(error instanceof ApiConnectionError) || !cached) throw error;
         const profile = JSON.parse(cached) as Restaurant;
         setSession(saved);
         setRestaurants([profile]);
@@ -134,10 +166,18 @@ export function useWorkspace() {
             saved,
             localStorage.getItem('rp-restaurant') || undefined,
           );
-      } catch {
+      } catch (error) {
         if (active) {
           localStorage.removeItem('rp-session');
           setSession(null);
+          if (error instanceof ApiError && error.status === 401)
+            setError(
+              'Tu sesión ya no está vigente. Inicia sesión para continuar.',
+            );
+          else
+            setError(
+              'No se pudo recuperar tu sesión anterior. ' + errorMessage(error),
+            );
         }
       } finally {
         if (active) setReady(true);
@@ -150,7 +190,7 @@ export function useWorkspace() {
   }, [initialize]);
 
   useEffect(() => {
-    if (!session || tab === 'dashboard') return;
+    if (!session || tab === 'dashboard' || tab === 'alerts') return;
     let active = true;
     async function load() {
       setLoading(true);
@@ -168,8 +208,7 @@ export function useWorkspace() {
             next = { tables };
           } catch (error) {
             const cache = JSON.parse(localStorage.getItem(key) || 'null');
-            if (!cache || !String(error).includes('No se puede conectar'))
-              throw error;
+            if (!cache || !(error instanceof ApiConnectionError)) throw error;
             next = { tables: cache.tables };
             if (active) {
               setOffline(true);
@@ -191,10 +230,6 @@ export function useWorkspace() {
           next = { users: await api.request<User[]>(base + '/users') };
         else if (tab === 'reports')
           next = { reports: await api.request<Reports>(base + '/reports') };
-        else if (tab === 'alerts')
-          next = {
-            events: await api.request<VisionEvent[]>(base + '/vision-events'),
-          };
         else if (tab === 'mail')
           next = { mail: await api.request<Mail[]>(base + '/mail') };
         if (active) setData(next);
@@ -215,36 +250,73 @@ export function useWorkspace() {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let ws: WebSocket;
+    let alertRequest: AbortController | undefined;
+    let announce = false;
     const seenAlerts = new Set<string>();
-    // Aviso a meseros y gerencia: mesa ocupada sin atención por encima del umbral.
-    const announceUnattended = async () => {
+    const loadAlerts = async (notify = false) => {
+      if (!service(session.user.role)) return;
+      announce ||= notify;
+      alertRequest?.abort();
+      const controller = new AbortController();
+      alertRequest = controller;
       try {
         const events = await api.request<VisionEvent[]>(
           base + '/vision-events',
+          { signal: controller.signal },
         );
-        const fresh = events.find(
-          (event) =>
-            event.eventType === 'table_unattended' &&
-            !event.acknowledgedAt &&
-            !seenAlerts.has(event.id),
-        );
+        if (!active || controller.signal.aborted) return;
+        setAlertSnapshot({ session, base, events });
+        const fresh = announce
+          ? events.find(
+              (event) =>
+                event.eventType === 'table_unattended' &&
+                !event.acknowledgedAt &&
+                !seenAlerts.has(event.id),
+            )
+          : undefined;
+        announce = false;
         events.forEach((event) => seenAlerts.add(event.id));
-        if (!fresh || !active) return;
+        if (!fresh) return;
         const wait = Math.floor((fresh.payload.secondsSinceService || 0) / 60);
-        const message = `Mesa ${fresh.tableId} lleva ${wait} min sin atención`;
-        setToast(message);
+        const message =
+          wait > 0
+            ? `Una mesa lleva ${wait} min sin atención. Abre Notificaciones para ver su ficha.`
+            : 'Una mesa necesita atención. Abre Notificaciones para ver su ficha.';
+        setToast(message, 'warning');
         if (
           typeof Notification !== 'undefined' &&
           Notification.permission === 'granted'
         )
-          new Notification('Zomak · Mesa sin atender', { body: message });
-      } catch {
-        // El aviso es complementario: la alerta sigue en la pestaña Alertas.
+          try {
+            new Notification('Zomak · Mesa sin atender', { body: message });
+          } catch {
+            // Some browsers allow notifications only through a service worker.
+          }
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        setAlertSnapshot((previous) => ({
+          session,
+          base,
+          events:
+            previous?.session === session && previous.base === base
+              ? previous.events
+              : undefined,
+          error: errorMessage(error),
+        }));
       }
     };
     let pending = false;
+    // Mientras se pulsa un botón no se recarga: el contenido podría moverse
+    // entre mousedown y mouseup y el clic se perdería.
+    let pointerDown = false;
     const flush = () => {
-      if (!active || !pending || document.visibilityState !== 'visible') return;
+      if (
+        !active ||
+        !pending ||
+        pointerDown ||
+        document.visibilityState !== 'visible'
+      )
+        return;
       const editing =
         ['INPUT', 'SELECT', 'TEXTAREA'].includes(
           document.activeElement?.tagName || '',
@@ -255,8 +327,19 @@ export function useWorkspace() {
       setRevision((value) => value + 1);
     };
     const onFocusOut = () => queueMicrotask(flush);
+    const onPointerDown = () => {
+      pointerDown = true;
+    };
+    const onPointerUp = () => {
+      pointerDown = false;
+      // El clic se despacha después de pointerup; recarga cuando ya ocurrió.
+      window.setTimeout(flush, 0);
+    };
     const pendingTimer = window.setInterval(flush, 500);
     document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointerup', onPointerUp, true);
+    document.addEventListener('pointercancel', onPointerUp, true);
     document.addEventListener('visibilitychange', flush);
     const connect = () => {
       ws = new WebSocket(
@@ -273,15 +356,17 @@ export function useWorkspace() {
         const result = JSON.parse(event.data);
         if (result.type === 'connected') {
           setConnection('En vivo');
+          void loadAlerts();
           pending = true;
           flush();
           return;
         }
         // El estado de mesas llega cada análisis; su panel ya lo consulta solo.
         if (result.entity === 'tables-state') return;
-        if (result.entity === 'vision-events') void announceUnattended();
+        if (result.entity === 'vision-events' || result.entity === 'vision')
+          void loadAlerts(result.entity === 'vision-events');
         if (String(result.entity).startsWith('vision')) {
-          setToast('Actualización de visión recibida');
+          setToast('Se actualizaron los registros de visión.', 'info');
           if (audio.current) {
             const oscillator = audio.current.createOscillator();
             const gain = audio.current.createGain();
@@ -301,16 +386,23 @@ export function useWorkspace() {
         }
       };
     };
+    reloadAlerts.current = () => void loadAlerts();
+    void loadAlerts();
     connect();
     return () => {
       active = false;
+      reloadAlerts.current = null;
+      alertRequest?.abort();
       clearTimeout(timer);
       window.clearInterval(pendingTimer);
       document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('pointerup', onPointerUp, true);
+      document.removeEventListener('pointercancel', onPointerUp, true);
       document.removeEventListener('visibilitychange', flush);
       ws?.close();
     };
-  }, [session, rid, offline, api, base]);
+  }, [session, rid, offline, api, base, setToast]);
 
   useEffect(() => {
     const reconnect = () => {
@@ -335,7 +427,7 @@ export function useWorkspace() {
   }, []);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 6000);
+    const timer = setTimeout(() => setFeedback(null), 6000);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -346,7 +438,11 @@ export function useWorkspace() {
       const next = await api.post<Session>('/api/auth/login', values);
       await initialize(next);
     } catch (error) {
-      setError(errorMessage(error));
+      setError(
+        error instanceof ApiError && error.status === 401
+          ? 'El correo o la contraseña no coinciden. Revisa ambos campos e inténtalo de nuevo.'
+          : errorMessage(error),
+      );
     } finally {
       setBusy(false);
     }
@@ -434,11 +530,19 @@ export function useWorkspace() {
     rid,
     tab,
     data,
+    alerts,
     offline,
     connection,
-    loading: tab === 'dashboard' ? false : loading,
+    loading:
+      tab === 'dashboard'
+        ? false
+        : tab === 'alerts'
+          ? !alerts?.events && !alerts?.error && !offline
+          : loading,
     busy,
     error: error || loadError,
+    operationError: error,
+    loadError,
     toast,
     revision,
     modal,
@@ -450,6 +554,7 @@ export function useWorkspace() {
     base,
     navigate,
     refresh,
+    refreshAlerts: () => reloadAlerts.current?.(),
     login,
     logout,
     run,
@@ -466,7 +571,12 @@ export function useWorkspace() {
         Notification.permission === 'default'
       )
         await Notification.requestPermission();
-      setToast('Sonido y avisos activados');
+      setToast(
+        typeof Notification !== 'undefined' &&
+          Notification.permission === 'granted'
+          ? 'Sonido y notificaciones del navegador activados.'
+          : 'Sonido activado para las alertas de atención.',
+      );
     },
   };
 }

@@ -5,7 +5,7 @@ self.addEventListener('install', (event) =>
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(
-        ['/', '/manifest.webmanifest', '/icon.svg'].map(
+        ['/', '/acceso', '/manifest.webmanifest', '/icon.svg'].map(
           (path) => new Request(path, { cache: 'reload' }),
         ),
       );
@@ -38,7 +38,9 @@ self.addEventListener('fetch', (event) => {
     event.request.headers.get('RSC') === '1'
   )
     return;
-  const shell = event.request.mode === 'navigate' && url.pathname === '/';
+  const shell =
+    event.request.mode === 'navigate' &&
+    ['/', '/acceso'].includes(url.pathname);
   if (
     !shell &&
     (event.request.mode === 'navigate' ||
@@ -56,7 +58,8 @@ self.addEventListener('fetch', (event) => {
         return response;
       } catch {
         return (
-          (await cache.match(shell ? '/' : event.request)) || Response.error()
+          (await cache.match(shell ? url.pathname : event.request)) ||
+          Response.error()
         );
       }
     })(),

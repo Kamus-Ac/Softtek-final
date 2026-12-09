@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { LoadingState, Notice } from '@/components/ui/Feedback';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Order } from '@/types/domain';
 import { dateTime, errorMessage, money } from '@/lib/format';
@@ -103,8 +104,18 @@ export function TableBalance({
   }, [api, base, tableId, offline, revision, retry, onReady]);
   return (
     <section aria-label="Saldo de la mesa">
-      {!data && !error && !offline && <p role="status">Consultando saldo…</p>}
-      {error && <p role="alert">No se pudo actualizar el saldo: {error}</p>}
+      {!data && !error && !offline && (
+        <LoadingState
+          title="Consultando el saldo de la mesa"
+          description="Estamos verificando el consumo y los abonos registrados."
+          shape="list"
+        />
+      )}
+      {error && (
+        <Notice tone="error" title="No se pudo actualizar el saldo">
+          {error} Comprueba el saldo antes de cerrar la cuenta.
+        </Notice>
+      )}
       {offline && (
         <p role="note">Sin conexión: el saldo no está actualizado.</p>
       )}

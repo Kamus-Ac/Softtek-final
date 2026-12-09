@@ -80,3 +80,22 @@ export function dayLabel(date: string) {
       }).format(new Date(date + 'T12:00:00Z'))
     : 'Fecha desconocida';
 }
+
+export function moveMonth(month: string, offset: number) {
+  const date = new Date(month + '-01T12:00:00Z');
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  return date.toISOString().slice(0, 7);
+}
+
+export function calendarDays(month: string) {
+  const first = new Date(month + '-01T12:00:00Z');
+  const offset = (first.getUTCDay() + 6) % 7;
+  const last = new Date(first);
+  last.setUTCMonth(last.getUTCMonth() + 1, 0);
+  const weeks = Math.max(5, Math.ceil((offset + last.getUTCDate()) / 7));
+  return Array.from({ length: 7 * weeks }, (_, index) => {
+    const date = new Date(first);
+    date.setUTCDate(index + 1 - offset);
+    return date.toISOString().slice(0, 10);
+  });
+}

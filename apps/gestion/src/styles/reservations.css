@@ -1,6 +1,122 @@
 .reservations-screen {
   min-width: 0;
 }
+.reservation-calendar {
+  --calendar-gap: clamp(3px, 0.6vw, 8px);
+}
+.calendar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.calendar-toolbar h3 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+}
+.calendar-toolbar h3::first-letter {
+  text-transform: uppercase;
+}
+.calendar-toolbar span,
+.calendar-weekdays {
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+}
+.calendar-toolbar .calendar-arrow {
+  display: grid;
+  width: 44px;
+  padding: 0;
+  place-items: center;
+}
+.calendar-weekdays,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--calendar-gap);
+}
+.calendar-weekdays {
+  text-align: center;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: clamp(76px, 7.5vw, 104px);
+  padding: clamp(4px, 0.75vw, 10px);
+  border-radius: 0.65rem;
+  background: var(--ui-subtle);
+  color: var(--ui-text);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-day[data-outside='true'] {
+  background: transparent;
+  color: var(--ui-muted);
+}
+.calendar-day:hover {
+  background: var(--ui-selected);
+}
+.calendar-day[aria-pressed='true'] {
+  background: var(--ui-fill-primary);
+  color: var(--ui-on-fill);
+}
+.calendar-day-heading,
+.calendar-events {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+  gap: 2px;
+}
+.calendar-day-number,
+.calendar-day-count {
+  display: grid;
+  min-width: 1.4rem;
+  min-height: 1.4rem;
+  place-items: center;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.calendar-day[aria-current='date'] .calendar-day-number {
+  background: #163877;
+  color: var(--ui-on-fill);
+}
+.calendar-day-count {
+  background: var(--ui-info-bg);
+  color: var(--ui-text);
+  padding-inline: 0.25rem;
+  font-size: 0.7rem;
+}
+.calendar-events {
+  flex-direction: column;
+  align-items: stretch;
+}
+.calendar-event {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.22rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.7rem;
+  background: var(--ui-info-bg);
+  color: var(--ui-text);
+}
+.calendar-event[data-status='arrived'] {
+  background: var(--ui-fill-success);
+  color: var(--ui-on-fill);
+}
+.calendar-event[data-status='completed'] {
+  background: var(--ui-control);
+}
+.calendar-event[data-status='cancelled'] {
+  background: var(--ui-fill-danger);
+  color: var(--ui-on-fill);
+}
 .reservation-dialog {
   box-sizing: border-box;
   width: min(720px, calc(100vw - 2rem));
@@ -19,7 +135,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
-  border: 1px solid #bdcfc3;
   border-radius: 0.7rem;
   padding: 0.8rem;
 }
@@ -33,12 +148,6 @@
   min-height: 44px;
   border-radius: 0.5rem;
   padding: 0.65rem 0.8rem;
-  background: #235638;
-  color: white;
-}
-.reservation-dialog button.secondary {
-  background: #edf3ef;
-  color: #235638;
 }
 .reservation-dialog .actions {
   flex-wrap: wrap;
@@ -83,7 +192,7 @@
 .reservation-summary {
   padding: 0.8rem;
   border-radius: 0.6rem;
-  background: #edf3ef;
+  background: var(--ui-subtle);
 }
 .reservation-day {
   margin-top: 1.5rem;
@@ -107,10 +216,9 @@
 }
 .reservation-card {
   min-width: 0;
-  border: 1px solid #bdcfc3;
   border-radius: 0.7rem;
   padding: 1rem;
-  background: white;
+  background: var(--ui-subtle);
   overflow-wrap: anywhere;
 }
 .reservation-card header {
@@ -134,12 +242,22 @@
   flex-wrap: wrap;
 }
 .reservation-card button,
-.reservations-screen button {
+.reservations-screen .panel-actions > button,
+.calendar-toolbar button {
   min-height: 44px;
 }
 @media (max-width: 600px) {
   .reservation-filters,
   .reservation-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .calendar-day {
+    min-height: 58px;
+  }
+  .calendar-day-heading {
+    flex-direction: column;
+  }
+  .calendar-events {
+    display: none;
   }
 }

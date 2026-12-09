@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import type { Product } from '@/types/domain';
 import { ProductOptionsEditor } from './ProductOptionsEditor';
@@ -32,10 +33,14 @@ export function ProductsScreen({ c }: { c: Workspace }) {
         />
       )}
       <Panel
-        title="Menú y productos"
+        title="Productos"
         actions={
-          <button onClick={() => c.setModal({ kind: 'product' })}>
-            + Producto
+          <button
+            className="header-control header-primary"
+            aria-label="+ Producto"
+            onClick={() => c.setModal({ kind: 'product' })}
+          >
+            <Plus className="size-4" aria-hidden="true" /> Producto
           </button>
         }
       >
@@ -49,8 +54,9 @@ export function ProductsScreen({ c }: { c: Workspace }) {
                   {p.active ? 'Disponible' : 'Oculto'}
                 </small>
               </div>
-              <div className="actions">
+              <div className="actions flex-wrap">
                 <button
+                  className="header-control"
                   disabled={c.busy || c.offline}
                   onClick={() =>
                     setKitchenProduct({
@@ -62,7 +68,11 @@ export function ProductsScreen({ c }: { c: Workspace }) {
                 >
                   Ficha de Cocina
                 </button>
-                <button disabled={c.busy} onClick={() => setOptionsProduct(p)}>
+                <button
+                  className="header-control"
+                  disabled={c.busy}
+                  onClick={() => setOptionsProduct(p)}
+                >
                   Variantes y extras
                 </button>
                 <button
@@ -71,6 +81,7 @@ export function ProductsScreen({ c }: { c: Workspace }) {
                   Editar
                 </button>
                 <button
+                  className="header-control"
                   disabled={c.busy}
                   onClick={() =>
                     void c.run(async () => {
