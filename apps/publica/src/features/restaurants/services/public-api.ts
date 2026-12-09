@@ -1,5 +1,10 @@
 import 'server-only';
-import type { Restaurant, PublishedPage, AvailableTable } from '@/types/domain';
+import type {
+  Restaurant,
+  PublishedPage,
+  AvailableTable,
+  LiveFloor,
+} from '@/types/domain';
 
 export class PublicApiError extends Error {
   constructor(
@@ -59,6 +64,16 @@ export const getAvailability = (slug: string, query: string) =>
       '/availability?' +
       query,
   );
+/** Aforo en vivo; null si la API aún no lo ofrece o falla, para no tumbar el perfil. */
+export async function getLiveFloor(slug: string) {
+  try {
+    return await get<LiveFloor>(
+      '/public/restaurants/' + encodeURIComponent(slug) + '/floor',
+    );
+  } catch {
+    return null;
+  }
+}
 export async function getPublishedPage(slug: string) {
   try {
     return await get<PublishedPage>(

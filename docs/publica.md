@@ -15,8 +15,10 @@ El directorio, las fichas, sus menús y el sitemap se generan en servidor desde 
 
 ## Rutas
 
-- /: directorio Zomak-Go (diseño Figma «Publica»): búsqueda, banners, categorías por cocina y carruseles. Usa `GET /public/restaurants?include_unpublished=true`, que añade `published` y `occupancy` (% de mesas ocupadas); solo los restaurantes con página publicada son clickeables, el resto se muestra como «Próximamente».
-- /{slug}: ficha, página publicada y reserva del restaurante.
+- /: directorio Zomak-Go (diseño Figma «Publica»): búsqueda, banners, categorías por cocina y carruseles. Usa `GET /public/restaurants?include_unpublished=true`, que añade `published` y `occupancy` (% de mesas ocupadas). Todas las tarjetas llevan al perfil; «Próximamente» solo indica que el restaurante aún no publica su página digital.
+- /{slug}: perfil del restaurante (diseño Figma «Regiomontacos - Landing»). Es la misma plantilla para todos; solo el banner cambia: muestra la página digital publicada desde Gestión o, si aún no hay, el color y logo del restaurante. Debajo: aforo en vivo, mapa de mesas 2D/3D, reserva y menú.
+  - Aforo: `GET /public/restaurants/{slug}/floor` (estado público de cada mesa y el plano de Gestión › Mesas). Se consulta al cargar y cada 10 s; si ya se eligió horario, también se refresca su disponibilidad.
+  - Reserva: elegir una mesa del mapa o «Consultar disponibilidad» llama a `/availability`, que decide qué mesas se ofrecen: para la próxima hora y media solo las libres según el aforo en vivo; para más tarde, las que no tienen reserva en ese horario.
 - /cuenta: registro, acceso y reservas propias.
 - /business: landing para restaurantes (negocios). Es una ruta estática de esta misma app, con encabezado propio y estilos Tailwind 4 (PostCSS) limitados a sus archivos (`src/App.css`, `src/index.css`, `src/components/ui/business/landing-page/`). No necesita API ni datos.
 - `/reserva/{id}#token=…` permite consultar o cancelar una reserva mediante un enlace privado.

@@ -3,12 +3,20 @@ from sqlalchemy import select
 
 from restaurant_backend.api.dependencies import DB, commit
 from restaurant_backend.core.errors import require
-from restaurant_backend.core.security import timestamp
+from restaurant_backend.core.security import timestamp, utcnow
 from restaurant_backend.database.models import Reservation, Restaurant, RestaurantPage
+from restaurant_backend.modules.floor import service as floor
+from restaurant_backend.modules.floor.availability import unavailable_ids
 from restaurant_backend.schemas.inputs import Booking, Cancel, Slot
 from restaurant_backend.services import auth, catalog, reservations
 
 router = APIRouter(tags=["public"])
+
+
+def occupancy_percent(tables):
+    """% de mesas activas que no están libres ahora (sensor/visión o personal)."""
+    occupied = sum(t.status != "free" for t in tables)
+    return round(100 * occupied / len(tables)) if tables else None
 
 
 def public_restaurant(db, slug):
@@ -43,12 +51,11 @@ def directory(
         tables = catalog.tables(db, r.id)
         if guests is not None and not any(t.seats >= guests for t in tables):
             continue
-        occupied = sum(t.status != "free" for t in tables)
         rows.append(
             {
                 **catalog.profile_view(db, r.id),
                 "published": bool(is_published),
-                "occupancy": round(100 * occupied / len(tables)) if tables else None,
+                "occupancy": occupancy_percent(tables),
             }
         )
     return rows
@@ -64,6 +71,46 @@ def page(slug: str, db: DB):
     row = db.get(RestaurantPage, public_restaurant(db, slug).id)
     require(row is not None and row.published_at is not None, "Página aún no publicada", 404)
     return {"html": row.published_html, "css": row.published_css, "publishedAt": timestamp(row.published_at)}
+
+
+@router.get("/public/restaurants/{slug}/floor")
+def live_floor(slug: str, db: DB):
+    """Aforo en vivo para el perfil público: estado de cada mesa y su lugar en el plano.
+
+    Solo expone etiqueta, lugares, estado público y geometría; nada de meseros,
+    órdenes ni visitas. ``free`` = libre ahora, ``occupied`` = con clientes y
+    ``unavailable`` = en limpieza o bloqueada desde Gestión."""
+    rid = public_restaurant(db, slug).id
+    tables = catalog.tables(db, rid)
+    blocked = unavailable_ids(db, rid)
+    state = {
+        t.id: "unavailable" if t.id in blocked else "free" if t.status == "free" else "occupied"
+        for t in tables
+    }
+    layout = floor.layout(db, rid)
+    areas = [
+        {
+            "id": area["id"],
+            "name": area["name"],
+            "width": area["width"],
+            "depth": area["depth"],
+            "tables": [
+                {key: placement[key] for key in ("tableId", "x", "z", "width", "depth", "rotation", "shape")}
+                for placement in area["tables"]
+                if placement["tableId"] in state
+            ],
+        }
+        for area in layout["areas"]
+    ]
+    free = sum(value == "free" for value in state.values())
+    return {
+        "occupancy": occupancy_percent(tables),
+        "totalTables": len(tables),
+        "freeTables": free,
+        "tables": [{"id": t.id, "label": t.label, "seats": t.seats, "status": state[t.id]} for t in tables],
+        "areas": areas,
+        "updatedAt": timestamp(utcnow()),
+    }
 
 
 @router.get("/public/restaurants/{slug}/availability")

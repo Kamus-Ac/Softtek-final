@@ -13,20 +13,9 @@ export function PromoBanner({
   const logo = restaurantLogo(r.name);
   const copy = (
     <div className="go-banner-copy">
-      <h2>
-        {r.published
-          ? '¡' + r.name + ' ya está aquí!'
-          : r.name + ' llega pronto a Zomak'}
-      </h2>
-      <p>
-        {r.description ||
-          (r.published
-            ? 'Consulta su menú y reserva tu mesa.'
-            : 'Muy pronto podrás ver su menú y reservar.')}
-      </p>
-      <span className="go-banner-cta">
-        {r.published ? 'Visitar' : 'Próximamente'}
-      </span>
+      <h2>{'¡' + r.name + ' ya está aquí!'}</h2>
+      <p>{r.description || 'Consulta su menú y reserva tu mesa.'}</p>
+      <span className="go-banner-cta">Visitar</span>
     </div>
   );
   const art = (
@@ -35,7 +24,7 @@ export function PromoBanner({
     </div>
   );
   const style = { background: BANNER_COLORS[index % BANNER_COLORS.length] };
-  return r.published ? (
+  return (
     <Link
       href={'/' + r.slug}
       className="go-banner"
@@ -45,10 +34,5 @@ export function PromoBanner({
       {copy}
       {art}
     </Link>
-  ) : (
-    <article className="go-banner is-disabled" style={style}>
-      {copy}
-      {art}
-    </article>
   );
 }

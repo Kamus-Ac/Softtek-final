@@ -2616,6 +2616,50 @@
         "security": []
       }
     },
+    "/public/restaurants/{slug}/floor": {
+      "get": {
+        "operationId": "publicLiveFloor",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación"
+          },
+          "400": {
+            "description": "Validación o transición inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Sin permisos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "409": {
+            "description": "Conflicto de disponibilidad o estado"
+          }
+        },
+        "security": [],
+        "summary": "Aforo en vivo: estado público de cada mesa y su lugar en el plano"
+      }
+    },
     "/public/restaurants/{slug}/availability": {
       "get": {
         "operationId": "availability",
