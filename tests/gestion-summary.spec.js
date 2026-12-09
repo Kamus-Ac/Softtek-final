@@ -11,7 +11,7 @@ const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 const reportRoute = API + '/api/restaurants/demo/reports';
 
 async function login(page, email = 'admin@demo.local') {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   const title = email.startsWith('cocina')

@@ -1,5 +1,7 @@
 'use client';
+import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useWorkspace } from '../hooks/use-workspace';
 import { WorkspaceModal } from './WorkspaceModal';
 import { Field } from '@/components/ui/Controls';
@@ -27,12 +29,23 @@ import {
   SimulationGuide,
   simulationEnabled,
 } from '@/features/simulation/components/SimulationGuide';
+import { LandingPage } from '@/features/landing/components/LandingPage';
 
 const fixtureLogins = Boolean(process.env.ZOMAK_FIXTURE_PROFILE);
 const fixturePassword = process.env.ZOMAK_FIXTURE_LOGIN_HINT || '';
 
-export function ManagementApp() {
+export type ManagementEntry = 'landing' | 'login';
+
+export function ManagementApp({
+  entry = 'landing',
+}: {
+  entry?: ManagementEntry;
+}) {
   const c = useWorkspace();
+  // La landing solo se muestra a quien aún no inició sesión en esta visita;
+  // al cerrar sesión se vuelve directo al formulario de acceso.
+  const [view, setView] = useState<ManagementEntry>(entry);
+  if (c.session && view === 'landing') setView('login');
   const publicOrigin =
     process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
   if (!c.ready)
@@ -45,6 +58,8 @@ export function ManagementApp() {
         />
       </main>
     );
+  if ((!c.session || !c.restaurant) && view === 'landing')
+    return <LandingPage loginHref="/acceso" publicOrigin={publicOrigin} />;
   if (!c.session || !c.restaurant)
     return (
       <main className="login-shell">
@@ -55,6 +70,19 @@ export function ManagementApp() {
             void c.login(Object.fromEntries(new FormData(event.currentTarget)));
           }}
         >
+          {entry === 'landing' ? (
+            <button
+              type="button"
+              className="login-back"
+              onClick={() => setView('landing')}
+            >
+              ← Volver al inicio
+            </button>
+          ) : (
+            <Link className="login-back" href="/">
+              ← Volver al inicio
+            </Link>
+          )}
           <SimulationGuide />
           <Image
             src="/zomak-wordmark.svg"

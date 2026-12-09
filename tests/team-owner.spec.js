@@ -6,7 +6,7 @@ const API = 'http://127.0.0.1:' + (process.env.E2E_API_PORT || 13150);
 const fixturePassword = 'fixture-team-access';
 
 async function login(page, email, password) {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(email);
   if (password)
     await page.getByLabel('Contraseña', { exact: true }).fill(password);

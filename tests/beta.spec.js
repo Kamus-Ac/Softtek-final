@@ -9,7 +9,7 @@ const PUBLIC = 'http://127.0.0.1:' + (process.env.E2E_PUBLIC_PORT || 15175);
 const tomorrow = () =>
   new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 async function login(page, address = 'admin@demo.local') {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(address);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();

@@ -43,7 +43,7 @@ test('Código conserva los bloques y publica y restaura fragmentos HTML', async 
     return (await result).json();
   }
 
-  await page.goto(gestion);
+  await page.goto(gestion + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill('admin@demo.local');
   await button('Entrar').click();
   await button('Página digital').click();
@@ -262,7 +262,7 @@ test('el fragmento publicado conserva los estilos de un body con atributos', asy
   );
   expect(save.ok()).toBe(true);
 
-  await page.goto(gestion);
+  await page.goto(gestion + '/acceso');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Página digital' }).click();
   const canvas = page.frameLocator('#gjs iframe.gjs-frame');

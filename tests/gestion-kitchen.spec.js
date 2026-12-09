@@ -50,7 +50,7 @@ async function setup(request) {
   return { r, headers, base, table, product };
 }
 async function login(page, ctx, email = 'plataforma@demo.local') {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
