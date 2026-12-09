@@ -11,6 +11,7 @@ export function DashboardPulse({
   snapshot: DashboardSnapshot;
 }) {
   const { reports, tables, orders } = snapshot.data;
+  const freeTables = tables?.filter((table) => table.status === 'free').length;
   const percentage =
     reports && reports.tables
       ? Math.round((reports.occupied / reports.tables) * 100)
@@ -42,6 +43,16 @@ export function DashboardPulse({
               className={
                 'occupancy-ring' + (percentage === null ? ' is-unknown' : '')
               }
+              style={
+                percentage === null
+                  ? undefined
+                  : {
+                      background:
+                        'conic-gradient(var(--ui-fill-success) ' +
+                        percentage +
+                        '%, var(--ui-subtle) 0)',
+                    }
+              }
               aria-label={
                 percentage === null
                   ? 'Ocupación no disponible'
@@ -52,28 +63,16 @@ export function DashboardPulse({
                 <strong>{percentage === null ? '—' : percentage + '%'}</strong>
                 <span>ocupación</span>
               </div>
-              {percentage !== null && (
-                <div
-                  className="mt-2 h-2 overflow-hidden rounded-full bg-control"
-                  aria-hidden="true"
-                >
-                  <div
-                    className="h-full bg-success-fill"
-                    style={{ width: percentage + '%' }}
-                  />
-                </div>
-              )}
             </div>
             <p>
-              {reports
-                ? reports.tables -
-                  reports.occupied +
+              {tables
+                ? freeTables +
                   ' de ' +
-                  reports.tables +
-                  ' mesas libres'
-                : 'Esperando indicadores'}
+                  tables.length +
+                  ' mesas con estado Libre'
+                : 'Esperando mesas'}
             </p>
-            <span>Según el último reporte</span>
+            <span>Comprueba limpieza y bloqueos en Mesas.</span>
           </div>
           <div className="salon-overview">
             <div

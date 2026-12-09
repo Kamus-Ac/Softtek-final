@@ -202,13 +202,22 @@ test('Resumen contrasta seis indicadores con la API y declara sus periodos', asy
     page.getByRole('heading', { name: 'Actividad del restaurante' }),
   ).toBeVisible();
   await expect(page.getByText('Beta · registros de prueba')).toHaveCount(0);
-  const report = await page.evaluate(async (api) => {
+  const { report, tables } = await page.evaluate(async (api) => {
     const session = JSON.parse(localStorage.getItem('rp-session'));
+    const headers = { authorization: 'Bearer ' + session.accessToken };
     const response = await fetch(api + '/api/restaurants/demo/reports', {
-      headers: { authorization: 'Bearer ' + session.accessToken },
+      headers,
     });
     if (!response.ok) throw new Error('No se pudo contrastar el reporte');
-    return response.json();
+    const tableResponse = await fetch(api + '/api/restaurants/demo/tables', {
+      headers,
+    });
+    if (!tableResponse.ok)
+      throw new Error('No se pudieron contrastar las mesas');
+    return {
+      report: await response.json(),
+      tables: await tableResponse.json(),
+    };
   }, API);
   const values = {
     occupancy: report.occupied + ' de ' + report.tables,
@@ -233,6 +242,10 @@ test('Resumen contrasta seis indicadores con la API y declara sus periodos', asy
   await expect(page.getByTestId('metric-revenue')).toContainText(
     'Importe acumulado de pedidos pagados',
   );
+  const free = tables.filter((table) => table.status === 'free').length;
+  await expect(
+    page.getByRole('region', { name: 'Cada mesa cuenta', exact: true }),
+  ).toContainText(free + ' de ' + tables.length + ' mesas con estado Libre');
   await expect(page.getByTestId('metric-reservations')).toContainText(
     'todos los estados y fechas',
   );
@@ -503,6 +516,12 @@ for (const width of [360, 768, 1440]) {
       ).not.toHaveText('—');
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('h1')).toHaveText('Resumen');
+      await expect(
+        page.getByRole('heading', { name: 'Cada mesa cuenta', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Servicio en marcha', exact: true }),
+      ).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
