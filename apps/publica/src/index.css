@@ -1,16 +1,16 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --color-text: #1a1a1a;
 }
 
 html {
-  @apply bg-white dark:bg-text scroll-smooth; 
+  @apply bg-white dark:bg-text scroll-smooth;
 }
 
 .font-inter {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter Variable', sans-serif;
 }
 .font-dm-sans {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'DM Sans Variable', sans-serif;
 }
