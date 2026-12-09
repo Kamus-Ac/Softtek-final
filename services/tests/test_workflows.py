@@ -119,6 +119,9 @@ def test_customer_isolation_and_scope(client, headers):
 def test_page_draft_publish_history_and_validation(client, headers):
     manager = headers()
     assert client.get("/public/restaurants").json() == []
+    upcoming = client.get("/public/restaurants", params={"include_unpublished": True}).json()
+    assert [(r["slug"], r["published"]) for r in upcoming] == [("casa-demo", False)]
+    assert upcoming[0]["occupancy"] is None or 0 <= upcoming[0]["occupancy"] <= 100
     invalid = {"projectData": {}, "html": "<script>alert(1)</script>", "css": ""}
     assert client.put(BASE + "/page", headers=manager, json=invalid).status_code == 400
     valid = {
@@ -129,6 +132,7 @@ def test_page_draft_publish_history_and_validation(client, headers):
     assert client.put(BASE + "/page", headers=manager, json=valid).status_code == 200
     assert client.post(BASE + "/page/publish", headers=manager).status_code == 200
     assert len(client.get("/public/restaurants").json()) == 1
+    assert client.get("/public/restaurants").json()[0]["published"] is True
     assert "Casa nueva" in client.get("/public/restaurants/casa-demo/page").json()["html"]
     history = client.get(BASE + "/page/history", headers=manager).json()
     assert (
