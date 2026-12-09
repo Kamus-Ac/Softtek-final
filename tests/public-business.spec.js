@@ -36,7 +36,7 @@ for (const width of [360, 1440]) {
     expect(
       fontRequests.some((url) => new URL(url).origin === publicOrigin),
     ).toBe(true);
-    await page.getByRole('link', { name: 'Zomak', exact: true }).click();
+    await page.getByRole('link', { name: /^Zomak/ }).click();
     await expect(page).toHaveURL(publicOrigin + '/');
     await expect(
       page.getByRole('heading', { name: 'Tu próxima mesa empieza aquí' }),

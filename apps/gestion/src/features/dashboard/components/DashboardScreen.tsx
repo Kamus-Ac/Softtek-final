@@ -12,6 +12,7 @@ import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { dateTime, money } from '@/lib/format';
 import type { Tab } from '@/types/domain';
 import { DashboardActivity } from './DashboardActivity';
+import { DashboardPulse } from './DashboardPulse';
 import { useDashboardSnapshot } from '../hooks/use-dashboard-snapshot';
 import { Notice } from '@/components/ui/Feedback';
 
@@ -115,6 +116,7 @@ export function DashboardScreen({ c }: { c: Workspace }) {
         </button>
       </div>
       <DashboardActivity c={c} snapshot={snapshot} />
+      <DashboardPulse c={c} snapshot={snapshot} />
       {snapshot.errors.reports && (
         <Notice tone="error" title="No se pudieron actualizar los indicadores">
           {snapshot.errors.reports}{' '}
