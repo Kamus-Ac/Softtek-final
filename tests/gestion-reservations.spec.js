@@ -58,7 +58,7 @@ async function nav(page, label) {
     .click();
 }
 async function login(page, ctx) {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page
     .getByLabel('Correo', { exact: true })
     .fill('plataforma@demo.local');

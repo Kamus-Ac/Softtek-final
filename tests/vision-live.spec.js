@@ -31,7 +31,7 @@ async function openVision(page) {
 }
 
 async function login(page, email) {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();

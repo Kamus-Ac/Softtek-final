@@ -57,7 +57,7 @@ async function setup(request) {
   return { headers, restaurant, base, table, waiter };
 }
 async function open(page, ctx) {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page
     .getByLabel('Correo', { exact: true })
     .fill('plataforma@demo.local');

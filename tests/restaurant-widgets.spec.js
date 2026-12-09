@@ -70,7 +70,7 @@ test('los widgets usan el catálogo y las reservas del restaurante seleccionado'
       .click();
   }
 
-  await page.goto(gestion);
+  await page.goto(gestion + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(credentials.email);
   await button('Entrar').click();
   await selectRestaurant(south);

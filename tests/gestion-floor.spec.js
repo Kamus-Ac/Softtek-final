@@ -21,7 +21,7 @@ async function fixtureHeaders(request) {
 }
 
 async function login(page) {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
   const menu = page.getByRole('button', { name: 'Abrir menú', exact: true });
@@ -161,7 +161,7 @@ test('sin WebGL mantiene consulta accesible y acciones de la lista', async ({
     };
   });
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Abrir menú', exact: true }).click();
   await page
@@ -708,7 +708,7 @@ test('presupuesto de render con fixture explícita de 100 mesas', async ({
       },
     }),
   );
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page
     .getByRole('navigation')

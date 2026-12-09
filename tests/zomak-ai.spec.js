@@ -87,7 +87,7 @@ async function openEditor(page) {
   expect(seed.ok()).toBe(true);
   const button = (name) => page.getByRole('button', { name, exact: true });
   const frame = page.frameLocator('#gjs iframe.gjs-frame');
-  await page.goto(gestion);
+  await page.goto(gestion + '/acceso');
   await page.getByLabel('Correo', { exact: true }).fill(credentials.email);
   await button('Entrar').click();
   await button('Página digital').click();

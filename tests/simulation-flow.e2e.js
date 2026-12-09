@@ -8,7 +8,7 @@ const GESTION = 'http://127.0.0.1:15184';
 const PUBLIC = 'http://127.0.0.1:15185';
 const API = 'http://127.0.0.1:13151';
 async function login(page, email = 'admin@simulation.test') {
-  await page.goto(GESTION);
+  await page.goto(GESTION + '/acceso');
   await expect(page.getByLabel('Entorno de simulación')).toBeVisible();
   await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
