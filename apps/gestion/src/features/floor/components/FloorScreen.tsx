@@ -29,6 +29,14 @@ export function FloorScreen({ c }: { c: Workspace }) {
     snapshot.loading ||
     snapshot.expired ||
     !snapshot.state;
+  // Una recarga normal conserva el último estado: se pausan las acciones, pero
+  // no se muestra el aviso para que el contenido no salte bajo el cursor.
+  const refreshing =
+    snapshot.loading &&
+    !!snapshot.state &&
+    !c.offline &&
+    !snapshot.error &&
+    !snapshot.expired;
   const tasks = ranked.filter((row) => row.signal.priority <= 5);
   const nextId = !stale ? tasks[0]?.table.id : undefined;
   const visible = ranked.filter(({ table, signal }) => {
@@ -148,6 +156,7 @@ export function FloorScreen({ c }: { c: Workspace }) {
           }
           now={snapshot.now}
           stale={stale}
+          refreshing={refreshing}
           onSelect={openTable}
         />
         <section className="floor-map-card" aria-label="Plano de mesas">

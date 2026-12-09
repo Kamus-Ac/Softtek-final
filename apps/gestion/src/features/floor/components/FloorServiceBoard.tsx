@@ -11,12 +11,15 @@ export function FloorServiceBoard({
   rows,
   now,
   stale,
+  refreshing = false,
   onSelect,
 }: {
   c: Workspace;
   rows: { table: FloorTable; signal: ServiceSignal }[];
   now: number;
   stale: boolean;
+  /** Recarga en segundo plano con datos previos: no cambia el alto del panel. */
+  refreshing?: boolean;
   onSelect: (id: string) => void;
 }) {
   const tasks = rows.filter((row) => row.signal.priority <= 5);
@@ -59,10 +62,10 @@ export function FloorServiceBoard({
       <div className="floor-board-title">
         <h3>Prioridades del servicio</h3>
         <span className="floor-task-count">
-          {stale ? '—' : tasks.length} pendientes
+          {stale && !refreshing ? '—' : tasks.length} pendientes
         </span>
       </div>
-      {stale && (
+      {stale && !refreshing && (
         <p className="floor-stale" role="status">
           Datos anteriores o incompletos. Las sugerencias no están actualizadas
           y las acciones rápidas están deshabilitadas.

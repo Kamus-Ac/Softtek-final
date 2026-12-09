@@ -58,7 +58,9 @@ test('los widgets usan el catálogo y las reservas del restaurante seleccionado'
     frame.locator(`[data-gjs-type="restaurant-${type}"]`);
   const traits = page.locator('#builder-traits');
   const selectRestaurant = (name) =>
-    page.locator('.tenant-label select').selectOption({ label: name });
+    page
+      .getByRole('combobox', { name: 'Restaurante', exact: true })
+      .selectOption({ label: name });
   async function block(label) {
     await page.getByRole('searchbox', { name: 'Buscar bloques' }).fill(label);
     await page
