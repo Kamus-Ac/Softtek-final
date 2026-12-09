@@ -15,7 +15,7 @@ El directorio, las fichas, sus menús y el sitemap se generan en servidor desde 
 
 ## Rutas
 
-- /: directorio y filtros.
+- /: directorio Zomak-Go (diseño Figma «Publica»): búsqueda, banners, categorías por cocina y carruseles. Usa `GET /public/restaurants?include_unpublished=true`, que añade `published` y `occupancy` (% de mesas ocupadas); solo los restaurantes con página publicada son clickeables, el resto se muestra como «Próximamente».
 - /{slug}: ficha, página publicada y reserva del restaurante.
 - /cuenta: registro, acceso y reservas propias.
 - /business: landing para restaurantes (negocios). Es una ruta estática de esta misma app, con encabezado propio y estilos Tailwind 4 (PostCSS) limitados a sus archivos (`src/App.css`, `src/index.css`, `src/components/ui/business/landing-page/`). No necesita API ni datos.

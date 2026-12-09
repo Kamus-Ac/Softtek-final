@@ -47,8 +47,10 @@ test('gestión, editor, reserva pública, cocina, entrega, cobro y visión', asy
   const visitor = await context.newPage();
   await visitor.goto(PUBLIC);
   await visitor
-    .getByRole('link', { name: 'Ver restaurante y reservar' })
+    .getByRole('link', { name: 'Casa Demo · Ver restaurante y reservar' })
+    .first()
     .click();
+  await expect(visitor).toHaveURL(PUBLIC + '/casa-demo');
   await expect(
     visitor.getByRole('heading', { name: 'Casa Demo', exact: true }),
   ).toBeVisible();
@@ -201,6 +203,7 @@ test('roles de cocina y cuenta de cliente con sus reservas', async ({
   await expect(
     customer.getByRole('heading', { name: 'Reserva confirmada', exact: true }),
   ).toBeVisible();
+  await customer.getByRole('button', { name: 'Menú', exact: true }).click();
   await customer
     .getByRole('link', { name: 'Mis reservas', exact: true })
     .click();

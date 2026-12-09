@@ -1,16 +1,28 @@
 import Link from 'next/link';
-import { Field } from '@/components/ui/Field';
+import { Search } from 'lucide-react';
 import { getDirectory } from '@/features/restaurants/services/public-api';
 import { errorMessage } from '@/lib/format';
+import type { Restaurant } from '@/types/domain';
+import { DirectorySection } from './DirectorySection';
+import { PromoBanner } from './PromoBanner';
+import { ReturnToSection } from './ReturnToSection';
+
+const publishedFirst = (a: Restaurant, b: Restaurant) =>
+  Number(Boolean(b.published)) - Number(Boolean(a.published));
 
 export async function DirectoryScreen({
   filters,
 }: {
   filters: Record<string, string>;
 }) {
-  let restaurants;
+  const filtered = Object.keys(filters).length > 0;
+  let all: Restaurant[];
+  let results: Restaurant[];
   try {
-    restaurants = await getDirectory(filters);
+    all = await getDirectory({}, { includeUnpublished: true });
+    results = filtered
+      ? await getDirectory(filters, { includeUnpublished: true })
+      : all;
   } catch (error) {
     return (
       <section className="card">
@@ -20,53 +32,75 @@ export async function DirectoryScreen({
       </section>
     );
   }
+  const cuisines = [...new Set(all.map((r) => r.cuisine).filter(Boolean))];
   return (
-    <>
-      <section className="intro">
-        <span className="eyebrow">DESCUBRE · ELIGE · RESERVA</span>
-        <h1>Tu próxima mesa empieza aquí</h1>
-        <p>Consulta el menú y reserva en el restaurante que elijas.</p>
-      </section>
-      <form action="/" className="filters">
-        <Field label="Nombre" name="q" defaultValue={filters.q} />
-        <Field label="Ciudad" name="city" defaultValue={filters.city} />
-        <Field
-          label="Tipo de cocina"
-          name="cuisine"
-          defaultValue={filters.cuisine}
+    <div className="go-home">
+      <h1 className="sr-only">Tu próxima mesa empieza aquí</h1>
+      <form action="/" className="go-search" role="search">
+        <Search size={24} aria-hidden />
+        <input
+          type="search"
+          name="q"
+          defaultValue={filters.q}
+          placeholder="Buscar en zomak"
+          aria-label="Buscar en zomak"
         />
-        <Field
-          label="Personas"
-          name="guests"
-          defaultValue={filters.guests || 2}
-          type="number"
-          min="1"
-          max="30"
-        />
-        <button>Buscar restaurantes</button>
+        {filters.cuisine ? (
+          <input type="hidden" name="cuisine" value={filters.cuisine} />
+        ) : null}
       </form>
-      <section className="restaurant-grid">
-        {restaurants.length ? (
-          restaurants.map((r) => (
-            <article className="restaurant-card" key={r.id}>
-              <span className="eyebrow">{r.cuisine}</span>
-              <h2>{r.name}</h2>
-              <p>{r.city}</p>
-              <p>
-                {r.description || 'Conoce nuestro menú y reserva una mesa.'}
-              </p>
-              <Link className="primary" href={'/' + r.slug}>
-                Ver restaurante y reservar
-              </Link>
-            </article>
-          ))
+      {!filtered && all.length ? (
+        <section className="go-carousel go-banners" aria-label="Novedades">
+          {[...all].sort(publishedFirst).map((r, index) => (
+            <PromoBanner key={r.id} restaurant={r} index={index} />
+          ))}
+        </section>
+      ) : null}
+      {cuisines.length ? (
+        <nav className="go-carousel go-chips" aria-label="Categorías">
+          {filtered ? (
+            <Link href="/" className="go-chip">
+              Todas
+            </Link>
+          ) : null}
+          {cuisines.map((cuisine) => (
+            <Link
+              key={cuisine}
+              href={'/?' + new URLSearchParams({ cuisine })}
+              className={
+                'go-chip' + (filters.cuisine === cuisine ? ' is-active' : '')
+              }
+              aria-current={filters.cuisine === cuisine ? 'page' : undefined}
+            >
+              {cuisine}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {filtered ? (
+        results.length ? (
+          <DirectorySection title="Resultados" restaurants={results} />
         ) : (
-          <p>
-            No hay restaurantes publicados con esos filtros. Publica una página
-            desde Gestión para verla aquí.
+          <p className="go-empty">
+            No hay restaurantes con esos filtros.{' '}
+            <Link href="/">Ver todos</Link>
           </p>
-        )}
-      </section>
-    </>
+        )
+      ) : all.length ? (
+        <>
+          <ReturnToSection restaurants={all} />
+          <DirectorySection
+            title="Destacado"
+            restaurants={[...all].sort(publishedFirst)}
+          />
+          <DirectorySection title="Descubrir cerca de ti" restaurants={all} />
+        </>
+      ) : (
+        <p className="go-empty">
+          Aún no hay restaurantes en Zomak. Publica una página desde Gestión
+          para verla aquí.
+        </p>
+      )}
+    </div>
   );
 }

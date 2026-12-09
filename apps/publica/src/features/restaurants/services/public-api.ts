@@ -33,8 +33,18 @@ async function get<T>(path: string): Promise<T> {
 }
 export const getRestaurant = (slug: string) =>
   get<Restaurant>('/public/restaurants/' + encodeURIComponent(slug));
-export const getDirectory = (filters: Record<string, string> = {}) =>
-  get<Restaurant[]>('/public/restaurants?' + new URLSearchParams(filters));
+export const getDirectory = (
+  filters: Record<string, string> = {},
+  { includeUnpublished = false } = {},
+) =>
+  get<Restaurant[]>(
+    '/public/restaurants?' +
+      new URLSearchParams(
+        includeUnpublished
+          ? { ...filters, include_unpublished: 'true' }
+          : filters,
+      ),
+  );
 export const getAvailability = (slug: string, query: string) =>
   get<AvailableTable[]>(
     '/public/restaurants/' +
