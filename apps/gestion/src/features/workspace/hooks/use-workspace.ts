@@ -306,8 +306,17 @@ export function useWorkspace() {
       }
     };
     let pending = false;
+    // Mientras se pulsa un botón no se recarga: el contenido podría moverse
+    // entre mousedown y mouseup y el clic se perdería.
+    let pointerDown = false;
     const flush = () => {
-      if (!active || !pending || document.visibilityState !== 'visible') return;
+      if (
+        !active ||
+        !pending ||
+        pointerDown ||
+        document.visibilityState !== 'visible'
+      )
+        return;
       const editing =
         ['INPUT', 'SELECT', 'TEXTAREA'].includes(
           document.activeElement?.tagName || '',
@@ -318,8 +327,19 @@ export function useWorkspace() {
       setRevision((value) => value + 1);
     };
     const onFocusOut = () => queueMicrotask(flush);
+    const onPointerDown = () => {
+      pointerDown = true;
+    };
+    const onPointerUp = () => {
+      pointerDown = false;
+      // El clic se despacha después de pointerup; recarga cuando ya ocurrió.
+      window.setTimeout(flush, 0);
+    };
     const pendingTimer = window.setInterval(flush, 500);
     document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointerup', onPointerUp, true);
+    document.addEventListener('pointercancel', onPointerUp, true);
     document.addEventListener('visibilitychange', flush);
     const connect = () => {
       ws = new WebSocket(
@@ -376,6 +396,9 @@ export function useWorkspace() {
       clearTimeout(timer);
       window.clearInterval(pendingTimer);
       document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('pointerup', onPointerUp, true);
+      document.removeEventListener('pointercancel', onPointerUp, true);
       document.removeEventListener('visibilitychange', flush);
       ws?.close();
     };

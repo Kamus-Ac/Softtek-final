@@ -51,7 +51,9 @@ class RateLimiter:
             count, until = self.entries.get(key, (0, now + 600))
             if until <= now:
                 count, until = 0, now + 600
-            limit = self.limits[action] if self.production else 120
+            # Fuera de producción el límite solo evita abusos: la suite E2E inicia
+            # sesión más de 120 veces en 10 minutos desde la misma IP.
+            limit = self.limits[action] if self.production else 1000
             require(count < limit, "Demasiados intentos. Intenta más tarde.", 429)
             self.entries[key] = (count + 1, until)
 
