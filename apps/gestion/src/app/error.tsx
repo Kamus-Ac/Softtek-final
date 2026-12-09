@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { Notice } from '@/components/ui/Feedback';
 
 export default function WorkspaceError({ reset }: { reset: () => void }) {
@@ -14,9 +16,9 @@ export default function WorkspaceError({ reset }: { reset: () => void }) {
           Intenta recuperar la vista. Si el problema continúa, vuelve al inicio
           de Gestión.
         </Notice>
-        <a className="header-control" href="/">
+        <Link className="header-control" href="/">
           Volver al inicio
-        </a>
+        </Link>
       </section>
     </main>
   );
