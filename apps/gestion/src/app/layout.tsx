@@ -15,7 +15,6 @@ import '@/styles/production.css';
 import '@/styles/reservations.css';
 import '@/styles/reports.css';
 import '@/styles/feedback.css';
-import '@/styles/landing.css';
 export const metadata: Metadata = {
   title: 'Gestión · Zomak',
   manifest: '/manifest.webmanifest',

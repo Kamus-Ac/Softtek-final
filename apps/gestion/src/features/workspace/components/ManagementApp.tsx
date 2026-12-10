@@ -29,7 +29,7 @@ import {
   SimulationGuide,
   simulationEnabled,
 } from '@/features/simulation/components/SimulationGuide';
-import { LandingPage } from '@/features/landing/components/LandingPage';
+import { BusinessLanding } from '@/features/landing/business/BusinessLanding';
 
 const fixtureLogins = Boolean(process.env.ZOMAK_FIXTURE_PROFILE);
 const fixturePassword = process.env.ZOMAK_FIXTURE_LOGIN_HINT || '';
@@ -59,7 +59,7 @@ export function ManagementApp({
       </main>
     );
   if ((!c.session || !c.restaurant) && view === 'landing')
-    return <LandingPage loginHref="/acceso" publicOrigin={publicOrigin} />;
+    return <BusinessLanding loginHref="/acceso" />;
   if (!c.session || !c.restaurant)
     return (
       <main className="login-shell">

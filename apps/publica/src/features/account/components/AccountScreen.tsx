@@ -1,13 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Field } from '@/components/ui/Field';
+import { useRouter } from 'next/navigation';
+import { AuthForm, type AuthMode } from '@/features/auth/components/AuthForm';
 import {
   useCustomer,
   useCustomerApi,
 } from '@/features/auth/components/CustomerSession';
-import type { Session, Reservation } from '@/types/domain';
+import type { Reservation } from '@/types/domain';
 import { errorMessage, privateReservationPath, when } from '@/lib/format';
 
 const simulation = process.env.ZOMAK_FIXTURE_PROFILE === 'simulation';
@@ -21,6 +21,19 @@ export function AccountScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const router = useRouter();
+  const [mode, setMode] = useState<AuthMode>('login');
+  const [next, setNext] = useState('');
+  useEffect(() => {
+    // ?modo=registro abre la pestaña de registro; ?volver=/ruta regresa ahí
+    // después de entrar (solo rutas internas).
+    const params = new URLSearchParams(window.location.search);
+    const back = params.get('volver') || '';
+    queueMicrotask(() => {
+      if (params.get('modo') === 'registro') setMode('register');
+      if (back.startsWith('/') && !back.startsWith('//')) setNext(back);
+    });
+  }, []);
   useEffect(() => {
     if (!session) return;
     let active = true;
@@ -36,30 +49,6 @@ export function AccountScreen() {
       active = false;
     };
   }, [api, session, revision]);
-  async function authenticate(
-    event: FormEvent<HTMLFormElement>,
-    register: boolean,
-  ) {
-    event.preventDefault();
-    const input = Object.fromEntries(new FormData(event.currentTarget));
-    setBusy(true);
-    setError('');
-    try {
-      const next = await api.post<Session>(
-        register ? '/api/auth/register' : '/api/auth/login',
-        input,
-      );
-      if (next.user.role !== 'customer')
-        throw new Error(
-          'Esta sección es para clientes. El equipo entra en Gestión.',
-        );
-      save(next);
-    } catch (error) {
-      setError(errorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  }
   async function logout() {
     try {
       await api.post('/api/auth/logout');
@@ -85,61 +74,39 @@ export function AccountScreen() {
   if (!ready) return <p role="status">Cargando tu cuenta…</p>;
   if (!session)
     return (
-      <>
-        <h1>Tu cuenta de cliente</h1>
+      <section className="go-auth-page">
+        <h1>
+          {mode === 'register' ? 'Crea tu cuenta' : 'Bienvenido de nuevo'}
+        </h1>
+        <p className="go-auth-lead">
+          Con tu cuenta de Zomak GO tus datos se rellenan solos al reservar y
+          ves todas tus reservas en un lugar.
+        </p>
         {simulation && (
           <p className="notice">
             SIMULACIÓN · Datos ficticios. Contraseña de prueba:{' '}
             {fixturePassword}.
           </p>
         )}
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-        <div className="public-split">
-          <section className="card">
-            <h2>Iniciar sesión</h2>
-            <form onSubmit={(event) => void authenticate(event, false)}>
-              <Field
-                label="Correo"
-                name="email"
-                type="email"
-                defaultValue={
-                  fixtureLogins
-                    ? simulation
-                      ? 'cliente@simulation.test'
-                      : 'cliente@demo.local'
-                    : ''
+        <AuthForm
+          key={mode}
+          initialMode={mode}
+          onModeChange={setMode}
+          defaults={
+            fixtureLogins
+              ? {
+                  email: simulation
+                    ? 'cliente@simulation.test'
+                    : 'cliente@demo.local',
+                  password: fixturePassword,
                 }
-                required
-              />
-              <Field
-                label="Contraseña"
-                name="password"
-                type="password"
-                defaultValue={fixturePassword}
-                required
-              />
-              <button disabled={busy}>Entrar</button>
-            </form>
-          </section>
-          <section className="card">
-            <h2>Crear cuenta</h2>
-            <form onSubmit={(event) => void authenticate(event, true)}>
-              <Field label="Nombre" name="name" required />
-              <Field label="Correo" name="email" type="email" required />
-              <Field
-                label="Contraseña"
-                name="password"
-                type="password"
-                minLength={8}
-                required
-              />
-              <button disabled={busy}>Registrarme</button>
-            </form>
-          </section>
-        </div>
-      </>
+              : undefined
+          }
+          onDone={() => {
+            if (next) router.push(next);
+          }}
+        />
+      </section>
     );
   return (
     <>

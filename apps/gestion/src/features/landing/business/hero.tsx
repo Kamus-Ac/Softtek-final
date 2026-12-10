@@ -3,12 +3,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image, { type StaticImageData } from 'next/image';
 import { Undo2 } from 'lucide-react';
-import '../../../../App.css'
-import './landing.css'
 
-import HeroI1 from '../../../../assets/images/landing-page/hero-carousel/louis-hansel-wVoP_Q2Bg_A-unsplash.webp'
-import HeroI2 from '../../../../assets/images/landing-page/hero-carousel/imin-technology-p7UtCeog33Q-unsplash.webp'
-import HeroI3 from '../../../../assets/images/landing-page/hero-carousel/caroline-hernandez-3-CbMmMiNYQ-unsplash.webp'
+import HeroI1 from '@/assets/images/landing-page/hero-carousel/louis-hansel-wVoP_Q2Bg_A-unsplash.webp';
+import HeroI2 from '@/assets/images/landing-page/hero-carousel/imin-technology-p7UtCeog33Q-unsplash.webp';
+import HeroI3 from '@/assets/images/landing-page/hero-carousel/caroline-hernandez-3-CbMmMiNYQ-unsplash.webp';
 
 type HeroSlide = {
   image: StaticImageData;
@@ -23,7 +21,8 @@ const Heading3 = (
 );
 const Content1 = (
   <>
-    We provide a wide range of services to help you optimize your business needs.
+    We provide a wide range of services to help you optimize your business
+    needs.
   </>
 );
 
@@ -37,7 +36,9 @@ const heroPositionYRange = { start: 0, end: 100 };
 
 function Hero() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [loadedImages, setLoadedImages] = useState<Set<string>>(() => new Set());
+  const [loadedImages, setLoadedImages] = useState<Set<string>>(
+    () => new Set(),
+  );
   const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -58,7 +59,8 @@ function Hero() {
 
     const applyPosition = (progress: number) => {
       const positionY =
-        heroPositionYRange.start + progress * (heroPositionYRange.end - heroPositionYRange.start);
+        heroPositionYRange.start +
+        progress * (heroPositionYRange.end - heroPositionYRange.start);
 
       heroImages.forEach((image) => {
         image.style.objectPosition = `0% ${positionY}%`;
@@ -75,7 +77,11 @@ function Hero() {
       const progressEnd = sectionTop + bounds.height;
       const progress = Math.min(
         1,
-        Math.max(0, (window.scrollY - progressStart) / Math.max(1, progressEnd - progressStart)),
+        Math.max(
+          0,
+          (window.scrollY - progressStart) /
+            Math.max(1, progressEnd - progressStart),
+        ),
       );
 
       applyPosition(progress);
@@ -91,7 +97,9 @@ function Hero() {
       const wasVisible = isVisible;
       isVisible = entry.isIntersecting;
       if (isVisible) {
-        window.addEventListener('scroll', schedulePositionUpdate, { passive: true });
+        window.addEventListener('scroll', schedulePositionUpdate, {
+          passive: true,
+        });
         window.addEventListener('resize', schedulePositionUpdate);
         schedulePositionUpdate();
       } else if (wasVisible) {
@@ -132,14 +140,20 @@ function Hero() {
               priority={index === 0}
               alt="Hero Content"
               className={`Hero-image transition-[opacity,filter] duration-300 ease-out ${
-                isCurrent && isLoaded ? 'opacity-100 [--hero-blur:0px]' : 'opacity-0 [--hero-blur:8px]'
+                isCurrent && isLoaded
+                  ? 'opacity-100 [--hero-blur:0px]'
+                  : 'opacity-0 [--hero-blur:8px]'
               }`}
               style={{ objectPosition: `0% 50%` }}
               onLoad={() => {
-                setLoadedImages((loaded) => new Set(loaded).add(slide.image.src));
+                setLoadedImages((loaded) =>
+                  new Set(loaded).add(slide.image.src),
+                );
               }}
             />
-            {isCurrent && !isLoaded && <div className="hero-skeleton" aria-hidden="true" />}
+            {isCurrent && !isLoaded && (
+              <div className="hero-skeleton" aria-hidden="true" />
+            )}
           </div>
         );
       })}
@@ -149,23 +163,26 @@ function Hero() {
           {slides[currentSlide].heading}
         </h1>
         {slides[currentSlide].content && (
-          <div className="font-dm-sans text-sm md:text-md lg:text-lg max-w-md lg:max-w-xl text-white">{slides[currentSlide].content}</div>
+          <div className="font-dm-sans text-sm md:text-md lg:text-lg max-w-md lg:max-w-xl text-white">
+            {slides[currentSlide].content}
+          </div>
         )}
 
         <div className="flex flex-row justify-center items-cente gap-3">
-          <button className="accent-button px-4">
-            Explore the Demo
-          </button>
+          <button className="accent-button px-4">Explore the Demo</button>
 
           <button className="invisible-accent-button px-4">
             Leave it to us
             <Undo2 className="rotate-180 size-6 translate-0.5" />
           </button>
         </div>
-
       </div>
 
-      <div className="carousel-ports" role="group" aria-label="Carousel navigation">
+      <div
+        className="carousel-ports"
+        role="group"
+        aria-label="Carousel navigation"
+      >
         {slides.map((slide, index) => (
           <button
             key={slide.image.src}

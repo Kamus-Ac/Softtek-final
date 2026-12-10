@@ -1,12 +1,12 @@
 # Hosting de la demo
 
-Guía para publicar la demo: **Pública** (directorio, fichas y la landing `/business`) y **Gestión** en Vercel, la **API** FastAPI en Railway y **PostgreSQL en Neon**. Cada restaurante entra con sus propias cuentas ([Cuentas por restaurante](#4-cuentas-por-restaurante)). Si es tu primera vez con Neon, Railway o Vercel, sigue [la guía paso a paso](hosting-paso-a-paso.md). El detalle completo (variables, seguridad, rollback) está en [deployment.md](deployment.md) y [postgresql-neon.md](postgresql-neon.md). Precios y límites consultados el 7 de diciembre de 2026.
+Guía para publicar la demo: **Pública** (directorio y fichas) y **Gestión** (con la landing de negocios como portada) en Vercel, la **API** FastAPI en Railway y **PostgreSQL en Neon**. Cada restaurante entra con sus propias cuentas ([Cuentas por restaurante](#4-cuentas-por-restaurante)). Si es tu primera vez con Neon, Railway o Vercel, sigue [la guía paso a paso](hosting-paso-a-paso.md). El detalle completo (variables, seguridad, rollback) está en [deployment.md](deployment.md) y [postgresql-neon.md](postgresql-neon.md). Precios y límites consultados el 7 de diciembre de 2026.
 
 ## Qué va dónde
 
 | Pieza                                  | Dónde                                                         | Por qué                                                                                       |
 | -------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Pública y `/business` (`apps/publica`) | Vercel, un proyecto                                           | Next.js con SSR. `/business` es una ruta de Pública. Necesita los archivos de `apps/gestion`. |
+| Pública (`apps/publica`) | Vercel, un proyecto                                           | Next.js con SSR. `/business` redirige a Gestión. Necesita los archivos de `apps/gestion`. |
 | Gestión (`apps/gestion`)               | Vercel, otro proyecto                                         | Una sola Gestión para todos; cada cuenta solo ve su restaurante.                              |
 | API (`services/`)                      | **Railway** con [services/Dockerfile](../services/Dockerfile) | Proceso continuo con WebSocket (`/ws`) y disco para grabaciones. Vercel no sirve para esto.   |
 | PostgreSQL                             | **Neon** (ya migrado y aprovisionado, DEP-07)                 | Conexión pooled con `zomak_app` para la API y directa con `zomak_owner` para migrar.          |
@@ -82,7 +82,7 @@ Alternativa al paso 1 manual: define temporalmente `MIGRATION_DATABASE_URL` (dir
 
 ## 3. Pública y Gestión en Vercel
 
-Kamus-Ac debe importar el repositorio (Vercel exige al propietario para cuentas personales). Crea **dos proyectos** desde el mismo repositorio; `/business` forma parte de Pública. Tabla completa en [deployment.md](deployment.md#dep-06--dos-proyectos-nextjs-en-vercel).
+Kamus-Ac debe importar el repositorio (Vercel exige al propietario para cuentas personales). Crea **dos proyectos** desde el mismo repositorio; la landing de negocios es la portada de Gestión. Tabla completa en [deployment.md](deployment.md#dep-06--dos-proyectos-nextjs-en-vercel).
 
 | Ajuste                                     | Gestión                | Pública                |
 | ------------------------------------------ | ---------------------- | ---------------------- |
@@ -130,7 +130,7 @@ Límites actuales: una cuenta no puede pertenecer a varios restaurantes (una cad
 
 ## 5. Comprobar
 
-- Pública: directorio, ficha de restaurante, `/business`, `/sitemap.xml` y una reserva con datos ficticios.
+- Pública: directorio, ficha de restaurante, `/sitemap.xml` y una reserva con datos ficticios.
 - Gestión: login de un propietario, Mesas y el indicador En vivo (WebSocket). Con otro propietario, comprueba que no ve el primer restaurante. Reinicia la API y verifica que reconecta. DevTools sin errores CORS.
 - Visión local apuntando a la API pública: `--api https://<api>` y el token de dispositivo en `BETA_VISION_TOKEN` ([services/vision/README.md](../services/vision/README.md)).
 

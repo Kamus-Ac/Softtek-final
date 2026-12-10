@@ -4,7 +4,7 @@ Esta guía te lleva clic por clic. Al final tendrás:
 
 - **La base de datos** en **Neon**. Ya existe y ya está migrada a `inventory_0017` (7 de diciembre de 2026).
 - **La API** (FastAPI) en **Railway**, con una dirección como `https://zomak-api-production.up.railway.app`.
-- **Pública** (directorio, fichas y `/business`) en **Vercel**, por ejemplo `https://zomak-publica.vercel.app`.
+- **Pública** (directorio y fichas) en **Vercel**, por ejemplo `https://zomak-publica.vercel.app`.
 - **Gestión** en **Vercel**, por ejemplo `https://zomak-gestion.vercel.app`. Hay una sola Gestión y cada restaurante entra con sus propias cuentas.
 
 Hazlo en este orden. La guía de referencia con más detalle técnico es [hosting-demo.md](hosting-demo.md).
@@ -140,7 +140,7 @@ Un correo solo puede tener una cuenta, y una cuenta solo un restaurante. Si algu
 ## Paso 7 · Prueba final
 
 - [ ] `<URL_API>/ready` responde `{"status":"ready"}`.
-- [ ] Pública muestra el directorio, una ficha, `/business` y `/sitemap.xml`.
+- [ ] Pública muestra el directorio, una ficha y `/sitemap.xml`; Gestión abre con la landing de negocios.
 - [ ] Una reserva de prueba (con datos ficticios) se completa.
 - [ ] Un propietario entra a Gestión, ve **Mesas** y el indicador **En vivo**.
 - [ ] Con el propietario de otro restaurante (otra ventana de incógnito), no aparece el primer restaurante.

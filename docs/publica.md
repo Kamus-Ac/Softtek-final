@@ -19,8 +19,9 @@ El directorio, las fichas, sus menús y el sitemap se generan en servidor desde 
 - /{slug}: perfil del restaurante (diseño Figma «Regiomontacos - Landing»). Es la misma plantilla para todos; solo el banner cambia: muestra la página digital publicada desde Gestión o, si aún no hay, el color y logo del restaurante. Debajo: aforo en vivo, mapa de mesas 2D/3D, reserva y menú.
   - Aforo: `GET /public/restaurants/{slug}/floor` (estado público de cada mesa y el plano de Gestión › Mesas). Se consulta al cargar y cada 10 s; si ya se eligió horario, también se refresca su disponibilidad.
   - Reserva: elegir una mesa del mapa o «Consultar disponibilidad» llama a `/availability`, que decide qué mesas se ofrecen: para la próxima hora y media solo las libres según el aforo en vivo; para más tarde, las que no tienen reserva en ese horario.
-- /cuenta: registro, acceso y reservas propias.
-- /business: landing para restaurantes (negocios). Es una ruta estática de esta misma app, con encabezado propio y estilos Tailwind 4 (PostCSS) limitados a sus archivos (`src/App.css`, `src/index.css`, `src/components/ui/business/landing-page/`). No necesita API ni datos.
+- /cuenta: registro, acceso y reservas propias. La cuenta de cliente solo guarda nombre, correo y contraseña (hash Argon2) en la tabla `users` con rol `customer`. Acepta `?modo=registro` para abrir la pestaña de registro y `?volver=/ruta` para regresar tras entrar. El encabezado muestra «Iniciar sesión» o el avatar del cliente.
+- Reserva con sesión: el formulario rellena nombre y correo de la cuenta (el correo queda fijo porque la API exige que coincida). Sin sesión, el propio formulario ofrece entrar o registrarse sin perder la mesa elegida.
+- /business: redirige a Gestión, donde ahora vive la landing de negocios. «Zomak para negocios» del menú lleva directo a Gestión; el menú ya no muestra «Gestionar restaurante».
 - `/reserva/{id}#token=…` permite consultar o cancelar una reserva mediante un enlace privado.
 - /sitemap.xml y /robots.txt: indexación; cuenta y confirmaciones no se indexan.
 
