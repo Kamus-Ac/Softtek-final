@@ -640,6 +640,10 @@ button.camera-chip {
   background: var(--ui-success-bg);
   color: var(--ui-success);
 }
+.camera-attended {
+  background: var(--ui-info-bg);
+  color: var(--ui-text);
+}
 .camera-unattended {
   background: var(--ui-danger-bg);
   color: var(--ui-danger);

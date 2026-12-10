@@ -15,7 +15,8 @@ from restaurant_backend.services.vision_live import MAX_CLOCK_SKEW, TIMESTAMP, j
 MAX_TABLES = 200
 MAX_AGE = timedelta(minutes=10)
 MAX_RESTAURANTS = 32
-STATES = ("free", "occupied", "unattended")
+# "attended": ocupada y un mesero acaba de pasar (la cámara lo muestra unos segundos).
+STATES = ("free", "occupied", "attended", "unattended")
 FIELDS = {"capturedAt", "counts", "tables"}
 OPTIONAL = {"annotatedJpeg", "frameSeq"}
 TABLE_FIELDS = {"tableId", "label", "state", "customers", "waiters", "secondsSinceService"}
