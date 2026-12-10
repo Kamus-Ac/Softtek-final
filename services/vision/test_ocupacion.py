@@ -83,6 +83,26 @@ class MonitorTests(unittest.TestCase):
         snap = self.monitor.snapshot()
         self.assertEqual(snap["counts"], {"tables": 2, "occupied": 0, "free": 2, "unattended": 0})
 
+    def test_people_already_seated_occupy_on_first_analysis(self):
+        monitor = RestaurantMonitor(
+            [TableZone("a", "Mesa A", SQUARE_A), TableZone("b", "Mesa B", SQUARE_B)],
+            threshold_sec=60,
+            occupy_after_sec=10,
+            occupy_on_start=True,
+        )
+        events = monitor.observe(at(0), [customer(50, 50)])
+        self.assertEqual(self.types(events), [("a", "table_occupied")])
+        snap = monitor.snapshot()
+        self.assertEqual(snap["counts"], {"tables": 2, "occupied": 1, "free": 1, "unattended": 0})
+        self.assertEqual(snap["tables"][0]["occupiedSince"], at(0))
+        # Alguien que llega después sí espera `occupy_after_sec`.
+        self.assertEqual(monitor.observe(at(5), [customer(50, 50), customer(250, 50, oid=2)]), [])
+        events = monitor.observe(at(15), [customer(50, 50), customer(250, 50, oid=2)])
+        self.assertEqual(self.types(events), [("b", "table_occupied")])
+        # El temporizador de la mesa A cuenta desde el primer análisis.
+        events = monitor.observe(at(60), [customer(50, 50), customer(250, 50, oid=2)])
+        self.assertEqual(self.types(events), [("a", "table_unattended")])
+
     def test_unattended_after_threshold_then_closed_by_waiter(self):
         self.monitor.observe(at(0), [customer(50, 50)])
         events = self.monitor.observe(at(10), [customer(50, 50)])

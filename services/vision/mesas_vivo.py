@@ -358,6 +358,9 @@ class GestionConfig:
             threshold_sec=threshold,
             occupy_after_sec=float(self.settings.get("occupy_after_sec", DEFAULT_OCCUPY_AFTER_SEC)),
             free_after_sec=float(self.settings.get("free_after_sec", DEFAULT_FREE_AFTER_SEC)),
+            # Al iniciar el análisis (o tras cambiar zonas en Gestión) la gente que ya
+            # está sentada cuenta desde el primer cuadro analizado.
+            occupy_on_start=True,
         )
 
 

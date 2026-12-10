@@ -127,6 +127,10 @@ class TableMonitor:
     last_service: float | None = None
     alert_active: bool = False
     last_time: float | None = None
+    # Si al arrancar el análisis ya hay gente sentada, la mesa se marca ocupada en el
+    # primer cuadro, sin esperar `occupy_after_sec`. No sabemos cuándo se sentaron, así
+    # que el temporizador de atención cuenta desde ese primer cuadro.
+    occupy_on_start: bool = False
 
     def seconds_since_service(self, now: float) -> float:
         if not self.occupied or self.last_service is None:
@@ -136,6 +140,7 @@ class TableMonitor:
     def observe(self, now: float, customers: int, waiters: int) -> list[dict]:
         if self.last_time is not None and now <= self.last_time:
             return []  # cuadro repetido o fuera de orden
+        first = self.last_time is None
         self.last_time = now
         self.customers, self.waiters = customers, waiters
         events: list[dict] = []
@@ -151,7 +156,7 @@ class TableMonitor:
             if not self.occupied:
                 if self.seen_since is None:
                     self.seen_since = now
-                if now - self.seen_since >= self.occupy_after_sec:
+                if (first and self.occupy_on_start) or now - self.seen_since >= self.occupy_after_sec:
                     self.occupied = True
                     self.occupied_since = self.seen_since
                     # El temporizador arranca al sentarse; si ya hay mesero, arranca ahora.
@@ -220,6 +225,7 @@ class RestaurantMonitor:
         occupy_after_sec: float = DEFAULT_OCCUPY_AFTER_SEC,
         free_after_sec: float = DEFAULT_FREE_AFTER_SEC,
         min_overlap: float = DEFAULT_MIN_OVERLAP,
+        occupy_on_start: bool = False,
     ) -> None:
         if not math.isfinite(threshold_sec) or threshold_sec <= 0:
             raise ValueError("El umbral debe ser positivo")
@@ -229,7 +235,14 @@ class RestaurantMonitor:
         self.threshold_sec = threshold_sec
         self.min_overlap = min_overlap
         self.tables = {
-            z.table_id: TableMonitor(z.table_id, z.label, threshold_sec, occupy_after_sec, free_after_sec)
+            z.table_id: TableMonitor(
+                z.table_id,
+                z.label,
+                threshold_sec,
+                occupy_after_sec,
+                free_after_sec,
+                occupy_on_start=occupy_on_start,
+            )
             for z in zones
         }
         self.last_time: float | None = None
