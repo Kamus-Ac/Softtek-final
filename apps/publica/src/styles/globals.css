@@ -1164,3 +1164,174 @@ a.go-card:hover .go-card-media {
     max-width: none;
   }
 }
+
+/* ── Zomak-Go: cuenta de cliente (registro, inicio de sesión y autocompletado
+   de la reserva). Mismo lenguaje visual que el perfil del restaurante. ── */
+:root {
+  --go-purple: #5f19eb;
+}
+.go-account-link {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  color: #1a1a1a;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+.go-account-link.is-guest {
+  padding: 7px 12px;
+  background: rgba(0, 0, 0, 0.05);
+}
+.go-account-link:hover {
+  background: rgba(26, 26, 26, 0.08);
+}
+.go-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--go-purple);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 420px) {
+  .go-account-name {
+    display: none;
+  }
+  .go-account-link.is-guest {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}
+.go-auth-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 420px;
+  margin: 8px auto 24px;
+}
+.go-auth-page h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  text-align: center;
+}
+.go-auth-lead {
+  margin: 0 0 6px;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 14px;
+  text-align: center;
+}
+.go-auth {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  background: #fff;
+}
+.go-auth.is-compact {
+  gap: 12px;
+  padding: 14px;
+}
+.go-auth .go-toggle button {
+  font-size: 14px;
+}
+.go-auth-form {
+  gap: 12px;
+}
+.go-field {
+  display: grid;
+  gap: 8px;
+}
+.go-field label {
+  font-size: 12px;
+}
+.go-auth .go-input {
+  height: 40px;
+  padding: 0 10px;
+}
+.go-auth .go-input input {
+  font-size: 14px;
+}
+.go-eye {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 4px;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.6);
+}
+.go-auth .form-error:empty {
+  display: none;
+}
+.go-auth .form-error {
+  margin: 0;
+  font-size: 13px;
+}
+.go-secondary {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--go-purple);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--go-purple);
+  font-size: 13px;
+  font-weight: 500;
+}
+.go-account-prompt {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(95, 25, 235, 0.06);
+}
+.go-account-prompt p {
+  margin: 0;
+  font-size: 13px;
+}
+.go-signed-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(95, 25, 235, 0.06);
+}
+.go-signed-in p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+}
+.go-signed-in small {
+  overflow: hidden;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.go-link-button {
+  padding: 4px 6px;
+  background: transparent;
+  color: var(--go-purple);
+  font-size: 12px;
+  font-weight: 600;
+}
+.go-contact input[readonly] {
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(0, 0, 0, 0.7);
+}

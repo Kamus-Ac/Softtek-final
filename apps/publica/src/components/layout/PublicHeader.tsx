@@ -14,7 +14,7 @@ import {
 import { useCustomer } from '@/features/auth/components/CustomerSession';
 
 export function PublicHeader() {
-  const { session } = useCustomer();
+  const { session, ready } = useCustomer();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -90,6 +90,34 @@ export function PublicHeader() {
         />
         <span aria-hidden>GO</span>
       </Link>
+      {ready && pathname !== '/cuenta' ? (
+        session ? (
+          <Link
+            href="/cuenta"
+            className="go-account-link"
+            aria-label="Mi cuenta"
+          >
+            <span className="go-avatar" aria-hidden>
+              {session.user.name.trim().charAt(0).toUpperCase() || '?'}
+            </span>
+            <span className="go-account-name" aria-hidden>
+              {session.user.name.trim().split(/\s+/)[0]}
+            </span>
+          </Link>
+        ) : (
+          <Link
+            href={
+              '/cuenta' +
+              (pathname && pathname !== '/'
+                ? '?volver=' + encodeURIComponent(pathname)
+                : '')
+            }
+            className="go-account-link is-guest"
+          >
+            <LogIn size={16} aria-hidden /> Iniciar sesión
+          </Link>
+        )
+      ) : null}
     </header>
   );
 }
