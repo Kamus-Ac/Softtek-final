@@ -69,7 +69,7 @@ def test_device_provisioning_revocation_and_role_restrictions(client, headers):
     assert cfg.status_code == 200
     body = cfg.json()
     assert body["restaurantId"] == "demo"
-    assert body["thresholdSeconds"] == 90
+    assert body["thresholdSeconds"] == 60
     assert any(t["id"] == "t2" for t in body["tables"])
     assert "url" not in body
 
