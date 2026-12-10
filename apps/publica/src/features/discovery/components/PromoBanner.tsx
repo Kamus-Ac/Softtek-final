@@ -1,7 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Restaurant } from '@/types/domain';
-import { BANNER_COLORS, restaurantLogo } from '../utils/visuals';
+import {
+  BANNER_COLORS,
+  restaurantLogo,
+  restaurantPhoto,
+} from '../utils/visuals';
 
 export function PromoBanner({
   restaurant: r,
@@ -10,7 +14,8 @@ export function PromoBanner({
   restaurant: Restaurant;
   index: number;
 }) {
-  const logo = restaurantLogo(r.name);
+  const photo = restaurantPhoto(r);
+  const logo = photo ? null : restaurantLogo(r.name);
   const copy = (
     <div className="go-banner-copy">
       <h2>{'¡' + r.name + ' ya está aquí!'}</h2>
@@ -18,7 +23,17 @@ export function PromoBanner({
       <span className="go-banner-cta">Visitar</span>
     </div>
   );
-  const art = (
+  const art = photo ? (
+    <div className="go-banner-photo" aria-hidden>
+      <Image
+        src={photo}
+        alt=""
+        fill
+        sizes="(min-width: 768px) 240px, 120px"
+        unoptimized
+      />
+    </div>
+  ) : (
     <div className="go-banner-art" aria-hidden>
       {logo ? <Image src={logo} alt="" fill sizes="200px" /> : null}
     </div>

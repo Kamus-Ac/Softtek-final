@@ -19,6 +19,8 @@ export interface Restaurant {
   city: string;
   cuisine: string;
   address: string;
+  /** Foto de portada en Zomak-Go; vacía = color e inicial. */
+  imageUrl?: string;
   description: string;
   openingTime: string;
   closingTime: string;

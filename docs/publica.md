@@ -15,8 +15,8 @@ El directorio, las fichas, sus menús y el sitemap se generan en servidor desde 
 
 ## Rutas
 
-- /: directorio Zomak-Go (diseño Figma «Publica»): búsqueda, banners, categorías por cocina y carruseles. Usa `GET /public/restaurants?include_unpublished=true`, que añade `published` y `occupancy` (% de mesas ocupadas). Todas las tarjetas llevan al perfil; «Próximamente» solo indica que el restaurante aún no publica su página digital.
-- /{slug}: perfil del restaurante (diseño Figma «Regiomontacos - Landing»). La sección superior es del restaurante: su página digital publicada desde Gestión, completa, a todo lo ancho y con su alto real (el marco no ejecuta scripts; `sandbox="allow-same-origin"` solo permite medir su alto). Si aún no hay página, una portada con su color y logo. Lo demás es la misma plantilla para todos. Debajo: aforo en vivo, mapa de mesas 2D/3D, reserva y menú.
+- /: directorio Zomak-Go (diseño Figma «Publica»): búsqueda, banners, categorías por cocina y carruseles. Banners y secciones de tarjetas son una sola hilera horizontal: en móvil se deslizan con el dedo y en PC muestran flechas a los lados (`Rail.tsx`; también funcionan con trackpad o Shift + rueda). Usa `GET /public/restaurants?include_unpublished=true`, que añade `published` y `occupancy` (% de mesas ocupadas). Todas las tarjetas llevan al perfil; «Próximamente» solo indica que el restaurante aún no publica su página digital.
+- /{slug}: perfil del restaurante (diseño Figma «Regiomontacos - Landing»). La sección superior es del restaurante: su página digital publicada desde Gestión, completa, a todo lo ancho y con su alto real (el marco no ejecuta scripts; `sandbox="allow-same-origin"` solo permite medir su alto). Si aún no hay página, una portada con su foto (`imageUrl`) o, sin foto, su color y logo. Lo demás es la misma plantilla para todos. Debajo: aforo en vivo, mapa de mesas 2D/3D, reserva y menú.
   - Aforo: `GET /public/restaurants/{slug}/floor` (estado público de cada mesa y el plano de Gestión › Mesas). Se consulta al cargar y cada 10 s; si ya se eligió horario, también se refresca su disponibilidad.
   - Mapa 2D/3D: es el mismo visor de Gestión › Mesas (vista superior y maqueta con sillas, sombras y etiquetas). El motor vive en `apps/gestion/src/features/floor` y Zomak-Go guarda una copia idéntica en `src/features/floor-scene`; tras cambiarlo en Gestión ejecuta `node scripts/sync-floor-scene.mjs` (`tests/floor-scene-sync.test.js` falla si difieren). En Zomak-Go recibe solo datos públicos: sin comensales, pedidos ni pictogramas de servicio. Colores: verde libre/disponible, azul tu mesa, ámbar ocupada, gris no disponible. «Ver mesas en lista» es la alternativa con teclado.
   - Reserva: elegir una mesa del mapa o «Consultar disponibilidad» llama a `/availability`, que decide qué mesas se ofrecen: para la próxima hora y media solo las libres según el aforo en vivo; para más tarde, las que no tienen reserva en ese horario.
@@ -27,6 +27,35 @@ El directorio, las fichas, sus menús y el sitemap se generan en servidor desde 
 - /sitemap.xml y /robots.txt: indexación; cuenta y confirmaciones no se indexan.
 
 Pública envía el token nuevo por encabezado al consultar y por cuerpo al cancelar. Los enlaces beta con `?token=…` siguen funcionando y la página traslada el token al fragmento al cargar. Mantén estos enlaces fuera de publicaciones, registros de analítica y capturas compartidas.
+
+## Imágenes de los restaurantes
+
+Cada restaurante puede tener una foto de portada (`imageUrl`). Se usa en su tarjeta del directorio, en su banner de «Novedades» y en la portada de su perfil cuando aún no publica página digital. Sin foto se sigue viendo como antes: el logo de la landing si el nombre coincide (Chilo, Regiomontacos, Shake Shack) o un color con la inicial.
+
+La foto se guarda en la tabla `restaurant_images` (migración `0020_restaurant_image`; sin fila = sin foto). Acepta dos formas:
+
+- Un enlace `https://…` a la imagen (por ejemplo, subida a Cloudinary, Imgur o el sitio del restaurante).
+- Una ruta de la web pública, como `/restaurantes/mi-slug.webp`: copia el archivo a `apps/publica/public/restaurantes/` y haz deploy de Pública. Recomendado: `.webp` horizontal de unos 1200 × 650 px y menos de 300 KB.
+
+Formas de ponerla:
+
+1. **Gestión** › Configuración › Restaurante › «Foto de portada en Zomak-Go (URL)» y «Guardar configuración». Lo hace el dueño o gerente; el administrador de plataforma puede cambiar de restaurante y repetirlo.
+2. **API**: `PATCH /api/restaurants/{id}` con `{"imageUrl": "https://…"}` (vacío `""` la quita).
+3. **SQL** (Neon o PostgreSQL local), útil para cargar varias a la vez:
+
+```sql
+-- Ver qué restaurantes hay y cuáles ya tienen foto
+SELECT r.slug, r.name, i.url
+FROM restaurants r LEFT JOIN restaurant_images i ON i.restaurant_id = r.id
+ORDER BY r.name;
+
+-- Poner o cambiar la foto de uno (repite la línea por restaurante)
+INSERT INTO restaurant_images (restaurant_id, url)
+SELECT id, '/restaurantes/mi-slug.webp' FROM restaurants WHERE slug = 'mi-slug'
+ON CONFLICT (restaurant_id) DO UPDATE SET url = EXCLUDED.url;
+```
+
+Antes de usarla en el hosting aplica la migración (`python -m restaurant_backend.cli migrate`; el contenedor de Railway lo hace solo si tiene `MIGRATION_DATABASE_URL`) y, con roles separados en Neon, `grant-app-role` para que la API pueda leer la tabla nueva.
 
 ## Configuración y comprobaciones
 
