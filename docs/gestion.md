@@ -54,7 +54,7 @@ Para ver estos cambios en una simulación ya abierta, detener solo ese arranque 
 
 Para practicar con datos ficticios sin alterar tu base habitual, consulta [simulación precargada](simulacion-gestion.md). El comando npm run simulation abre un entorno independiente con plano, pedidos, reservas, equipo y página digital.
 
-El frontend queda en src/features/floor y su backend en services/src/restaurant_backend/modules/floor. Consulta [contrato y límites del módulo](arquitectura/mesas-plano.md) antes de modificar sus rutas o persistencia; no requiere crear otro servidor ni otra base.
+El frontend queda en src/features/floor (Zomak-Go reutiliza su visor 2D/3D: tras cambiar el motor ejecuta `node scripts/sync-floor-scene.mjs`, ver [publica.md](publica.md)) y su backend en services/src/restaurant_backend/modules/floor. Consulta [contrato y límites del módulo](arquitectura/mesas-plano.md) antes de modificar sus rutas o persistencia; no requiere crear otro servidor ni otra base.
 
 1. En Mesas, entra como gerente y pulsa Editar distribución. Crea un área con medidas en metros y coloca las mesas del catálogo mediante coordenadas, tamaño, forma y rotación. Guardar el plano no ocupa ni libera mesas; cambiar capacidad es una operación separada del catálogo.
 2. Abre Mostrar plano 2D; cambia entre Vista 2D y Vista 3D. Comparten el mismo plano SQL. En 3D puedes girar arrastrando, mover/acercar con dos dedos o usar los botones. El selector Globo informativo muestra el detalle de una mesa sin cubrir las demás con globos.

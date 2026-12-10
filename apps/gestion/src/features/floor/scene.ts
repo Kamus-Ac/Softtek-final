@@ -4,7 +4,7 @@ import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
 import { elapsed } from './elapsed';
 import { buildDiorama } from './diorama';
-import { occupancy } from './occupancy';
+import { occupancy, type Occupancy } from './occupancy';
 import { serviceSignal, type ServiceSignal } from './service-signals';
 import { createServiceProps } from './service-props';
 import { overlaps, type BadgeRect } from './service-badges';
@@ -16,8 +16,18 @@ export interface FloorScene {
   time: (now: number) => void;
   detail: (tableId: string) => void;
   motion: (enabled: boolean) => void;
+  /** Cámara actual, para conservarla al reconstruir la escena. */
+  camera: () => FloorCamera;
   dispose: () => void;
 }
+
+export interface FloorCamera {
+  position: [number, number, number];
+  target: [number, number, number];
+  zoom: number;
+}
+
+const NO_IDS: readonly string[] = [];
 
 export function createFloorScene({
   canvas,
@@ -28,6 +38,13 @@ export function createFloorScene({
   onSelect,
   onLost,
   thresholdSeconds = 120,
+  occupancyOf = occupancy,
+  serviceProps = true,
+  initialCamera,
+  highlightTableId = '',
+  highlightColor = '#6792ff',
+  blockedTableIds = NO_IDS,
+  blockedColor = '#e03131',
 }: {
   canvas: HTMLCanvasElement;
   area: FloorArea;
@@ -37,6 +54,20 @@ export function createFloorScene({
   onSelect: (id: string) => void;
   onLost: () => void;
   thresholdSeconds?: number;
+  /**
+   * Color y texto de cada mesa. Gestión usa la ocupación operativa; Zomak-Go
+   * pasa su propio estado público (libre, tu mesa, no disponible...).
+   */
+  occupancyOf?: (table: Table, operation?: FloorTable) => Occupancy;
+  /** Pictogramas de servicio (cocina, cuenta...). Solo para el personal. */
+  serviceProps?: boolean;
+  initialCamera?: FloorCamera | null;
+  /** Mesa destacada con anillo pulsante y marcador (p. ej. «Tu mesa»). */
+  highlightTableId?: string;
+  highlightColor?: string;
+  /** Mesas que no se pueden elegir: se cubren con una capa translúcida. */
+  blockedTableIds?: readonly string[];
+  blockedColor?: string;
 }): FloorScene {
   const context = canvas.getContext('webgl2');
   if (!context)
@@ -107,9 +138,18 @@ export function createFloorScene({
     camera.lookAt(center);
   };
   home();
+  if (initialCamera) {
+    camera.position.fromArray(initialCamera.position);
+    camera.zoom = initialCamera.zoom;
+    camera.lookAt(new THREE.Vector3().fromArray(initialCamera.target));
+  }
   const controls = is3D ? new OrbitControls(camera, canvas) : undefined;
   if (controls) {
-    controls.target.copy(center);
+    controls.target.copy(
+      initialCamera
+        ? new THREE.Vector3().fromArray(initialCamera.target)
+        : center,
+    );
     controls.enableDamping = false;
     controls.autoRotate = false;
     controls.minDistance = 2;
@@ -156,11 +196,14 @@ export function createFloorScene({
   let detailedId = '';
   let lastNow = NaN;
   let labelsEnabled = true;
-  const diorama = is3D ? buildDiorama(scene, area, tables, operations) : null;
-  if (diorama) meshes.push(...diorama.hits);
-  const props = is3D
-    ? createServiceProps(scene, area, tables, operations, thresholdSeconds)
+  const diorama = is3D
+    ? buildDiorama(scene, area, tables, operations, occupancyOf)
     : null;
+  if (diorama) meshes.push(...diorama.hits);
+  const props =
+    is3D && serviceProps
+      ? createServiceProps(scene, area, tables, operations, thresholdSeconds)
+      : null;
   if (props) meshes.push(...props.glyphs);
   canvas.dataset.plateFigures = String(props?.stats.plates || 0);
   canvas.dataset.foodFigures = String(props?.stats.food || 0);
@@ -193,6 +236,25 @@ export function createFloorScene({
     markers.instanceMatrix.needsUpdate = true;
     scene.add(markers);
   }
+  const highlight = createHighlight(
+    scene,
+    area.tables.find(
+      (row) =>
+        row.tableId === highlightTableId &&
+        tables.some((table) => table.id === row.tableId),
+    ),
+    highlightColor,
+    is3D,
+  );
+  canvas.dataset.highlightTable = highlight ? highlightTableId : '';
+  const blockedPlacements = area.tables.filter(
+    (row) =>
+      blockedTableIds.includes(row.tableId) &&
+      tables.some((table) => table.id === row.tableId),
+  );
+  for (const placement of blockedPlacements)
+    createBlockedLayer(scene, placement, blockedColor, is3D);
+  canvas.dataset.blockedTables = String(blockedPlacements.length);
   canvas.dataset.guestFigures = String(diorama?.guests || 0);
   canvas.dataset.chairFigures = String(diorama?.chairs || 0);
   canvas.dataset.sceneStyle = is3D ? 'restaurant-diorama' : 'orthographic';
@@ -201,7 +263,7 @@ export function createFloorScene({
     if (!table) continue;
     const operation = operations.find((row) => row.id === table.id);
     // Mismo color de ocupación que la maqueta 3D y la lista.
-    const color = occupancy(table, operation).color;
+    const color = occupancyOf(table, operation).color;
     if (!is3D) {
       const geometry =
         placement.shape === 'round'
@@ -359,7 +421,7 @@ export function createFloorScene({
         ctx.font = '28px system-ui';
         const status = row.signal.label;
         ctx.fillText(status, 256, 90, 480);
-        const state = occupancy(table, operation);
+        const state = occupancyOf(table, operation);
         ctx.fillText(
           state.kind === 'reserved'
             ? state.label.replace('Reserva próxima', 'Reserva')
@@ -393,7 +455,7 @@ export function createFloorScene({
         ctx.font = '700 68px system-ui';
         ctx.fillText(table.label.slice(0, 24), 256, 64, 476);
       } else {
-        const state = occupancy(table, operation);
+        const state = occupancyOf(table, operation);
         ctx.fillStyle = '#ffffffe6';
         ctx.beginPath();
         ctx.roundRect(24, 6, 432, 108, 22);
@@ -418,7 +480,14 @@ export function createFloorScene({
           tables.find((row) => row.id === placement.tableId)!;
         markers.setColorAt(
           index,
-          new THREE.Color(serviceSignal(table, now, thresholdSeconds).color),
+          new THREE.Color(
+            props
+              ? serviceSignal(table, now, thresholdSeconds).color
+              : occupancyOf(
+                  table,
+                  operations.find((row) => row.id === table.id),
+                ).color,
+          ),
         );
       });
       if (markers.instanceColor) markers.instanceColor.needsUpdate = true;
@@ -441,6 +510,7 @@ export function createFloorScene({
     if (time - lastFrame >= 1000 / 24) {
       lastFrame = time;
       props?.animate(time / 1000, true);
+      highlight?.animate(time / 1000);
       draw();
       canvas.dataset.animationFrames = String(++frames);
     }
@@ -456,7 +526,7 @@ export function createFloorScene({
       document.visibilityState === 'visible' &&
       !contextLost &&
       !disposed &&
-      !!props?.hasMotion;
+      (!!props?.hasMotion || !!highlight);
     canvas.dataset.motion = reduceMotion.matches
       ? 'reduced'
       : !motionRequested
@@ -469,6 +539,7 @@ export function createFloorScene({
     if (enabled) animationFrame = window.requestAnimationFrame(animateFrame);
     else if (!disposed && !contextLost) {
       props?.animate(0, false);
+      highlight?.animate(NaN);
       draw();
     }
   };
@@ -583,6 +654,15 @@ export function createFloorScene({
       draw();
     },
     time: updateTime,
+    camera: () => ({
+      position: camera.position.toArray() as [number, number, number],
+      target: (controls?.target || center).toArray() as [
+        number,
+        number,
+        number,
+      ],
+      zoom: camera.zoom,
+    }),
     detail: (id) => {
       detailedId = id;
       const placement = area.tables.find((row) => row.tableId === id);
@@ -639,4 +719,175 @@ export function createFloorScene({
       if (!canvas.isConnected) renderer.forceContextLoss();
     },
   };
+}
+
+/**
+ * Resalta una mesa: anillo en el piso que pulsa y, en 3D, un halo de luz y un
+ * marcador flotante sobre ella. Sin movimiento, queda fijo y bien visible.
+ */
+function createHighlight(
+  scene: THREE.Scene,
+  placement: FloorArea['tables'][number] | undefined,
+  color: string,
+  is3D: boolean,
+) {
+  if (!placement) return null;
+  const group = new THREE.Group();
+  group.name = 'table-highlight';
+  group.position.set(placement.x, 0, placement.z);
+  group.rotation.y = -THREE.MathUtils.degToRad(placement.rotation);
+  const flat = (geometry: THREE.BufferGeometry, opacity: number) =>
+    new THREE.Mesh(
+      geometry.rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
+    );
+  const sx = placement.width / 2 + (is3D ? 0.75 : 0.35);
+  const sz = placement.depth / 2 + (is3D ? 0.75 : 0.35);
+  const ring = flat(new THREE.RingGeometry(0.86, 1, 48), 0.95);
+  ring.scale.set(sx, 1, sz);
+  ring.position.y = is3D ? 0.02 : 0.05;
+  const glow = flat(new THREE.CircleGeometry(1, 48), is3D ? 0.28 : 0.22);
+  glow.scale.set(sx, 1, sz);
+  glow.position.y = is3D ? 0.015 : 0.04;
+  ring.renderOrder = glow.renderOrder = 2;
+  group.add(glow, ring);
+  let pin: THREE.Group | null = null;
+  if (is3D) {
+    const material = new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 0.55,
+      roughness: 0.4,
+    });
+    pin = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 24), material);
+    cone.rotation.x = Math.PI;
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 20, 14),
+      material,
+    );
+    head.position.y = 0.42;
+    pin.add(cone, head);
+    pin.position.y = 2.55;
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        Math.min(sx, sz) * 0.55,
+        Math.min(sx, sz) * 0.8,
+        1.9,
+        32,
+        1,
+        true,
+      ),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
+    );
+    beam.position.y = 0.95;
+    group.add(pin, beam);
+  }
+  scene.add(group);
+  return {
+    animate: (seconds: number) => {
+      const still = !Number.isFinite(seconds);
+      const wave = still ? 0 : Math.sin(seconds * 3.2);
+      const pulse = 1 + (0.12 * (wave + 1)) / 2;
+      ring.scale.set(sx * pulse, 1, sz * pulse);
+      (glow.material as THREE.MeshBasicMaterial).opacity =
+        (is3D ? 0.28 : 0.22) * (still ? 1 : 0.6 + 0.4 * (1 - (wave + 1) / 2));
+      if (pin) pin.position.y = 2.55 + (still ? 0 : 0.15 * wave);
+    },
+  };
+}
+
+/**
+ * Capa roja translúcida sobre una mesa que no se puede elegir: en 2D cubre la
+ * mesa con un borde; en 3D, un volumen que envuelve mesa y sillas.
+ */
+function createBlockedLayer(
+  scene: THREE.Scene,
+  placement: FloorArea['tables'][number],
+  color: string,
+  is3D: boolean,
+) {
+  const group = new THREE.Group();
+  group.name = 'table-blocked';
+  group.position.set(placement.x, 0, placement.z);
+  group.rotation.y = -THREE.MathUtils.degToRad(placement.rotation);
+  const material = (opacity: number) =>
+    new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+  const round = placement.shape === 'round';
+  const pad = is3D ? 0.55 : 0.12;
+  const w = placement.width + pad * 2;
+  const d = placement.depth + pad * 2;
+  if (is3D) {
+    const volume = new THREE.Mesh(
+      round
+        ? new THREE.CylinderGeometry(0.5, 0.5, 1.15, 40)
+        : new THREE.BoxGeometry(1, 1.15, 1),
+      material(0.22),
+    );
+    volume.scale.set(w, 1, d);
+    volume.position.y = 0.58;
+    volume.renderOrder = 3;
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(volume.geometry, 30),
+      new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.85,
+        toneMapped: false,
+      }),
+    );
+    edges.scale.copy(volume.scale);
+    edges.position.copy(volume.position);
+    group.add(volume, edges);
+  } else {
+    const cover = new THREE.Mesh(
+      round
+        ? new THREE.CircleGeometry(0.5, 40).rotateX(-Math.PI / 2)
+        : new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      material(0.45),
+    );
+    cover.scale.set(w, 1, d);
+    cover.position.y = 0.2;
+    const border = new THREE.Mesh(
+      round
+        ? new THREE.RingGeometry(0.46, 0.5, 40).rotateX(-Math.PI / 2)
+        : new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      material(round ? 0.95 : 0),
+    );
+    border.scale.copy(cover.scale);
+    border.position.y = 0.21;
+    group.add(cover, border);
+    if (!round) {
+      const line = new THREE.LineSegments(
+        new THREE.EdgesGeometry(
+          new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2),
+        ),
+        new THREE.LineBasicMaterial({ color, toneMapped: false }),
+      );
+      line.position.y = 0.22;
+      group.add(line);
+    }
+  }
+  scene.add(group);
 }

@@ -704,15 +704,20 @@ a.go-card:hover .go-card-media {
   height: 220px;
   overflow: hidden;
 }
-.go-profile-banner .digital-page {
+.go-profile-page {
+  overflow: hidden;
+  background: #fff;
+}
+.go-profile-page .digital-page {
   display: block;
-  height: 100%;
+  width: 100%;
+  height: 480px;
   border: 0;
   border-radius: 0;
 }
 .go-profile-cover {
   position: absolute;
-  inset: 0 0 24px;
+  inset: 0;
   display: grid;
   place-items: center;
   color: #fff;
@@ -724,14 +729,6 @@ a.go-card:hover .go-card-media {
 .go-profile-cover img {
   object-fit: contain;
   padding: 16px 0 8px;
-}
-.go-profile-wave {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100%;
-  height: 44px;
-  pointer-events: none;
 }
 .go-profile-info {
   display: flex;
@@ -891,50 +888,199 @@ a.go-card:hover .go-card-media {
 .go-toggle button[aria-pressed='true'] {
   background: #d9d9d9;
 }
+/* Plano 2D/3D: mismo visor y estilo que Mesas › Plano en Gestión. */
 .go-map {
   display: grid;
   gap: 12px;
-  perspective: 900px;
+  min-width: 0;
 }
-.go-area {
+.go-area-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.go-area-tabs button {
+  padding: 6px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  background: #fff;
+  color: #1a1a1a;
+  font-size: 13px;
+}
+.go-area-tabs button[aria-pressed='true'] {
+  border-color: #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+}
+.go-map .floor-viewport {
+  min-width: 0;
+  padding: 14px;
+  border-radius: 18px;
+  background: #f6f7f8;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.go-map .floor-viewport:fullscreen {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 20px;
+}
+.go-map .floor-viewport:fullscreen .floor-canvas {
+  flex: 1;
+  min-height: 60vh;
+}
+.go-map .floor-scene-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.go-map .floor-scene-heading > div {
+  display: grid;
+  gap: 4px;
+}
+.go-map .floor-scene-heading > div > span {
+  color: #5b5b5b;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+}
+.go-map .floor-scene-heading strong {
+  color: #1a1a1a;
+  font-size: 1.05rem;
+}
+.go-map .floor-scene-badge {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 24px;
+  background: #fff;
+  color: #5b5b5b;
+  font-size: 12px;
+}
+.go-map .floor-scene-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.go-map .floor-scene-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #fff;
+  color: #1a1a1a;
+  font-size: 13px;
+}
+.go-map .floor-scene-controls button[aria-pressed='true'] {
+  background: #e0e4e8;
+}
+.go-map .floor-scene-controls svg {
+  width: 16px;
+  height: 16px;
+}
+.go-map .floor-canvas {
+  display: block;
+  width: 100%;
+  height: 380px;
+  border-radius: 12px;
+  background: #e9eeeb;
+  touch-action: pan-y;
+}
+.go-map .floor-canvas.is-3d {
+  touch-action: none;
+}
+.go-map-stage {
   position: relative;
-  min-height: 160px;
-  max-height: 360px;
-  border-radius: 8px;
-  background: #fafafa;
-  transition: transform 0.5s ease;
 }
-.go-map.is-3d .go-area {
-  transform: rotateX(48deg) scale(0.92);
-  transform-origin: 50% 60%;
-  box-shadow: 0 30px 40px -30px rgba(0, 0, 0, 0.35);
-}
-.go-area-name {
+.go-map-pick {
   position: absolute;
-  top: 6px;
-  left: 8px;
-  color: rgba(0, 0, 0, 0.4);
+  z-index: 1;
+  top: 10px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #6792ff;
+  box-shadow: 0 6px 18px rgba(103, 146, 255, 0.45);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: go-map-pick 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.go-map-pick > span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  color: #6792ff;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+}
+@keyframes go-map-pick {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go-map-pick {
+    animation: none;
+  }
+}
+.go-map .floor-scene-hint {
+  margin: 10px 0 0;
+  color: #5b5b5b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .go-map .floor-viewport {
+    padding: 10px;
+  }
+  .go-map .floor-scene-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .go-map .floor-scene-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .go-map .floor-scene-controls button {
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  .go-map .floor-canvas {
+    height: 320px;
+  }
+}
+.go-map-list summary {
+  min-height: 32px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 13px;
+  cursor: pointer;
 }
 .go-area.is-grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-content: center;
-  gap: 28px 31px;
-  min-height: 208px;
-  padding: 24px 12px;
-  background: transparent;
-}
-.go-map.is-3d .go-area.is-grid {
-  background: #fafafa;
+  gap: 12px;
+  padding: 12px;
 }
 .go-table {
   display: grid;
   place-items: center;
-  min-width: 26px;
-  min-height: 26px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 4px;
@@ -944,22 +1090,6 @@ a.go-card:hover .go-card-media {
   transition:
     background 0.2s,
     box-shadow 0.2s;
-}
-.go-area.is-grid .go-table {
-  width: 55px;
-  height: 55px;
-}
-.go-area.is-grid .go-table:nth-child(3n + 2) {
-  translate: 0 22px;
-}
-.go-table.is-round {
-  border-radius: 999px;
-}
-.go-table span {
-  transform: rotate(calc(-1 * var(--rot, 0deg)));
-}
-.go-map.is-3d .go-table {
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
 }
 .go-table.is-free,
 .go-table.is-available {
@@ -1015,14 +1145,21 @@ a.go-card:hover .go-card-media {
   border-radius: 3px;
   background: #f2f2f2;
 }
+.go-legend .is-free::before {
+  background: #7caf94;
+}
 .go-legend .is-selected::before {
-  background: var(--go-selected);
+  background: #6792ff;
 }
 .go-legend .is-occupied::before {
-  background: #bcbcbc;
+  background: #d7ac66;
+  box-shadow: inset 0 0 0 12px rgba(224, 49, 49, 0.45);
+  border-color: #e03131;
 }
 .go-legend .is-taken::before {
-  background: #fff;
+  background: #a2aaa3;
+  box-shadow: inset 0 0 0 12px rgba(224, 49, 49, 0.45);
+  border-color: #e03131;
 }
 .go-map-empty {
   color: rgba(0, 0, 0, 0.55);
@@ -1153,6 +1290,9 @@ a.go-card:hover .go-card-media {
   }
   .go-profile-banner {
     height: 320px;
+    border-radius: 12px;
+  }
+  .go-profile-page {
     border-radius: 12px;
   }
   .go-profile-body {
