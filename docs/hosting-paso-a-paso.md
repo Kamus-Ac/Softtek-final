@@ -4,7 +4,7 @@ Esta guía te lleva clic por clic. Al final tendrás:
 
 - **La base de datos** en **Neon**. Ya existe y ya está migrada a `inventory_0017` (7 de diciembre de 2026).
 - **La API** (FastAPI) en **Railway**, con una dirección como `https://zomak-api-production.up.railway.app`.
-- **Pública** (directorio, fichas y `/business`) en **Vercel**, por ejemplo `https://zomak-publica.vercel.app`.
+- **Pública** (directorio y fichas) en **Vercel**, por ejemplo `https://zomak-publica.vercel.app`.
 - **Gestión** en **Vercel**, por ejemplo `https://zomak-gestion.vercel.app`. Hay una sola Gestión y cada restaurante entra con sus propias cuentas.
 
 Hazlo en este orden. La guía de referencia con más detalle técnico es [hosting-demo.md](hosting-demo.md).
@@ -77,6 +77,21 @@ ZOMAK_AI_ENABLED=false
 
 Si sale un error, copia solo el mensaje (sin contraseñas) y pásamelo.
 
+### 2.6 Activar el chat de Zomak AI (Gemini)
+
+El chat de **Página digital → Zomak AI** en Gestión llama a Gemini desde la API, nunca desde el navegador. Por eso todo se configura en **Railway**. En Vercel no hay que agregar nada.
+
+1. Abre [Google AI Studio → API Keys](https://aistudio.google.com/apikey) con la cuenta del proyecto Free Tier y copia la clave (empieza con `AIza`). Si ya la usas en tu `services/.env` local, puedes reutilizarla.
+2. En Railway, servicio de la API → **Variables** → **New Variable**:
+   - `GEMINI_API_KEY` = la clave. Usa el menú `⋮` → **Seal** para que quede sellada y nadie pueda volver a leerla.
+   - Cambia `ZOMAK_AI_ENABLED` de `false` a `true`.
+3. Pulsa **Deploy** en el aviso morado y espera a que `/ready` vuelva a responder `{"status":"ready"}`.
+4. En Gestión (Vercel), abre **Página digital → Zomak AI** y pide «Crea una página elegante para mi restaurante». Debe aparecer una vista previa en unos segundos.
+
+Para apagarlo, vuelve a poner `ZOMAK_AI_ENABLED=false` y despliega. Los límites internos (5 por minuto y 20 al día) protegen la cuota gratuita. Más detalle en [zomak-ai.md](zomak-ai.md).
+
+**En tu laptop** es lo mismo, pero en `services/.env`: `ZOMAK_AI_ENABLED=true` y `GEMINI_API_KEY=<tu clave>`. La API solo lee ese archivo al arrancar, así que reiníciala después de cambiarlo.
+
 ## Paso 3 · Vercel: Pública
 
 1. Entra a <https://vercel.com/signup> → **Hobby** → **Continue with GitHub**.
@@ -140,7 +155,7 @@ Un correo solo puede tener una cuenta, y una cuenta solo un restaurante. Si algu
 ## Paso 7 · Prueba final
 
 - [ ] `<URL_API>/ready` responde `{"status":"ready"}`.
-- [ ] Pública muestra el directorio, una ficha, `/business` y `/sitemap.xml`.
+- [ ] Pública muestra el directorio, una ficha y `/sitemap.xml`; Gestión abre con la landing de negocios.
 - [ ] Una reserva de prueba (con datos ficticios) se completa.
 - [ ] Un propietario entra a Gestión, ve **Mesas** y el indicador **En vivo**.
 - [ ] Con el propietario de otro restaurante (otra ventana de incógnito), no aparece el primer restaurante.
@@ -156,4 +171,7 @@ Un correo solo puede tener una cuenta, y una cuenta solo un restaurante. Si algu
 | Vercel: "Configura … como origen HTTPS…" | Una variable con barra final, con ruta o sin `https://`.                                                                    |
 | Error CORS en la consola                 | Que el origen exacto (por ejemplo `https://zomak-gestion.vercel.app`) esté en `CORS_ORIGINS` de Railway.                    |
 | Gestión entra pero no marca **En vivo**  | Lo mismo: el WebSocket solo acepta los orígenes de `CORS_ORIGINS`.                                                          |
+| Zomak AI: «está deshabilitada»           | `ZOMAK_AI_ENABLED=true` en Railway (o en `services/.env` local) y volver a desplegar o reiniciar la API.                    |
+| Zomak AI: «todavía no está configurada»  | Falta `GEMINI_API_KEY` en el mismo servicio donde pusiste `ZOMAK_AI_ENABLED=true`.                                          |
+| Zomak AI: «requiere revisión»            | La clave está mal copiada o fue revocada. Crea otra en AI Studio y reemplázala.                                             |
 | Hay que deshacer la migración de la base | Neon → **Backup & restore** → snapshot `antes-migracion-0007-a-0017` → **Restore**. Avísame antes.                          |

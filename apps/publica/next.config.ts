@@ -56,6 +56,17 @@ const config: NextConfig = {
           ? '.next-e2e'
           : '.next',
   logging: { incomingRequests: false },
+  // La landing de negocios vive ahora en Gestión (su portada antes de entrar).
+  async redirects() {
+    return [
+      {
+        source: '/business/:path*',
+        destination:
+          process.env.NEXT_PUBLIC_GESTION_ORIGIN || 'http://127.0.0.1:5174',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return ['/reserva/:id', '/cuenta'].map((source) => ({
       source,

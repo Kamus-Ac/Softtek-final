@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { CalendarRange, Clock, Users } from 'lucide-react';
 import { Field } from '@/components/ui/Field';
+import { AuthForm } from '@/features/auth/components/AuthForm';
 import {
   useCustomer,
   useCustomerApi,
@@ -22,6 +23,10 @@ import type {
 
 /** Cada cuánto se refresca el aforo en vivo (la visión actualiza las mesas). */
 const LIVE_REFRESH_MS = 10_000;
+
+function initial(name: string) {
+  return name.trim().charAt(0).toUpperCase() || '?';
+}
 
 function occupancyTone(percent: number | null) {
   if (percent === null) return 'is-unknown';
@@ -43,7 +48,8 @@ export function ReservationForm({
   slug: string;
   initialFloor: LiveFloor | null;
 }) {
-  const { session } = useCustomer();
+  const { session, save } = useCustomer();
+  const [authOpen, setAuthOpen] = useState(false);
   const api = useCustomerApi();
   const router = useRouter();
   const [floor, setFloor] = useState(initialFloor);
@@ -150,6 +156,16 @@ export function ReservationForm({
     } else void availability(query, id);
   };
 
+  async function signOut() {
+    try {
+      await api.post('/api/auth/logout');
+    } catch {
+      // Aunque la API no responda, la sesión local se cierra.
+    } finally {
+      save(null);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = Object.fromEntries(new FormData(event.currentTarget));
@@ -243,7 +259,7 @@ export function ReservationForm({
           </ul>
         </>
       ) : null}
-      <form data-form="reserve" className="go-reserve" onSubmit={submit}>
+      <div className="go-reserve">
         <div className="go-reserve-row">
           <label>
             Fecha
@@ -310,7 +326,45 @@ export function ReservationForm({
           {message}
         </p>
         {checked && selectedTable ? (
-          <div className="go-contact">
+          session ? (
+            <div className="go-signed-in" role="status">
+              <span className="go-avatar" aria-hidden>
+                {initial(session.user.name)}
+              </span>
+              <p>
+                Reservas como <strong>{session.user.name}</strong>
+                <small>{session.user.email}</small>
+              </p>
+              <button
+                type="button"
+                className="go-link-button"
+                onClick={() => void signOut()}
+              >
+                No soy yo
+              </button>
+            </div>
+          ) : (
+            <div className="go-account-prompt">
+              <p>
+                <strong>¿Tienes cuenta en Zomak GO?</strong> Entra o regístrate
+                y rellenamos tu nombre y correo por ti.
+              </p>
+              {authOpen ? (
+                <AuthForm compact onDone={() => setAuthOpen(false)} />
+              ) : (
+                <button
+                  type="button"
+                  className="go-secondary"
+                  onClick={() => setAuthOpen(true)}
+                >
+                  Iniciar sesión o crear cuenta
+                </button>
+              )}
+            </div>
+          )
+        ) : null}
+        {checked && selectedTable ? (
+          <form data-form="reserve" className="go-contact" onSubmit={submit}>
             {/* Alternativa al mapa con teclado o lector de pantalla. */}
             <label>
               Mesa disponible
@@ -340,6 +394,12 @@ export function ReservationForm({
               key={'email-' + session?.user.id}
               type="email"
               defaultValue={session?.user.email || ''}
+              readOnly={Boolean(session)}
+              title={
+                session
+                  ? 'Las reservas con cuenta usan el correo de tu cuenta.'
+                  : undefined
+              }
               required
             />
             <label className="consent">
@@ -357,12 +417,12 @@ export function ReservationForm({
             >
               Confirmar reserva
             </button>
-          </div>
+          </form>
         ) : null}
         <p className="form-error" role="alert">
           {error}
         </p>
-      </form>
+      </div>
     </section>
   );
 }

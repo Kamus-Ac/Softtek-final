@@ -15,6 +15,7 @@ import {
 import { ReservationForm } from '@/features/reservations/components/ReservationForm';
 import { money } from '@/lib/format';
 import { resolvePublishedWidgets } from '../services/published-widgets';
+import { PublishedPage } from './PublishedPage';
 import { restaurantWidgetCss } from '../../../../../gestion/src/features/page-builder/utils/restaurant-widget-preview';
 
 export async function RestaurantScreen({ slug }: { slug: string }) {
@@ -47,17 +48,13 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: schema }}
       />
-      {/* Lo único propio de cada restaurante es este banner: su página digital
-          publicada desde Gestión. Todo lo demás es la misma plantilla. */}
-      <header className="go-profile-banner" style={{ background: color }}>
-        {page && widgets ? (
-          <iframe
-            sandbox=""
-            referrerPolicy="no-referrer"
-            id="digital-page"
-            className="digital-page"
-            title="Página digital del restaurante"
-            srcDoc={
+      {/* Esta sección es del restaurante: su página digital publicada desde
+          Gestión, completa y con su propio diseño. Sin página, una portada
+          sencilla con su color y logo. */}
+      {page && widgets ? (
+        <header className="go-profile-page">
+          <PublishedPage
+            html={
               '<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
               (widgets.hasWidgets ? restaurantWidgetCss : '') +
               page.css +
@@ -66,7 +63,9 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
               '</body></html>'
             }
           />
-        ) : (
+        </header>
+      ) : (
+        <header className="go-profile-banner" style={{ background: color }}>
           <div className="go-profile-cover">
             {logo ? (
               <Image
@@ -80,9 +79,8 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
               <span aria-hidden>{restaurant.name}</span>
             )}
           </div>
-        )}
-        <ProfileWave />
-      </header>
+        </header>
+      )}
       <section className="go-profile-info">
         <Link className="go-back" href="/" aria-label="Volver al directorio">
           <ArrowLeft size={18} aria-hidden />
@@ -134,21 +132,5 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
         </section>
       </div>
     </div>
-  );
-}
-
-/** Ola del diseño de Figma que separa el banner de la plantilla común. */
-function ProfileWave() {
-  return (
-    <svg
-      className="go-profile-wave"
-      viewBox="0 0 402 44"
-      preserveAspectRatio="none"
-      aria-hidden
-    >
-      <path d="M0 6C120-6 270-4 402 12V44H0Z" fill="#e8202a" />
-      <path d="M0 15C130 3 275 5 402 21V44H0Z" fill="#5f19eb" />
-      <path d="M0 44V36C140 37 290 32 402 25V44Z" fill="#fff" />
-    </svg>
   );
 }

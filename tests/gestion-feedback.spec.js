@@ -80,42 +80,35 @@ test('una dirección desconocida ofrece volver a Gestión', async ({ page }) => 
     page.getByText('Esta dirección no corresponde a una sección de Gestión'),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Volver a Gestión' }).click();
-  await expect(
-    page.getByRole('heading', {
-      name: 'Un servicio optimizado para ti y tus clientes.',
-    }),
-  ).toBeVisible();
+  await expect(page.locator('.business-landing')).toBeVisible();
 });
 
 test('Gestión abre con la landing y el acceso lleva al resto de Gestión', async ({
   page,
 }) => {
   await page.goto(gestion);
-  await expect(
-    page.getByRole('heading', {
-      name: 'Un servicio optimizado para ti y tus clientes.',
-    }),
-  ).toBeVisible();
+  await expect(page.locator('.business-landing')).toBeVisible();
   await expect(page.getByLabel('Correo', { exact: true })).toHaveCount(0);
   await page
     .getByRole('navigation', { name: 'Accesos' })
-    .getByRole('link', { name: 'Iniciar sesión' })
+    .getByRole('link', { name: 'Log in' })
     .click();
   await expect(page).toHaveURL(gestion + '/acceso');
   await expect(
     page.getByRole('heading', { name: 'Iniciar sesión' }),
   ).toBeVisible();
   await page.getByRole('link', { name: '← Volver al inicio' }).click();
-  await expect(
-    page.getByRole('link', { name: 'Entrar a Gestión' }),
-  ).toBeVisible();
-  await page.getByRole('link', { name: 'Entrar a Gestión' }).click();
+  await expect(page.locator('.business-landing')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Accesos' })
+    .getByRole('link', { name: 'Log in' })
+    .click();
   await page.getByLabel('Correo', { exact: true }).fill('admin@demo.local');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
   await page.goto(gestion);
   await expect(page.locator('.workspace')).toBeVisible();
-  await expect(page.locator('.landing')).toHaveCount(0);
+  await expect(page.locator('.business-landing')).toHaveCount(0);
 });
 
 test('una grabación no disponible deja de mostrar el esqueleto y ofrece reintentar', async ({

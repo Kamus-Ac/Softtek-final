@@ -169,7 +169,7 @@ test('los widgets usan el catálogo y las reservas del restaurante seleccionado'
   await visitor.goto(publicSite + '/' + slug);
   const iframe = visitor.locator('#digital-page');
   const digital = iframe.contentFrame();
-  await expect(iframe).toHaveAttribute('sandbox', '');
+  await expect(iframe).toHaveAttribute('sandbox', 'allow-same-origin');
   await expect(digital.getByText(dish, { exact: true })).toBeVisible();
   await expect(digital.getByText('$123.00', { exact: true })).toBeVisible();
   await expect(digital.locator('#' + menuId)).toHaveCSS('width', '420px');
