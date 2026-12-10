@@ -38,6 +38,7 @@ test('los widgets usan el catálogo y las reservas del restaurante seleccionado'
     category: 'Especialidades',
     description: 'Con verduras',
     priceCents: 12300,
+    imageUrl: '/favicon-light.svg',
     active: true,
   };
   const addProduct = await page.request.post(base + '/products', {
@@ -84,6 +85,10 @@ test('los widgets usan el catálogo y las reservas del restaurante seleccionado'
     frame.getByRole('heading', { name: 'Bienvenidos' }),
   ).toBeVisible();
   await expect(widget('menu')).toContainText(dish);
+  // Gestión resuelve las rutas de fotos contra la web pública.
+  await expect(
+    widget('menu').locator('li.zomak-widget-dish img'),
+  ).toHaveAttribute('src', publicSite + '/favicon-light.svg');
   const menuId = await widget('menu').getAttribute('id');
   await expect(widget('hours')).toContainText('09:00 a 23:00');
   await expect(widget('reservation')).toContainText('Reservar mesa');
@@ -171,6 +176,10 @@ test('los widgets usan el catálogo y las reservas del restaurante seleccionado'
   const digital = iframe.contentFrame();
   await expect(iframe).toHaveAttribute('sandbox', 'allow-same-origin');
   await expect(digital.getByText(dish, { exact: true })).toBeVisible();
+  await expect(digital.locator('li.zomak-widget-dish img')).toHaveAttribute(
+    'src',
+    '/favicon-light.svg',
+  );
   await expect(digital.getByText('$123.00', { exact: true })).toBeVisible();
   await expect(digital.locator('#' + menuId)).toHaveCSS('width', '420px');
   await expect(digital.getByText(/1 mesa disponible/)).toBeVisible();

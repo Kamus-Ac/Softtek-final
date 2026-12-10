@@ -38,6 +38,9 @@ interface Draft {
   publishedAt: string | null;
 }
 
+const publicOrigin =
+  process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
+
 const initialControls: CanvasControls = {
   device: 'desktop',
   zoom: 100,
@@ -93,7 +96,9 @@ export function PageBuilder({ c }: { c: Workspace }) {
       if (!active || !canvas || !blocks || !layers || !styles || !traits)
         return;
       const currentRestaurant =
-        publicProfile?.id === profile?.id ? publicProfile : (profile ?? null);
+        publicProfile?.id === profile?.id
+          ? publicProfile && { ...publicProfile, photoOrigin: publicOrigin }
+          : (profile ?? null);
       const current = grapesjs.init(
         createGrapesEditorConfig(
           { canvas, blocks, layers, styles, traits },

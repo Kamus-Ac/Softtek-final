@@ -102,6 +102,25 @@ const price = new Intl.NumberFormat('es-MX', {
   currency: 'MXN',
 });
 const text = escapeWidgetText;
+// Foto de platillo: https://… o ruta absoluta (sin comillas ni espacios, así
+// cabe segura en un atributo). Cualquier otra cosa se ignora.
+const dishPhoto = /^(?:https:\/\/|\/(?!\/))[^\s"'<>`\\]+$/;
+
+export function menuPhotoSrc(url: string | undefined) {
+  const value = url?.trim() ?? '';
+  return dishPhoto.test(value) ? value : null;
+}
+
+function menuItemHtml(
+  item: NonNullable<RestaurantPageContext['menu']>[number],
+  showDescriptions: boolean,
+  photoOrigin = '',
+) {
+  let photo = menuPhotoSrc(item.imageUrl);
+  if (photo?.startsWith('/') && /^https?:\/\/[^/\s"'<>`\\]+$/.test(photoOrigin))
+    photo = photoOrigin + photo;
+  return `<li${photo ? ' class="zomak-widget-dish"' : ''}>${photo ? `<img src="${text(photo)}" alt="" loading="lazy" decoding="async">` : ''}<strong>${text(item.name)}</strong>${showDescriptions && item.description ? `<p>${text(item.description)}</p>` : ''}<span>${text(price.format(item.priceCents / 100))}</span></li>`;
+}
 
 export function restaurantWidgetHtml(
   block: RestaurantWidgetBlock,
@@ -127,9 +146,12 @@ export function restaurantWidgetHtml(
               .map(
                 ([name, items]) =>
                   `<section><h3>${text(name)}</h3><ul>${items
-                    .map(
-                      (item) =>
-                        `<li><strong>${text(item.name)}</strong>${showDescriptions && item.description ? `<p>${text(item.description)}</p>` : ''}<span>${text(price.format(item.priceCents / 100))}</span></li>`,
+                    .map((item) =>
+                      menuItemHtml(
+                        item,
+                        showDescriptions,
+                        context?.photoOrigin,
+                      ),
                     )
                     .join('')}</ul></section>`,
               )
@@ -207,6 +229,12 @@ export const restaurantWidgetCss = `
   :where(.zomak-widget-content li p) { margin: .25rem 0; }
   :where(.zomak-widget-content li span) { display: block; margin-top: .4em; }
   :where(.zomak-widget-grid ul) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+  :where(.zomak-widget-content li.zomak-widget-dish) { display: grid; grid-template-columns: 5.5rem 1fr; column-gap: 1rem; align-content: start; }
+  :where(.zomak-widget-dish img) { grid-row: 1 / span 3; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .6rem; background: #9993; }
+  :where(.zomak-widget-dish > :not(img)) { grid-column: 2; }
+  :where(.zomak-widget-grid li.zomak-widget-dish) { grid-template-columns: 1fr; }
+  :where(.zomak-widget-grid .zomak-widget-dish img) { grid-row: auto; aspect-ratio: 4 / 3; margin-bottom: .5rem; }
+  :where(.zomak-widget-grid .zomak-widget-dish > :not(img)) { grid-column: 1; }
   :where(.zomak-widget-center) { text-align: center; }
   :where(.zomak-widget-right) { text-align: right; }
   :where(.zomak-widget-compact p) { margin-block: .25em; }
