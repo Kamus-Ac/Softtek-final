@@ -39,6 +39,8 @@ export function createFloorScene({
   occupancyOf = occupancy,
   serviceProps = true,
   initialCamera,
+  highlightTableId = '',
+  highlightColor = '#6792ff',
 }: {
   canvas: HTMLCanvasElement;
   area: FloorArea;
@@ -56,6 +58,9 @@ export function createFloorScene({
   /** Pictogramas de servicio (cocina, cuenta...). Solo para el personal. */
   serviceProps?: boolean;
   initialCamera?: FloorCamera | null;
+  /** Mesa destacada con anillo pulsante y marcador (p. ej. «Tu mesa»). */
+  highlightTableId?: string;
+  highlightColor?: string;
 }): FloorScene {
   const context = canvas.getContext('webgl2');
   if (!context)
@@ -224,6 +229,17 @@ export function createFloorScene({
     markers.instanceMatrix.needsUpdate = true;
     scene.add(markers);
   }
+  const highlight = createHighlight(
+    scene,
+    area.tables.find(
+      (row) =>
+        row.tableId === highlightTableId &&
+        tables.some((table) => table.id === row.tableId),
+    ),
+    highlightColor,
+    is3D,
+  );
+  canvas.dataset.highlightTable = highlight ? highlightTableId : '';
   canvas.dataset.guestFigures = String(diorama?.guests || 0);
   canvas.dataset.chairFigures = String(diorama?.chairs || 0);
   canvas.dataset.sceneStyle = is3D ? 'restaurant-diorama' : 'orthographic';
@@ -479,6 +495,7 @@ export function createFloorScene({
     if (time - lastFrame >= 1000 / 24) {
       lastFrame = time;
       props?.animate(time / 1000, true);
+      highlight?.animate(time / 1000);
       draw();
       canvas.dataset.animationFrames = String(++frames);
     }
@@ -494,7 +511,7 @@ export function createFloorScene({
       document.visibilityState === 'visible' &&
       !contextLost &&
       !disposed &&
-      !!props?.hasMotion;
+      (!!props?.hasMotion || !!highlight);
     canvas.dataset.motion = reduceMotion.matches
       ? 'reduced'
       : !motionRequested
@@ -507,6 +524,7 @@ export function createFloorScene({
     if (enabled) animationFrame = window.requestAnimationFrame(animateFrame);
     else if (!disposed && !contextLost) {
       props?.animate(0, false);
+      highlight?.animate(NaN);
       draw();
     }
   };
@@ -684,6 +702,96 @@ export function createFloorScene({
       renderer.dispose();
       // A connected canvas may be reused by a React effect update.
       if (!canvas.isConnected) renderer.forceContextLoss();
+    },
+  };
+}
+
+/**
+ * Resalta una mesa: anillo en el piso que pulsa y, en 3D, un halo de luz y un
+ * marcador flotante sobre ella. Sin movimiento, queda fijo y bien visible.
+ */
+function createHighlight(
+  scene: THREE.Scene,
+  placement: FloorArea['tables'][number] | undefined,
+  color: string,
+  is3D: boolean,
+) {
+  if (!placement) return null;
+  const group = new THREE.Group();
+  group.name = 'table-highlight';
+  group.position.set(placement.x, 0, placement.z);
+  group.rotation.y = -THREE.MathUtils.degToRad(placement.rotation);
+  const flat = (geometry: THREE.BufferGeometry, opacity: number) =>
+    new THREE.Mesh(
+      geometry.rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
+    );
+  const sx = placement.width / 2 + (is3D ? 0.75 : 0.35);
+  const sz = placement.depth / 2 + (is3D ? 0.75 : 0.35);
+  const ring = flat(new THREE.RingGeometry(0.86, 1, 48), 0.95);
+  ring.scale.set(sx, 1, sz);
+  ring.position.y = is3D ? 0.02 : 0.05;
+  const glow = flat(new THREE.CircleGeometry(1, 48), is3D ? 0.28 : 0.22);
+  glow.scale.set(sx, 1, sz);
+  glow.position.y = is3D ? 0.015 : 0.04;
+  ring.renderOrder = glow.renderOrder = 2;
+  group.add(glow, ring);
+  let pin: THREE.Group | null = null;
+  if (is3D) {
+    const material = new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 0.55,
+      roughness: 0.4,
+    });
+    pin = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 24), material);
+    cone.rotation.x = Math.PI;
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 20, 14),
+      material,
+    );
+    head.position.y = 0.42;
+    pin.add(cone, head);
+    pin.position.y = 2.55;
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        Math.min(sx, sz) * 0.55,
+        Math.min(sx, sz) * 0.8,
+        1.9,
+        32,
+        1,
+        true,
+      ),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
+    );
+    beam.position.y = 0.95;
+    group.add(pin, beam);
+  }
+  scene.add(group);
+  return {
+    animate: (seconds: number) => {
+      const still = !Number.isFinite(seconds);
+      const wave = still ? 0 : Math.sin(seconds * 3.2);
+      const pulse = 1 + (0.12 * (wave + 1)) / 2;
+      ring.scale.set(sx * pulse, 1, sz * pulse);
+      (glow.material as THREE.MeshBasicMaterial).opacity =
+        (is3D ? 0.28 : 0.22) * (still ? 1 : 0.6 + 0.4 * (1 - (wave + 1) / 2));
+      if (pin) pin.position.y = 2.55 + (still ? 0 : 0.15 * wave);
     },
   };
 }

@@ -158,6 +158,7 @@ export function FloorMap({
         tables={scene.tables}
         stateById={scene.stateById}
         mode={view}
+        picked={tables.find((t, i) => states[i] === 'selected') || null}
         onPick={(id) => {
           const state = scene.stateById.get(id);
           if (state && pickable(state)) onPick(id);
@@ -216,12 +217,14 @@ function FloorViewport({
   tables,
   stateById,
   mode,
+  picked,
   onPick,
 }: {
   area: FloorArea;
   tables: Table[];
   stateById: Map<string, MapTableState>;
   mode: '2d' | '3d';
+  picked: LiveTable | null;
   onPick: (id: string) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -260,6 +263,10 @@ function FloorViewport({
           occupancyOf: (table) =>
             publicOccupancy(stateById.get(table.id) || 'taken'),
           initialCamera: lastCamera.current,
+          // «Tu mesa» pulsa con anillo y marcador para que se note la elección.
+          highlightTableId:
+            [...stateById].find(([, state]) => state === 'selected')?.[0] || '',
+          highlightColor: mapStateColors.selected,
           onSelect: (id) => pick.current(id),
           onLost: () =>
             setError(
@@ -268,7 +275,7 @@ function FloorViewport({
         });
         commands.current = engine;
         engine.labels(labelsVisible.current);
-        engine.motion(false);
+        engine.motion(true);
         setError('');
         setReady(true);
       } catch (error) {
@@ -366,16 +373,24 @@ function FloorViewport({
           </div>
         </>
       )}
-      <canvas
-        ref={canvas}
-        className={'floor-canvas' + (mode === '3d' ? ' is-3d' : '')}
-        role="img"
-        aria-label={
-          (mode === '3d' ? 'Plano 3D de ' : 'Plano superior de ') + area.name
-        }
-        data-ready={ready}
-        hidden={!!error}
-      />
+      <div className="go-map-stage">
+        {picked && !error ? (
+          <p className="go-map-pick" role="status" key={picked.id}>
+            <span aria-hidden>✓</span> Tu mesa: <strong>{picked.label}</strong>{' '}
+            · {picked.seats} personas
+          </p>
+        ) : null}
+        <canvas
+          ref={canvas}
+          className={'floor-canvas' + (mode === '3d' ? ' is-3d' : '')}
+          role="img"
+          aria-label={
+            (mode === '3d' ? 'Plano 3D de ' : 'Plano superior de ') + area.name
+          }
+          data-ready={ready}
+          hidden={!!error}
+        />
+      </div>
       {!error && (
         <p className="floor-scene-hint">
           {mode === '3d'

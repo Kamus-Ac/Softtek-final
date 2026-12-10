@@ -994,6 +994,51 @@ a.go-card:hover .go-card-media {
 .go-map .floor-canvas.is-3d {
   touch-action: none;
 }
+.go-map-stage {
+  position: relative;
+}
+.go-map-pick {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #6792ff;
+  box-shadow: 0 6px 18px rgba(103, 146, 255, 0.45);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: go-map-pick 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.go-map-pick > span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  color: #6792ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+@keyframes go-map-pick {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go-map-pick {
+    animation: none;
+  }
+}
 .go-map .floor-scene-hint {
   margin: 10px 0 0;
   color: #5b5b5b;
