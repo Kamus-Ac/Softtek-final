@@ -704,15 +704,20 @@ a.go-card:hover .go-card-media {
   height: 220px;
   overflow: hidden;
 }
-.go-profile-banner .digital-page {
+.go-profile-page {
+  overflow: hidden;
+  background: #fff;
+}
+.go-profile-page .digital-page {
   display: block;
-  height: 100%;
+  width: 100%;
+  height: 480px;
   border: 0;
   border-radius: 0;
 }
 .go-profile-cover {
   position: absolute;
-  inset: 0 0 24px;
+  inset: 0;
   display: grid;
   place-items: center;
   color: #fff;
@@ -724,14 +729,6 @@ a.go-card:hover .go-card-media {
 .go-profile-cover img {
   object-fit: contain;
   padding: 16px 0 8px;
-}
-.go-profile-wave {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100%;
-  height: 44px;
-  pointer-events: none;
 }
 .go-profile-info {
   display: flex;
@@ -1289,6 +1286,9 @@ a.go-card:hover .go-card-media {
   }
   .go-profile-banner {
     height: 320px;
+    border-radius: 12px;
+  }
+  .go-profile-page {
     border-radius: 12px;
   }
   .go-profile-body {
