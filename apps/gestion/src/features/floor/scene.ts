@@ -4,7 +4,7 @@ import type { FloorArea, FloorTable } from './types';
 import type { Table } from '@/types/domain';
 import { elapsed } from './elapsed';
 import { buildDiorama } from './diorama';
-import { occupancy } from './occupancy';
+import { occupancy, type Occupancy } from './occupancy';
 import { serviceSignal, type ServiceSignal } from './service-signals';
 import { createServiceProps } from './service-props';
 import { overlaps, type BadgeRect } from './service-badges';
@@ -16,7 +16,15 @@ export interface FloorScene {
   time: (now: number) => void;
   detail: (tableId: string) => void;
   motion: (enabled: boolean) => void;
+  /** Cámara actual, para conservarla al reconstruir la escena. */
+  camera: () => FloorCamera;
   dispose: () => void;
+}
+
+export interface FloorCamera {
+  position: [number, number, number];
+  target: [number, number, number];
+  zoom: number;
 }
 
 export function createFloorScene({
@@ -28,6 +36,9 @@ export function createFloorScene({
   onSelect,
   onLost,
   thresholdSeconds = 120,
+  occupancyOf = occupancy,
+  serviceProps = true,
+  initialCamera,
 }: {
   canvas: HTMLCanvasElement;
   area: FloorArea;
@@ -37,6 +48,14 @@ export function createFloorScene({
   onSelect: (id: string) => void;
   onLost: () => void;
   thresholdSeconds?: number;
+  /**
+   * Color y texto de cada mesa. Gestión usa la ocupación operativa; Zomak-Go
+   * pasa su propio estado público (libre, tu mesa, no disponible...).
+   */
+  occupancyOf?: (table: Table, operation?: FloorTable) => Occupancy;
+  /** Pictogramas de servicio (cocina, cuenta...). Solo para el personal. */
+  serviceProps?: boolean;
+  initialCamera?: FloorCamera | null;
 }): FloorScene {
   const context = canvas.getContext('webgl2');
   if (!context)
@@ -107,9 +126,18 @@ export function createFloorScene({
     camera.lookAt(center);
   };
   home();
+  if (initialCamera) {
+    camera.position.fromArray(initialCamera.position);
+    camera.zoom = initialCamera.zoom;
+    camera.lookAt(new THREE.Vector3().fromArray(initialCamera.target));
+  }
   const controls = is3D ? new OrbitControls(camera, canvas) : undefined;
   if (controls) {
-    controls.target.copy(center);
+    controls.target.copy(
+      initialCamera
+        ? new THREE.Vector3().fromArray(initialCamera.target)
+        : center,
+    );
     controls.enableDamping = false;
     controls.autoRotate = false;
     controls.minDistance = 2;
@@ -156,11 +184,14 @@ export function createFloorScene({
   let detailedId = '';
   let lastNow = NaN;
   let labelsEnabled = true;
-  const diorama = is3D ? buildDiorama(scene, area, tables, operations) : null;
-  if (diorama) meshes.push(...diorama.hits);
-  const props = is3D
-    ? createServiceProps(scene, area, tables, operations, thresholdSeconds)
+  const diorama = is3D
+    ? buildDiorama(scene, area, tables, operations, occupancyOf)
     : null;
+  if (diorama) meshes.push(...diorama.hits);
+  const props =
+    is3D && serviceProps
+      ? createServiceProps(scene, area, tables, operations, thresholdSeconds)
+      : null;
   if (props) meshes.push(...props.glyphs);
   canvas.dataset.plateFigures = String(props?.stats.plates || 0);
   canvas.dataset.foodFigures = String(props?.stats.food || 0);
@@ -201,7 +232,7 @@ export function createFloorScene({
     if (!table) continue;
     const operation = operations.find((row) => row.id === table.id);
     // Mismo color de ocupación que la maqueta 3D y la lista.
-    const color = occupancy(table, operation).color;
+    const color = occupancyOf(table, operation).color;
     if (!is3D) {
       const geometry =
         placement.shape === 'round'
@@ -359,7 +390,7 @@ export function createFloorScene({
         ctx.font = '28px system-ui';
         const status = row.signal.label;
         ctx.fillText(status, 256, 90, 480);
-        const state = occupancy(table, operation);
+        const state = occupancyOf(table, operation);
         ctx.fillText(
           state.kind === 'reserved'
             ? state.label.replace('Reserva próxima', 'Reserva')
@@ -393,7 +424,7 @@ export function createFloorScene({
         ctx.font = '700 68px system-ui';
         ctx.fillText(table.label.slice(0, 24), 256, 64, 476);
       } else {
-        const state = occupancy(table, operation);
+        const state = occupancyOf(table, operation);
         ctx.fillStyle = '#ffffffe6';
         ctx.beginPath();
         ctx.roundRect(24, 6, 432, 108, 22);
@@ -418,7 +449,14 @@ export function createFloorScene({
           tables.find((row) => row.id === placement.tableId)!;
         markers.setColorAt(
           index,
-          new THREE.Color(serviceSignal(table, now, thresholdSeconds).color),
+          new THREE.Color(
+            props
+              ? serviceSignal(table, now, thresholdSeconds).color
+              : occupancyOf(
+                  table,
+                  operations.find((row) => row.id === table.id),
+                ).color,
+          ),
         );
       });
       if (markers.instanceColor) markers.instanceColor.needsUpdate = true;
@@ -583,6 +621,15 @@ export function createFloorScene({
       draw();
     },
     time: updateTime,
+    camera: () => ({
+      position: camera.position.toArray() as [number, number, number],
+      target: (controls?.target || center).toArray() as [
+        number,
+        number,
+        number,
+      ],
+      zoom: camera.zoom,
+    }),
     detail: (id) => {
       detailedId = id;
       const placement = area.tables.find((row) => row.tableId === id);

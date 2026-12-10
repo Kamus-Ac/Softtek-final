@@ -59,6 +59,17 @@ export interface ReservationCreated {
   confirmationUrl: string;
 }
 /** Estado público de una mesa: libre ahora, con clientes, o en limpieza/bloqueada. */
+/**
+ * Mesa tal como la pinta el plano compartido con Gestión
+ * (`features/floor-scene`, copia de `apps/gestion/src/features/floor`).
+ */
+export interface Table {
+  id: string;
+  label: string;
+  seats: number;
+  status: string;
+  availability?: 'ready' | 'cleaning' | 'blocked';
+}
 export type LiveTableStatus = 'free' | 'occupied' | 'unavailable';
 export interface LiveTable {
   id: string;
