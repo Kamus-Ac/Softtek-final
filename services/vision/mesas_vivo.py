@@ -38,7 +38,12 @@ from ocupacion import (
 from roles import RoleRules, UniformProfile, torso_box, torso_from_keypoints
 
 DEFAULT_SETTINGS = Path(__file__).resolve().parent / "data" / "mesas.json"
-STATE_COLORS = {"free": (46, 204, 113), "occupied": (243, 156, 18), "unattended": (231, 76, 60)}
+STATE_COLORS = {
+    "free": (46, 204, 113),
+    "occupied": (243, 156, 18),
+    "attended": (52, 152, 219),
+    "unattended": (231, 76, 60),
+}
 ROLE_COLORS = {"waiter": (52, 152, 219), "customer": (253, 149, 48)}
 REASON_TEXT = {
     "uniform": " (uniforme)",
@@ -46,7 +51,7 @@ REASON_TEXT = {
     "seated_pose": " (sentado)",
     "uncertain_pose": " (?)",
 }
-STATE_TEXT = {"free": "libre", "occupied": "ocupada", "unattended": "SIN ATENDER"}
+STATE_TEXT = {"free": "libre", "occupied": "ocupada", "attended": "atendida", "unattended": "SIN ATENDER"}
 
 
 def load_settings(path: Path | None) -> dict:

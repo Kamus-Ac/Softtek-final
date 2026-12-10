@@ -10,7 +10,7 @@ import styles from './Vision.module.css';
 type CameraTable = {
   tableId: string;
   label: string;
-  state: 'free' | 'occupied' | 'unattended';
+  state: 'free' | 'occupied' | 'attended' | 'unattended';
   customers: number;
   waiters: number;
   secondsSinceService: number;
@@ -35,6 +35,7 @@ type TablesResponse =
 const stateLabel = {
   free: 'Libre',
   occupied: 'Ocupada',
+  attended: 'Atendida',
   unattended: 'Sin atender',
 };
 

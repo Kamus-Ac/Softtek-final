@@ -69,7 +69,7 @@ def test_device_provisioning_revocation_and_role_restrictions(client, headers):
     assert cfg.status_code == 200
     body = cfg.json()
     assert body["restaurantId"] == "demo"
-    assert body["thresholdSeconds"] == 90
+    assert body["thresholdSeconds"] == 60
     assert any(t["id"] == "t2" for t in body["tables"])
     assert "url" not in body
 
@@ -348,6 +348,15 @@ def test_tables_state_snapshot_roles_and_validation(client, headers):
     assert seen["status"] == "ready"
     assert seen["state"]["counts"] == {"tables": 2, "occupied": 1, "free": 1, "unattended": 1}
     assert seen["state"]["tables"][1]["customers"] == 3
+
+    # «Atendida»: ocupada con un mesero recién pasado; cuenta como ocupada.
+    attended = [tables[0], {**tables[1], "state": "attended", "waiters": 1, "secondsSinceService": 0}]
+    later = now + timedelta(seconds=5)
+    assert client.post(url, headers=dev_headers, json=_state(later, attended)).status_code == 200
+    seen = client.get(url, headers=waiter).json()
+    assert seen["state"]["counts"] == {"tables": 2, "occupied": 1, "free": 1, "unattended": 0}
+    assert seen["state"]["tables"][1]["state"] == "attended"
+    now = later
 
     older = _state(now - timedelta(seconds=5), tables)
     assert client.post(url, headers=dev_headers, json=older).status_code == 409
