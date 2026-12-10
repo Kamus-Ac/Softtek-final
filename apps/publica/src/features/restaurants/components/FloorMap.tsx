@@ -267,6 +267,10 @@ function FloorViewport({
           highlightTableId:
             [...stateById].find(([, state]) => state === 'selected')?.[0] || '',
           highlightColor: mapStateColors.selected,
+          // Ocupadas o no disponibles: capa roja, no se pueden elegir.
+          blockedTableIds: [...stateById]
+            .filter(([, state]) => !pickable(state))
+            .map(([id]) => id),
           onSelect: (id) => pick.current(id),
           onLost: () =>
             setError(

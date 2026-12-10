@@ -1153,9 +1153,13 @@ a.go-card:hover .go-card-media {
 }
 .go-legend .is-occupied::before {
   background: #d7ac66;
+  box-shadow: inset 0 0 0 12px rgba(224, 49, 49, 0.45);
+  border-color: #e03131;
 }
 .go-legend .is-taken::before {
   background: #a2aaa3;
+  box-shadow: inset 0 0 0 12px rgba(224, 49, 49, 0.45);
+  border-color: #e03131;
 }
 .go-map-empty {
   color: rgba(0, 0, 0, 0.55);

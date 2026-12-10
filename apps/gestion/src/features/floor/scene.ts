@@ -27,6 +27,8 @@ export interface FloorCamera {
   zoom: number;
 }
 
+const NO_IDS: readonly string[] = [];
+
 export function createFloorScene({
   canvas,
   area,
@@ -41,6 +43,8 @@ export function createFloorScene({
   initialCamera,
   highlightTableId = '',
   highlightColor = '#6792ff',
+  blockedTableIds = NO_IDS,
+  blockedColor = '#e03131',
 }: {
   canvas: HTMLCanvasElement;
   area: FloorArea;
@@ -61,6 +65,9 @@ export function createFloorScene({
   /** Mesa destacada con anillo pulsante y marcador (p. ej. «Tu mesa»). */
   highlightTableId?: string;
   highlightColor?: string;
+  /** Mesas que no se pueden elegir: se cubren con una capa translúcida. */
+  blockedTableIds?: readonly string[];
+  blockedColor?: string;
 }): FloorScene {
   const context = canvas.getContext('webgl2');
   if (!context)
@@ -240,6 +247,14 @@ export function createFloorScene({
     is3D,
   );
   canvas.dataset.highlightTable = highlight ? highlightTableId : '';
+  const blockedPlacements = area.tables.filter(
+    (row) =>
+      blockedTableIds.includes(row.tableId) &&
+      tables.some((table) => table.id === row.tableId),
+  );
+  for (const placement of blockedPlacements)
+    createBlockedLayer(scene, placement, blockedColor, is3D);
+  canvas.dataset.blockedTables = String(blockedPlacements.length);
   canvas.dataset.guestFigures = String(diorama?.guests || 0);
   canvas.dataset.chairFigures = String(diorama?.chairs || 0);
   canvas.dataset.sceneStyle = is3D ? 'restaurant-diorama' : 'orthographic';
@@ -794,4 +809,85 @@ function createHighlight(
       if (pin) pin.position.y = 2.55 + (still ? 0 : 0.15 * wave);
     },
   };
+}
+
+/**
+ * Capa roja translúcida sobre una mesa que no se puede elegir: en 2D cubre la
+ * mesa con un borde; en 3D, un volumen que envuelve mesa y sillas.
+ */
+function createBlockedLayer(
+  scene: THREE.Scene,
+  placement: FloorArea['tables'][number],
+  color: string,
+  is3D: boolean,
+) {
+  const group = new THREE.Group();
+  group.name = 'table-blocked';
+  group.position.set(placement.x, 0, placement.z);
+  group.rotation.y = -THREE.MathUtils.degToRad(placement.rotation);
+  const material = (opacity: number) =>
+    new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+  const round = placement.shape === 'round';
+  const pad = is3D ? 0.55 : 0.12;
+  const w = placement.width + pad * 2;
+  const d = placement.depth + pad * 2;
+  if (is3D) {
+    const volume = new THREE.Mesh(
+      round
+        ? new THREE.CylinderGeometry(0.5, 0.5, 1.15, 40)
+        : new THREE.BoxGeometry(1, 1.15, 1),
+      material(0.22),
+    );
+    volume.scale.set(w, 1, d);
+    volume.position.y = 0.58;
+    volume.renderOrder = 3;
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(volume.geometry, 30),
+      new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.85,
+        toneMapped: false,
+      }),
+    );
+    edges.scale.copy(volume.scale);
+    edges.position.copy(volume.position);
+    group.add(volume, edges);
+  } else {
+    const cover = new THREE.Mesh(
+      round
+        ? new THREE.CircleGeometry(0.5, 40).rotateX(-Math.PI / 2)
+        : new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      material(0.45),
+    );
+    cover.scale.set(w, 1, d);
+    cover.position.y = 0.2;
+    const border = new THREE.Mesh(
+      round
+        ? new THREE.RingGeometry(0.46, 0.5, 40).rotateX(-Math.PI / 2)
+        : new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      material(round ? 0.95 : 0),
+    );
+    border.scale.copy(cover.scale);
+    border.position.y = 0.21;
+    group.add(cover, border);
+    if (!round) {
+      const line = new THREE.LineSegments(
+        new THREE.EdgesGeometry(
+          new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2),
+        ),
+        new THREE.LineBasicMaterial({ color, toneMapped: false }),
+      );
+      line.position.y = 0.22;
+      group.add(line);
+    }
+  }
+  scene.add(group);
 }
