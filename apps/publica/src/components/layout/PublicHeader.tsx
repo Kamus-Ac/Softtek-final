@@ -7,7 +7,6 @@ import {
   Briefcase,
   CalendarDays,
   EllipsisVertical,
-  ExternalLink,
   LogIn,
   Utensils,
 } from 'lucide-react';
@@ -66,17 +65,12 @@ export function PublicHeader() {
             )}
             {session ? 'Mis reservas' : 'Entrar o registrarme'}
           </Link>
-          <Link href="/business">
-            <Briefcase size={16} aria-hidden /> Zomak para negocios
-          </Link>
           <a
             href={
               process.env.NEXT_PUBLIC_GESTION_ORIGIN || 'http://127.0.0.1:5174'
             }
-            target="_blank"
-            rel="noopener"
           >
-            <ExternalLink size={16} aria-hidden /> Gestionar restaurante
+            <Briefcase size={16} aria-hidden /> Zomak para negocios
           </a>
         </nav>
       </div>

@@ -2,6 +2,10 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source('../');
 
+@theme {
+  --color-text: #1a1a1a;
+}
+
 @theme inline {
   --font-sans: var(--ui-font);
   --color-canvas: var(--ui-surface);

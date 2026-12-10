@@ -11,7 +11,10 @@ function useSectionReveal() {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        section.classList.toggle('landing-reveal-visible', entry.intersectionRatio >= 0.15);
+        section.classList.toggle(
+          'landing-reveal-visible',
+          entry.intersectionRatio >= 0.15,
+        );
       },
       { threshold: 0.15 },
     );
