@@ -27,6 +27,8 @@ export interface Restaurant {
   openingTime: string;
   closingTime: string;
   menu: Product[];
+  /** Foto de portada (https://… o /restaurantes/<slug>.webp); vacía = logo o color. */
+  imageUrl?: string;
   /** Solo en el directorio: si tiene página publicada (y por tanto es navegable). */
   published?: boolean;
   /** Solo en el directorio: % de mesas ocupadas ahora, o null si no hay mesas. */

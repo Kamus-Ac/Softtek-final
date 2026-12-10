@@ -77,3 +77,15 @@ def test_migrations_upgrade_and_downgrade_empty_database(tmp_path, monkeypatch):
     database = Database(url)
     assert inspect(database.engine).get_table_names() == ["alembic_version"]
     database.engine.dispose()
+
+
+def test_restaurant_image_reaches_public_directory(client, headers):
+    manager = headers()
+    for bad in ["javascript:alert(1)", "http://inseguro.example/a.jpg", "//otro.example/a.jpg"]:
+        assert client.patch(BASE, headers=manager, json={"imageUrl": bad}).status_code == 422
+    saved = client.patch(BASE, headers=manager, json={"imageUrl": "/restaurantes/demo.webp"})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["imageUrl"] == "/restaurantes/demo.webp"
+    directory = client.get("/public/restaurants", params={"include_unpublished": "true"}).json()
+    assert any(r["imageUrl"] == "/restaurantes/demo.webp" for r in directory)
+    assert client.patch(BASE, headers=manager, json={"imageUrl": ""}).json()["imageUrl"] == ""

@@ -28,6 +28,15 @@ export function RestaurantIdentityFields({
         name="description"
         defaultValue={profile.description}
       />
+      <Field
+        label="Foto de portada en Zomak-Go (URL)"
+        name="imageUrl"
+        defaultValue={profile.imageUrl ?? ''}
+        placeholder="https://… o /restaurantes/mi-restaurante.webp"
+        pattern="https://\S+|/\w\S*"
+        maxLength={500}
+        title="Enlace https:// a la foto, o ruta de la web pública como /restaurantes/mi-restaurante.webp. Déjalo vacío para usar el color y la inicial."
+      />
     </>
   );
 }

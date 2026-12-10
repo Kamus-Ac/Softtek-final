@@ -5,6 +5,7 @@ import { errorMessage } from '@/lib/format';
 import type { Restaurant } from '@/types/domain';
 import { DirectorySection } from './DirectorySection';
 import { PromoBanner } from './PromoBanner';
+import { Rail } from './Rail';
 import { ReturnToSection } from './ReturnToSection';
 
 const publishedFirst = (a: Restaurant, b: Restaurant) =>
@@ -50,11 +51,11 @@ export async function DirectoryScreen({
         ) : null}
       </form>
       {!filtered && all.length ? (
-        <section className="go-carousel go-banners" aria-label="Novedades">
+        <Rail className="go-banners" label="Novedades">
           {[...all].sort(publishedFirst).map((r, index) => (
             <PromoBanner key={r.id} restaurant={r} index={index} />
           ))}
-        </section>
+        </Rail>
       ) : null}
       {cuisines.length ? (
         <nav className="go-carousel go-chips" aria-label="Categorías">
