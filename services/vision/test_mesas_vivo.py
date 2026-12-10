@@ -228,6 +228,9 @@ class WorkerTests(unittest.TestCase):
         }
         self.assertTrue(worker.submit(Frame(1, t0 + 30), block=True))
         self.assertEqual([t["tableId"] for t in states()[-1]["tables"]], ["t1"])
+        # La persona que ya estaba sentada cuenta desde el primer análisis.
+        self.assertEqual(states()[-1]["tables"][0]["state"], "occupied")
+        self.assertEqual(states()[-1]["counts"]["occupied"], 1)
 
         # Se agrega la mesa 2; un cambio de estado de mesa no reinicia los tiempos.
         zone_b = [[x / W, y / H] for x, y in ZONE_B.polygon]
