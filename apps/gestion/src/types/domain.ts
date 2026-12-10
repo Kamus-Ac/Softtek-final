@@ -59,6 +59,8 @@ export interface Product {
   description: string;
   priceCents: number;
   active: boolean | number;
+  /** Foto del platillo (https://… o /platillos/…); vacía = ícono. */
+  imageUrl?: string;
   options?: ProductOptions;
   orderable?: boolean;
 }

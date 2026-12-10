@@ -172,6 +172,19 @@ class RestaurantImage(Base):
     url: Mapped[str] = mapped_column(String(500))
 
 
+class ProductImage(Base):
+    """Foto de un platillo para el menú (Gestión, página digital y Zomak-Go).
+
+    Igual que ``RestaurantImage``: tabla aparte para no tocar ``products``.
+    ``url`` es https://… o una ruta de la web pública (p. ej.
+    /platillos/tacos.webp). Sin fila = ícono.
+    """
+
+    __tablename__ = "product_images"
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500))
+
+
 class RestaurantPage(Base):
     __tablename__ = "restaurant_pages"
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), primary_key=True)

@@ -7,6 +7,15 @@ import { InventoryPanel } from './InventoryPanel';
 import { ProductKitchenEditor } from '@/features/kitchen/components/ProductKitchenEditor';
 import { Panel } from '@/components/ui/Controls';
 import { money } from '@/lib/format';
+import { menuPhotoSrc } from '@/features/page-builder/utils/restaurant-widget-preview';
+
+const publicOrigin =
+  process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
+/** Las rutas (/platillos/…) viven en la web pública, no en Gestión. */
+const photoSrc = (url?: string) => {
+  const photo = menuPhotoSrc(url);
+  return photo?.startsWith('/') ? publicOrigin + photo : photo;
+};
 export function ProductsScreen({ c }: { c: Workspace }) {
   const [optionsProduct, setOptionsProduct] = useState<Product | null>(null);
   const [kitchenProduct, setKitchenProduct] = useState<{
@@ -47,12 +56,23 @@ export function ProductsScreen({ c }: { c: Workspace }) {
         <div className="list">
           {c.data.products?.map((p) => (
             <article className="list-row" key={p.id}>
-              <div>
-                <strong>{p.name}</strong>
-                <small>
-                  {p.category} · {money(p.priceCents)} ·{' '}
-                  {p.active ? 'Disponible' : 'Oculto'}
-                </small>
+              <div className="flex items-center gap-3">
+                {photoSrc(p.imageUrl) && (
+                  // eslint-disable-next-line @next/next/no-img-element -- URL libre del restaurante
+                  <img
+                    src={photoSrc(p.imageUrl)!}
+                    alt=""
+                    className="size-12 flex-none rounded-lg object-cover"
+                    loading="lazy"
+                  />
+                )}
+                <div>
+                  <strong>{p.name}</strong>
+                  <small>
+                    {p.category} · {money(p.priceCents)} ·{' '}
+                    {p.active ? 'Disponible' : 'Oculto'}
+                  </small>
+                </div>
               </div>
               <div className="actions flex-wrap">
                 <button

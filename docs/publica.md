@@ -57,6 +57,40 @@ ON CONFLICT (restaurant_id) DO UPDATE SET url = EXCLUDED.url;
 
 Antes de usarla en el hosting aplica la migración (`python -m restaurant_backend.cli migrate`; el contenedor de Railway lo hace solo si tiene `MIGRATION_DATABASE_URL`) y, con roles separados en Neon, `grant-app-role` para que la API pueda leer la tabla nueva.
 
+## Fotos de los platillos
+
+Cada platillo del menú puede tener una foto (`imageUrl`), con las mismas dos formas que las portadas: un enlace `https://…` o una ruta de la web pública como `/platillos/tacos-pastor.webp` (copia el archivo a `apps/publica/public/platillos/` y haz deploy de Pública; recomendado: `.webp` cuadrado de unos 600 × 600 px y menos de 150 KB).
+
+Se ve en el menú del perfil de Zomak-Go (en lugar del ícono), en el widget «Menú dinámico» de la página digital (editor de Gestión y página publicada) y como miniatura en Gestión › Menú. Sin foto, todo se ve como antes: ícono de plato o bebida en Zomak-Go y solo texto en el widget.
+
+La foto se guarda en la tabla `product_images` (migración `0021_product_image`; sin fila = sin foto). Formas de ponerla:
+
+1. **Gestión** › Menú › «Editar» en el platillo › «Foto del platillo (URL)» y «Guardar».
+2. **API**: `POST` o `PATCH /api/restaurants/{id}/products/{productId}` con `"imageUrl": "https://…"` (vacío `""` la quita; si no se envía, se conserva).
+3. **SQL**, útil para cargar varias a la vez:
+
+```sql
+-- Ver los platillos de un restaurante y cuáles ya tienen foto
+SELECT p.id, p.name, i.url
+FROM products p
+JOIN restaurants r ON r.id = p.restaurant_id
+LEFT JOIN product_images i ON i.product_id = p.id
+WHERE r.slug = 'mi-slug' AND p.active
+ORDER BY p.category, p.name;
+
+-- Poner o cambiar la foto de un platillo por nombre (repite la línea por platillo)
+INSERT INTO product_images (product_id, url)
+SELECT p.id, '/platillos/tacos-pastor.webp'
+FROM products p JOIN restaurants r ON r.id = p.restaurant_id
+WHERE r.slug = 'mi-slug' AND p.name = 'Tacos al pastor'
+ON CONFLICT (product_id) DO UPDATE SET url = EXCLUDED.url;
+
+-- Quitar una foto
+DELETE FROM product_images WHERE product_id = '<id del platillo>';
+```
+
+Igual que con las portadas, aplica la migración antes de usarla en el hosting y, con roles separados en Neon, ejecuta `grant-app-role` para que la API pueda leer y escribir la tabla nueva.
+
 ## Configuración y comprobaciones
 
 Usa .env.example como referencia. NEXT*PUBLIC_BETA_API es pública; BETA_API_URL configura el acceso de servidor a la API. Ningún secreto debe usar el prefijo NEXT_PUBLIC*.

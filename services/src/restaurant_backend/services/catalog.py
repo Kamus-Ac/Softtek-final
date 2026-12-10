@@ -1,7 +1,14 @@
 from sqlalchemy import select
 
 from restaurant_backend.core.errors import require
-from restaurant_backend.database.models import Product, Restaurant, RestaurantImage, RestaurantPage, Table
+from restaurant_backend.database.models import (
+    Product,
+    ProductImage,
+    Restaurant,
+    RestaurantImage,
+    RestaurantPage,
+    Table,
+)
 from restaurant_backend.services.serialization import serialize
 
 
@@ -59,11 +66,37 @@ def save_image(db, rid, url):
         db.add(RestaurantImage(restaurant_id=rid, url=url))
 
 
+def product_views(db, rows, *, exclude=("restaurant_id",)):
+    """Productos serializados con su foto (``imageUrl``, vacía = ícono)."""
+    ids = [row.id for row in rows]
+    photos = (
+        dict(
+            db.execute(
+                select(ProductImage.product_id, ProductImage.url).where(ProductImage.product_id.in_(ids))
+            ).all()
+        )
+        if ids
+        else {}
+    )
+    return [{**serialize(row, exclude=exclude), "imageUrl": photos.get(row.id, "")} for row in rows]
+
+
+def save_product_image(db, pid, url):
+    current = db.get(ProductImage, pid)
+    if not url:
+        if current:
+            db.delete(current)
+    elif current:
+        current.url = url
+    else:
+        db.add(ProductImage(product_id=pid, url=url))
+
+
 def profile_view(db, rid):
     row = restaurant(db, rid)
     return {
         **restaurant_view(db, row, exclude=("threshold_seconds", "active")),
-        "menu": [serialize(p, exclude=("restaurant_id", "active")) for p in products(db, rid, True)],
+        "menu": product_views(db, products(db, rid, True), exclude=("restaurant_id", "active")),
     }
 
 

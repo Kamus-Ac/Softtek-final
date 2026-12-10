@@ -89,3 +89,27 @@ def test_restaurant_image_reaches_public_directory(client, headers):
     directory = client.get("/public/restaurants", params={"include_unpublished": "true"}).json()
     assert any(r["imageUrl"] == "/restaurantes/demo.webp" for r in directory)
     assert client.patch(BASE, headers=manager, json={"imageUrl": ""}).json()["imageUrl"] == ""
+
+
+def test_product_image_reaches_public_menu(client, headers):
+    manager = headers()
+    dish = {"name": "Tacos al pastor", "category": "Platillos", "priceCents": 9500}
+    for bad in ["javascript:alert(1)", "http://inseguro.example/a.jpg", "//otro.example/a.jpg"]:
+        assert (
+            client.post(BASE + "/products", headers=manager, json={**dish, "imageUrl": bad}).status_code
+            == 422
+        )
+    created = client.post(
+        BASE + "/products", headers=manager, json={**dish, "imageUrl": "/platillos/pastor.webp"}
+    )
+    assert created.status_code == 201, created.text
+    product = created.json()
+    assert product["imageUrl"] == "/platillos/pastor.webp"
+    path = BASE + "/products/" + product["id"]
+    # Un PATCH sin imageUrl (p. ej. «Ocultar»/«Activar» de clientes viejos) conserva la foto.
+    kept = client.patch(path, headers=manager, json={**dish, "priceCents": 9900})
+    assert kept.json()["imageUrl"] == "/platillos/pastor.webp"
+    slug = client.get(BASE, headers=manager).json()["slug"]
+    menu = client.get("/public/restaurants/" + slug).json()["menu"]
+    assert any(p["imageUrl"] == "/platillos/pastor.webp" for p in menu)
+    assert client.patch(path, headers=manager, json={**dish, "imageUrl": ""}).json()["imageUrl"] == ""

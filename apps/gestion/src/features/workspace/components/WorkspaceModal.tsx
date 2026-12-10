@@ -55,6 +55,7 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               category: input.category,
               description: input.description,
               priceCents: Math.round(Number(input.price) * 100),
+              imageUrl: input.imageUrl,
               active: true,
             },
           );
@@ -149,6 +150,15 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               min="0"
               step="0.01"
               required
+            />
+            <Field
+              label="Foto del platillo (URL)"
+              name="imageUrl"
+              defaultValue={m.product?.imageUrl ?? ''}
+              placeholder="https://… o /platillos/mi-platillo.webp"
+              pattern="https://\S+|/\w\S*"
+              maxLength={500}
+              title="Enlace https:// a la foto, o ruta de la web pública como /platillos/mi-platillo.webp. Déjalo vacío para usar el ícono."
             />
           </>
         )}

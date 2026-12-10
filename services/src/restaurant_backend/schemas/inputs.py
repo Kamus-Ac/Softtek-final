@@ -9,6 +9,8 @@ from pydantic.alias_generators import to_camel
 Name = Annotated[str, Field(min_length=1, max_length=200)]
 Email = Annotated[str, Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)]
 Coordinate = Annotated[float, Field(ge=0, le=1)]
+# Foto: vacío la quita; https://… o /ruta/en/la/web-publica.webp la pone.
+ImageUrl = Annotated[str, Field(max_length=500, pattern=r"^(|https://\S+|/[^/\s]\S*)$")]
 Role = Literal["platform_admin", "owner", "gerente", "mesero", "cocina", "customer"]
 
 
@@ -39,8 +41,7 @@ class Profile(Input):
     cuisine: Name | None = None
     description: str | None = Field(default=None, max_length=2000)
     address: str | None = Field(default=None, max_length=300)
-    # Vacío la quita; https://… o /ruta/en/la/web-publica.webp la pone.
-    image_url: str | None = Field(default=None, max_length=500, pattern=r"^(|https://\S+|/[^/\s]\S*)$")
+    image_url: ImageUrl | None = None
     opening_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     closing_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     threshold_seconds: int | None = Field(default=None, ge=15, le=3600)
@@ -64,6 +65,8 @@ class ProductInput(Input):
     description: str = Field(default="", max_length=1000)
     price_cents: int = Field(ge=0, strict=True)
     active: bool = True
+    # Sin enviar (None) se conserva la foto actual; "" la quita.
+    image_url: ImageUrl | None = None
 
 
 class OrderLine(Input):

@@ -1333,6 +1333,13 @@ a.go-card:hover .go-card-media {
 .go-dish-art svg {
   color: #fff;
 }
+.go-dish-art.is-photo {
+  position: relative;
+  overflow: hidden;
+}
+.go-dish-art.is-photo img {
+  object-fit: cover;
+}
 @media (max-width: 520px) {
   .go-profile {
     margin: -22px -15px 0;
