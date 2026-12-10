@@ -343,6 +343,23 @@ form {
   flex: none;
   scroll-snap-align: start;
 }
+/* Hilera desplazable: en móvil se desliza; en PC suma flechas (Rail.tsx). */
+.go-rail {
+  position: relative;
+}
+.go-rail-arrow {
+  display: none;
+}
+.go-banner-photo {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 42%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
+  mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+.go-banner-photo img {
+  object-fit: cover;
+}
 .go-banners {
   gap: 10px;
   padding: 8px 0;
@@ -582,14 +599,14 @@ a.go-card:hover .go-card-media {
     margin-right: 0;
     padding-right: 0;
   }
+  /* PC: una sola hilera que se desplaza a los lados (antes era rejilla). */
   .go-banners {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 16px;
-    overflow: visible;
+    scroll-padding-inline: 0;
   }
   .go-banner {
-    width: auto;
+    width: calc((100% - 32px) / 2.4);
+    min-width: 320px;
     height: 180px;
     border-radius: 8px;
   }
@@ -635,10 +652,45 @@ a.go-card:hover .go-card-media {
     font-size: 20px;
   }
   .go-section .go-carousel {
+    gap: 16px;
+  }
+  .go-section .go-card {
+    width: calc((100% - 32px) / 3.3);
+  }
+  .go-rail-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 20px 16px;
-    overflow: visible;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: #1a1a1a;
+    box-shadow: 0 4px 14px rgba(26, 26, 26, 0.18);
+    cursor: pointer;
+    transform: translateY(-50%);
+  }
+  .go-section .go-rail-arrow {
+    /* Centradas sobre la foto de la tarjeta, no sobre todo el bloque. */
+    top: calc((100% - 72px) / 2);
+  }
+  .go-rail-arrow:hover {
+    background: #1a1a1a;
+    color: #fff;
+  }
+  .go-rail-arrow:focus-visible {
+    outline: 2px solid #0878e0;
+    outline-offset: 2px;
+  }
+  .go-rail-arrow.is-prev {
+    left: -12px;
+  }
+  .go-rail-arrow.is-next {
+    right: -12px;
   }
   .go-card {
     width: auto;
@@ -686,8 +738,12 @@ a.go-card:hover .go-card-media {
   }
 }
 @media (min-width: 1200px) {
-  .go-section .go-carousel {
-    grid-template-columns: repeat(4, 1fr);
+  /* Cuatro tarjetas a la vista y un asomo de la quinta: invita a desplazar. */
+  .go-section .go-card {
+    width: calc((100% - 48px) / 4.3);
+  }
+  .go-banner {
+    width: calc((100% - 32px) / 3.2);
   }
 }
 
@@ -729,6 +785,10 @@ a.go-card:hover .go-card-media {
 .go-profile-cover img {
   object-fit: contain;
   padding: 16px 0 8px;
+}
+.go-profile-cover img.is-photo {
+  object-fit: cover;
+  padding: 0;
 }
 .go-profile-info {
   display: flex;

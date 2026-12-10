@@ -159,6 +159,19 @@ class TableVisit(Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class RestaurantImage(Base):
+    """Foto de portada para Zomak-Go (tarjetas, banners y perfil).
+
+    Tabla aparte para no tocar ``restaurants``: así las migraciones antiguas y
+    los datos ya cargados siguen igual. ``url`` es https://… o una ruta de la web
+    pública (p. ej. /restaurantes/mi-slug.webp). Sin fila = logo o color.
+    """
+
+    __tablename__ = "restaurant_images"
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500))
+
+
 class RestaurantPage(Base):
     __tablename__ = "restaurant_pages"
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), primary_key=True)

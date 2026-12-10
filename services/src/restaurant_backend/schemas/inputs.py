@@ -39,6 +39,8 @@ class Profile(Input):
     cuisine: Name | None = None
     description: str | None = Field(default=None, max_length=2000)
     address: str | None = Field(default=None, max_length=300)
+    # Vacío la quita; https://… o /ruta/en/la/web-publica.webp la pone.
+    image_url: str | None = Field(default=None, max_length=500, pattern=r"^(|https://\S+|/[^/\s]\S*)$")
     opening_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     closing_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     threshold_seconds: int | None = Field(default=None, ge=15, le=3600)

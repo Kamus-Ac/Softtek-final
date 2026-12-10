@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from restaurant_backend.core.errors import require
-from restaurant_backend.database.models import Product, Restaurant, RestaurantPage, Table
+from restaurant_backend.database.models import Product, Restaurant, RestaurantImage, RestaurantPage, Table
 from restaurant_backend.services.serialization import serialize
 
 
@@ -38,10 +38,31 @@ def products(db, rid, active=False):
     return db.scalars(query.order_by(Product.category, Product.name)).all()
 
 
+def image_url(db, rid):
+    row = db.get(RestaurantImage, rid)
+    return row.url if row else ""
+
+
+def restaurant_view(db, row, *, exclude=()):
+    """El restaurante serializado más su foto de portada (``imageUrl``)."""
+    return {**serialize(row, exclude=exclude), "imageUrl": image_url(db, row.id)}
+
+
+def save_image(db, rid, url):
+    current = db.get(RestaurantImage, rid)
+    if not url:
+        if current:
+            db.delete(current)
+    elif current:
+        current.url = url
+    else:
+        db.add(RestaurantImage(restaurant_id=rid, url=url))
+
+
 def profile_view(db, rid):
     row = restaurant(db, rid)
     return {
-        **serialize(row, exclude=("threshold_seconds", "active")),
+        **restaurant_view(db, row, exclude=("threshold_seconds", "active")),
         "menu": [serialize(p, exclude=("restaurant_id", "active")) for p in products(db, rid, True)],
     }
 
@@ -49,6 +70,8 @@ def profile_view(db, rid):
 def save_profile(db, rid, data):
     row = restaurant(db, rid, lock=True)
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    if "image_url" in changes:
+        save_image(db, rid, changes.pop("image_url"))
     opening, closing = (
         changes.get("opening_time", row.opening_time),
         changes.get("closing_time", row.closing_time),

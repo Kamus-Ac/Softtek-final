@@ -17,7 +17,7 @@ def restaurants(db: DB, user: CurrentUser):
     query = select(Restaurant).order_by(Restaurant.name)
     if user.role != "platform_admin":
         query = query.where(Restaurant.id == user.restaurant_id)
-    return [serialize(row) for row in db.scalars(query)]
+    return [catalog.restaurant_view(db, row) for row in db.scalars(query)]
 
 
 @router.post("", status_code=201)
@@ -25,19 +25,19 @@ def create_restaurant(data: RestaurantCreate, db: DB, user: CurrentUser):
     auth.require_role(user, {"platform_admin"})
     row = catalog.create_restaurant(db, data)
     db.commit()
-    return serialize(row)
+    return catalog.restaurant_view(db, row)
 
 
 @router.get("/{rid}")
 def profile(rid: str, db: DB, user: CurrentUser):
     auth.authorize(user, rid)
-    return serialize(catalog.restaurant(db, rid))
+    return catalog.restaurant_view(db, catalog.restaurant(db, rid))
 
 
 @router.patch("/{rid}")
 async def update_profile(rid: str, data: Profile, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
-    result = serialize(catalog.save_profile(db, rid, data))
+    result = catalog.restaurant_view(db, catalog.save_profile(db, rid, data))
     await commit(request, db, rid, "profile")
     return result
 

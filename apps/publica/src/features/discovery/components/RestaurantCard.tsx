@@ -2,7 +2,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, Star } from 'lucide-react';
 import type { Restaurant } from '@/types/domain';
-import { restaurantColor, restaurantLogo } from '../utils/visuals';
+import {
+  restaurantColor,
+  restaurantLogo,
+  restaurantPhoto,
+} from '../utils/visuals';
 
 /** Calificación fija para la demo: la API aún no guarda reseñas. */
 const DEMO_RATING = 5;
@@ -12,7 +16,8 @@ const DEMO_RATING = 5;
  * reserva); «Próximamente» solo indica que aún no publica su página digital.
  */
 export function RestaurantCard({ restaurant: r }: { restaurant: Restaurant }) {
-  const logo = restaurantLogo(r.name);
+  const photo = restaurantPhoto(r);
+  const logo = photo ? null : restaurantLogo(r.name);
   const color = restaurantColor(r.slug);
   const details = [
     typeof r.occupancy === 'number' ? 'Aforo: ' + r.occupancy + '%' : r.city,
@@ -23,7 +28,15 @@ export function RestaurantCard({ restaurant: r }: { restaurant: Restaurant }) {
   const body = (
     <>
       <div className="go-card-media" style={{ background: color }}>
-        {logo ? (
+        {photo ? (
+          <Image
+            src={photo}
+            alt=""
+            fill
+            sizes="(min-width: 768px) 300px, 200px"
+            unoptimized
+          />
+        ) : logo ? (
           <Image src={logo} alt="" fill sizes="200px" />
         ) : (
           <span aria-hidden>{r.name.slice(0, 1)}</span>

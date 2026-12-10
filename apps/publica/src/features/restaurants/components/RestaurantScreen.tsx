@@ -11,6 +11,7 @@ import {
 import {
   restaurantColor,
   restaurantLogo,
+  restaurantPhoto,
 } from '@/features/discovery/utils/visuals';
 import { ReservationForm } from '@/features/reservations/components/ReservationForm';
 import { money } from '@/lib/format';
@@ -41,7 +42,8 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
     servesCuisine: restaurant.cuisine,
   }).replace(/</g, '\\u003c');
   const color = restaurantColor(restaurant.slug);
-  const logo = restaurantLogo(restaurant.name);
+  const photo = restaurantPhoto(restaurant);
+  const logo = photo ? null : restaurantLogo(restaurant.name);
   return (
     <div className="go-profile">
       <script
@@ -50,7 +52,7 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
       />
       {/* Esta sección es del restaurante: su página digital publicada desde
           Gestión, completa y con su propio diseño. Sin página, una portada
-          sencilla con su color y logo. */}
+          sencilla con su foto (o color y logo). */}
       {page && widgets ? (
         <header className="go-profile-page">
           <PublishedPage
@@ -67,7 +69,17 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
       ) : (
         <header className="go-profile-banner" style={{ background: color }}>
           <div className="go-profile-cover">
-            {logo ? (
+            {photo ? (
+              <Image
+                className="is-photo"
+                src={photo}
+                alt=""
+                fill
+                sizes="(max-width: 900px) 100vw, 1100px"
+                priority
+                unoptimized
+              />
+            ) : logo ? (
               <Image
                 src={logo}
                 alt=""
