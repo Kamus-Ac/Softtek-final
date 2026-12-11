@@ -16,7 +16,7 @@ from restaurant_backend.database.session import Database
 def _event(
     table_id="t2",
     event_type="table_unattended",
-    seconds=90,
+    seconds=900,
     frame=450,
     analysis_id=None,
     event_id=None,
@@ -69,7 +69,7 @@ def test_device_provisioning_revocation_and_role_restrictions(client, headers):
     assert cfg.status_code == 200
     body = cfg.json()
     assert body["restaurantId"] == "demo"
-    assert body["thresholdSeconds"] == 60
+    assert body["thresholdSeconds"] == 900
     assert any(t["id"] == "t2" for t in body["tables"])
     assert "url" not in body
 
