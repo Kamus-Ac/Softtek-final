@@ -67,6 +67,18 @@ const config: NextConfig = {
       },
     ];
   },
+  // Fotos subidas desde Gestión (portadas y platillos): se guardan en la API
+  // y se sirven como /media/… desde esta web, igual que /platillos/….
+  async rewrites() {
+    return [
+      {
+        source: '/media/:path*',
+        destination:
+          (process.env.BETA_API_URL || 'http://127.0.0.1:3150') +
+          '/media/:path*',
+      },
+    ];
+  },
   async headers() {
     return ['/reserva/:id', '/cuenta'].map((source) => ({
       source,

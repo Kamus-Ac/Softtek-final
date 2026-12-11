@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     recordings_directory: Path = SERVICES_ROOT / "data/recordings"
     recordings_retention_hours: int = Field(default=24, ge=1, le=24 * 30)
     recordings_max_gb: float = Field(default=5.0, gt=0, le=1000)
+    # Fotos subidas desde Gestión (portadas y platillos). En Railway: /data/uploads (volumen).
+    uploads_directory: Path = SERVICES_ROOT / "data/uploads"
     session_hours: int = Field(default=12, ge=1, le=72)
     environment: Literal["development", "test", "production"] = "development"
     initialize_test_database: bool = False

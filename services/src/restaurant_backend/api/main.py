@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
 from restaurant_backend.api.realtime import Hub
-from restaurant_backend.api.routes import auth, catalog, operations, pages, public, vision
+from restaurant_backend.api.routes import auth, catalog, media, operations, pages, public, vision
 from restaurant_backend.core.config import Settings
 from restaurant_backend.core.errors import DomainError, require
 from restaurant_backend.database.models import Base
@@ -186,6 +186,7 @@ def create_app(settings: Settings | None = None):
         auth.router,
         public.router,
         catalog.router,
+        media.router,
         operations.router,
         pages.router,
         zomak_ai.router,

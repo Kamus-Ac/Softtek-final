@@ -1,9 +1,13 @@
 import type { Restaurant } from '@/types/domain';
 import { Field } from '@/components/ui/Controls';
+import { ImageField } from '@/components/ui/ImageField';
 export function RestaurantIdentityFields({
   profile = {},
+  uploadPhoto,
 }: {
   profile?: Partial<Restaurant>;
+  /** Solo con el restaurante ya creado: sube la foto y devuelve su URL. */
+  uploadPhoto?: (photo: Blob) => Promise<string>;
 }) {
   return (
     <>
@@ -28,14 +32,12 @@ export function RestaurantIdentityFields({
         name="description"
         defaultValue={profile.description}
       />
-      <Field
-        label="Foto de portada en Zomak-Go (URL)"
-        name="imageUrl"
+      <ImageField
+        label="Foto de portada en Zomak-Go"
         defaultValue={profile.imageUrl ?? ''}
         placeholder="https://… o /restaurantes/mi-restaurante.webp"
-        pattern="https://\S+|/\w\S*"
-        maxLength={500}
-        title="Enlace https:// a la foto, o ruta de la web pública como /restaurantes/mi-restaurante.webp. Déjalo vacío para usar el color y la inicial."
+        title="Sube una foto, o pega un enlace https:// o una ruta de la web pública como /restaurantes/mi-restaurante.webp. Déjalo vacío para usar el color y la inicial."
+        upload={uploadPhoto}
       />
     </>
   );

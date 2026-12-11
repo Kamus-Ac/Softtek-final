@@ -49,7 +49,7 @@ Haz clic en el recuadro del servicio → pestaña **Settings**:
 ### 2.3 Dominio y disco
 
 1. **Networking → Generate Domain**. Si pide puerto, `8080`. Anota la dirección con `https://` delante: es tu `URL_API`.
-2. En el fondo del proyecto (el lienzo), clic derecho → **Volume** (o `Ctrl+K` y escribe "volume"). Conéctalo al servicio y pon **Mount path** `/data`. Ahí se guardan las grabaciones de cámara.
+2. En el fondo del proyecto (el lienzo), clic derecho → **Volume** (o `Ctrl+K` y escribe "volume"). Conéctalo al servicio y pon **Mount path** `/data`. Ahí se guardan las grabaciones de cámara y las fotos que se suben desde Gestión (`/data/uploads`).
 
 ### 2.4 Variables
 
