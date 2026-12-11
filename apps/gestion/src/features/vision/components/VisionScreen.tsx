@@ -1,7 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Camera,
   ConciergeBell,
   Crosshair,
   Eraser,
@@ -15,7 +14,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
-import type { Frame, Table, Zone, VideoSource } from '@/types/domain';
+import type { Frame, Table, Zone } from '@/types/domain';
 import { errorMessage } from '@/lib/format';
 import { LiveVisionPanel } from './LiveVisionPanel';
 import { CameraCalibrationPanel } from './CameraCalibrationPanel';
@@ -41,13 +40,6 @@ export function VisionScreen({ c }: { c: Workspace }) {
   const [points, setPoints] = useState<[number, number][]>([]);
   const [drawing, setDrawing] = useState(false);
   const [observation, setObservation] = useState('');
-  const [source, setSource] = useState<VideoSource>({
-    kind: 'frames',
-    label: 'simulacion.1',
-    url: '',
-  });
-  const [videoUrl, setVideoUrl] = useState('');
-  const objectUrl = useRef('');
   const { api, base, setError, revision, session } = c;
   useEffect(() => {
     let active = true;
@@ -55,14 +47,12 @@ export function VisionScreen({ c }: { c: Workspace }) {
       api.request<Table[]>(base + '/tables'),
       api.request<Zone[]>(base + '/zones'),
       api.request<Frame[]>(base + '/vision/frames'),
-      api.request<VideoSource>(base + '/vision/source'),
     ])
-      .then(([tables, zones, frames, source]) => {
+      .then(([tables, zones, frames]) => {
         if (!active) return;
         setTables(tables);
         setZones(zones);
         setFrames(frames);
-        setSource(source);
         setTableId((current) => current || tables[0]?.id || '');
       })
       .catch((error) => setError(errorMessage(error)));
@@ -98,12 +88,6 @@ export function VisionScreen({ c }: { c: Workspace }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [base, frame, session, setError]);
-  useEffect(
-    () => () => {
-      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-    },
-    [],
-  );
   const formatPoints = (list: [number, number][]) =>
     list.map(([x, y]) => x * 1000 + ',' + y * 1000).join(' ');
   return (
@@ -121,78 +105,6 @@ export function VisionScreen({ c }: { c: Workspace }) {
       {session && (
         <RecordingsPanel key={base + ':recordings'} api={api} base={base} />
       )}
-      <VisionPanel title="Fuente de video" icon={Camera}>
-        <form
-          className={styles.formGrid}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void c.run(async () => {
-              await c.mutate('/vision/source', 'PUT', source);
-              c.setToast('Fuente guardada');
-            });
-          }}
-        >
-          <label>
-            Tipo
-            <select
-              name="kind"
-              value={source.kind}
-              onChange={(event) =>
-                setSource({
-                  ...source,
-                  kind: event.target.value as VideoSource['kind'],
-                })
-              }
-            >
-              <option value="frames">Fotogramas de simulacion.1</option>
-              <option value="file">Video local</option>
-              <option value="camera">Cámara IP</option>
-            </select>
-          </label>
-          <label>
-            Nombre
-            <input
-              value={source.label}
-              onChange={(event) =>
-                setSource({ ...source, label: event.target.value })
-              }
-            />
-          </label>
-          <label>
-            URL de cámara (HTTP, HTTPS o RTSP)
-            <input
-              value={source.url}
-              onChange={(event) =>
-                setSource({ ...source, url: event.target.value })
-              }
-              placeholder="rtsp://camara/stream"
-            />
-          </label>
-          <label>
-            Abrir video local
-            <input
-              id="local-file"
-              type="file"
-              accept="video/*"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-                objectUrl.current = URL.createObjectURL(file);
-                setVideoUrl(objectUrl.current);
-                setSource({ kind: 'file', label: file.name, url: '' });
-              }}
-            />
-          </label>
-          <button className={styles.primary} disabled={c.busy}>
-            <Save aria-hidden /> Guardar fuente
-          </button>
-        </form>
-        <p className={styles.muted}>
-          El video local se reproduce en tu navegador. Para ver una cámara RTSP,
-          conecta el productor de visión.
-        </p>
-      </VisionPanel>
       <details className={`${styles.panel} ${styles.simulation}`}>
         <summary>Simulación sin cámara (fotogramas de prueba)</summary>
         <VisionPanel title="Escena de simulación" icon={ScanLine}>
@@ -230,61 +142,47 @@ export function VisionScreen({ c }: { c: Workspace }) {
             </label>
           </div>
           <div className={`vision-scene ${styles.media}`}>
-            {videoUrl && source.kind === 'file' ? (
-              <video controls src={videoUrl} style={{ width: '100%' }} />
-            ) : (
-              <>
-                {/* Blob URLs and private camera streams cannot use the Next image optimizer. */}
-                {image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    id="frame-image"
-                    alt="Fotograma de simulación"
-                    src={
-                      source.kind === 'camera' && /^https?:/.test(source.url)
-                        ? source.url
-                        : image
-                    }
-                  />
-                )}
-                <svg
-                  id="zone-canvas"
-                  viewBox="0 0 1000 1000"
-                  preserveAspectRatio="none"
-                  style={{
-                    pointerEvents: drawing ? 'auto' : 'none',
-                    cursor: drawing ? 'crosshair' : 'default',
-                  }}
-                  onClick={(event) => {
-                    if (!drawing || points.length >= 20) return;
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    setPoints([
-                      ...points,
-                      [
-                        (event.clientX - rect.left) / rect.width,
-                        (event.clientY - rect.top) / rect.height,
-                      ],
-                    ]);
-                  }}
-                >
-                  {zones.map((z) => (
-                    <polygon
-                      key={z.id}
-                      points={formatPoints(z.points)}
-                      fill="#22c55e33"
-                      stroke="#22c55e"
-                      strokeWidth="4"
-                    />
-                  ))}
-                  <polyline
-                    points={formatPoints(points)}
-                    fill="#f59e0b33"
-                    stroke="#f59e0b"
-                    strokeWidth="5"
-                  />
-                </svg>
-              </>
+            {/* Blob URLs and private camera streams cannot use the Next image optimizer. */}
+            {image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img id="frame-image" alt="Fotograma de simulación" src={image} />
             )}
+            <svg
+              id="zone-canvas"
+              viewBox="0 0 1000 1000"
+              preserveAspectRatio="none"
+              style={{
+                pointerEvents: drawing ? 'auto' : 'none',
+                cursor: drawing ? 'crosshair' : 'default',
+              }}
+              onClick={(event) => {
+                if (!drawing || points.length >= 20) return;
+                const rect = event.currentTarget.getBoundingClientRect();
+                setPoints([
+                  ...points,
+                  [
+                    (event.clientX - rect.left) / rect.width,
+                    (event.clientY - rect.top) / rect.height,
+                  ],
+                ]);
+              }}
+            >
+              {zones.map((z) => (
+                <polygon
+                  key={z.id}
+                  points={formatPoints(z.points)}
+                  fill="#22c55e33"
+                  stroke="#22c55e"
+                  strokeWidth="4"
+                />
+              ))}
+              <polyline
+                points={formatPoints(points)}
+                fill="#f59e0b33"
+                stroke="#f59e0b"
+                strokeWidth="5"
+              />
+            </svg>
           </div>
           <p id="zone-hint" className={styles.muted}>
             {drawing
