@@ -359,6 +359,9 @@ def _domain(error):
     return DomainError("El proveedor no devolvió una propuesta válida y completa", 502, "ai_invalid_proposal")
 
 
+FALLBACK_KINDS = {"unavailable", "quota", "model_unavailable"}
+
+
 def _can_repair(error):
     if error.kind == "incomplete":
         return error.reason == Reason.EMPTY_RESPONSE or (
@@ -446,12 +449,13 @@ class ZomakAI:
                     return await attempt(settings.gemini_model)
                 except ProviderError as primary:
                     fallback = settings.gemini_fallback_model
-                    if (
-                        settings.gemini_max_retries == 0
-                        or not fallback
-                        or fallback == settings.gemini_model
-                        or not _can_repair(primary)
-                    ):
+                    if settings.gemini_max_retries == 0 or not fallback or fallback == settings.gemini_model:
+                        raise
+                    if primary.kind in FALLBACK_KINDS:
+                        # Gemini saturado o sin cuota en el modelo principal: el respaldo
+                        # tiene capacidad y cuota propias, así que se intenta tal cual.
+                        return await attempt(fallback)
+                    if not _can_repair(primary):
                         raise
                     return await attempt(fallback, primary.reason)
             except ProviderError as error:

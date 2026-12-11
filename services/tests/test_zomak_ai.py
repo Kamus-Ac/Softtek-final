@@ -581,7 +581,17 @@ def test_accepts_local_anchor_existing_asset_and_css_without_external_loads(clie
     assert len(fake.calls) == 1
 
 
-def test_provider_failure_counts_without_retries_or_fallback(client, headers):
+@pytest.mark.parametrize("kind", ["unavailable", "quota", "model_unavailable"])
+def test_provider_outage_falls_back_to_second_model(client, headers, kind):
+    fake = install(client, ProviderError(kind, retry_after=30), DEFAULT, gemini_max_retries=1)
+    response = client.post(ENDPOINT, headers=headers(), json=PAGE)
+    assert response.status_code == 200
+    assert [call["model"] for call in fake.calls] == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    assert "Reformula" not in fake.calls[1]["system"]
+    assert len(client.app.state.zomak_ai.attempts) == 2
+
+
+def test_provider_failure_on_both_models_counts_two_attempts(client, headers):
     fake = install(
         client,
         ProviderError("unavailable"),
@@ -589,13 +599,16 @@ def test_provider_failure_counts_without_retries_or_fallback(client, headers):
         DEFAULT,
         gemini_max_retries=1,
     )
-    auth = headers()
-    assert client.post(ENDPOINT, headers=auth, json=PAGE).status_code == 503
-    assert len(fake.calls) == 1
-    response = client.post(ENDPOINT, headers=auth, json=PAGE)
+    response = client.post(ENDPOINT, headers=headers(), json=PAGE)
     assert response.status_code == 429 and response.headers["Retry-After"] == "30"
-    assert len(client.app.state.zomak_ai.attempts) == len(fake.calls) == 2
-    assert {call["model"] for call in fake.calls} == {"gemini-3.5-flash-lite"}
+    assert [call["model"] for call in fake.calls] == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    assert len(client.app.state.zomak_ai.attempts) == 2
+
+
+def test_provider_failure_without_fallback_costs_one_attempt(client, headers):
+    fake = install(client, ProviderError("unavailable"), DEFAULT, gemini_fallback_model="")
+    assert client.post(ENDPOINT, headers=headers(), json=PAGE).status_code == 503
+    assert len(fake.calls) == len(client.app.state.zomak_ai.attempts) == 1
 
 
 @pytest.mark.parametrize(
@@ -758,7 +771,7 @@ def test_repair_with_both_public_demo_drafts(client, headers):
     ],
 )
 def test_provider_error_status_without_retries(client, headers, kind, status, code):
-    fake = install(client, ProviderError(kind, retry_after=2), gemini_max_retries=1)
+    fake = install(client, ProviderError(kind, retry_after=2), gemini_max_retries=0)
     response = client.post(ENDPOINT, headers=headers(), json=PAGE)
     assert response.status_code == status
     assert response.json()["code"] == code
@@ -771,7 +784,8 @@ def test_timeout_releases_concurrency_but_costs_one_attempt(client, headers):
     async def slow(**options):
         await asyncio.sleep(10)
 
-    fake = install(client, slow, DEFAULT, gemini_timeout_seconds=0.02, gemini_max_retries=1)
+    # Plazo holgado: el segundo pedido valida la propuesta dentro del mismo plazo y CI es lento.
+    fake = install(client, slow, DEFAULT, gemini_timeout_seconds=0.5, gemini_max_retries=1)
     auth = headers()
     assert client.post(ENDPOINT, headers=auth, json=PAGE).status_code == 504
     assert len(client.app.state.zomak_ai.attempts) == len(fake.calls) == 1
