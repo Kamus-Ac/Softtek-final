@@ -352,15 +352,24 @@ form {
 .go-rail-arrow {
   display: none;
 }
+/* La foto ocupa todo el banner; el color solo se queda detrás del texto. */
 .go-banner-photo {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: 42%;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
-  mask-image: linear-gradient(90deg, transparent, #000 35%);
+  inset: 0;
 }
 .go-banner-photo img {
   object-fit: cover;
+}
+.go-banner-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--banner-color) 0%,
+    color-mix(in srgb, var(--banner-color) 85%, transparent) 35%,
+    transparent 68%
+  );
 }
 .go-banners {
   gap: 10px;
@@ -413,20 +422,32 @@ form {
   font-weight: 500;
   line-height: 1;
 }
+/* Logo sin foto: un círculo blanco a la derecha para que se lea completo. */
 .go-banner-art {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 92px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  transform: translateY(-50%);
+}
+.go-banner-deco {
   position: absolute;
   top: calc(50% - 4px);
   left: calc(50% + 186.5px);
   width: 319px;
   height: 319px;
-  overflow: hidden;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.2);
   transform: translate(-50%, -50%);
 }
 .go-banner-art img {
   object-fit: contain;
-  padding: 104px 234px 96px 12px;
+  padding: 8px;
 }
 .go-chips {
   gap: 6px;
@@ -486,6 +507,14 @@ a.go-card:hover .go-card-media {
 }
 .go-card-media img {
   object-fit: cover;
+}
+/* Logo sin foto: fondo claro con un toque del color, para que se lea entero. */
+.go-card-media.is-logo {
+  background: color-mix(in srgb, var(--card-color) 12%, #fff);
+}
+.go-card-media.is-logo img {
+  object-fit: contain;
+  transform: scale(1.3);
 }
 .go-card-info {
   display: flex;
@@ -627,15 +656,20 @@ a.go-card:hover .go-card-media {
     padding: 8px 20px;
     font-size: 12px;
   }
-  .go-banner-art {
+  .go-banner-deco {
     left: auto;
     right: -200px;
     width: 400px;
     height: 400px;
     transform: translateY(-50%);
   }
+  .go-banner-art {
+    right: 20px;
+    width: 128px;
+    height: 128px;
+  }
   .go-banner-art img {
-    padding: 130px 270px 130px 20px;
+    padding: 10px;
   }
   .go-chips {
     flex-wrap: wrap;

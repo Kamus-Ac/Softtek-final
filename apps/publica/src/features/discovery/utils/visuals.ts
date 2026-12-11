@@ -3,6 +3,8 @@ import type { Restaurant } from '@/types/domain';
 import regiomontacos from '@/assets/images/landing-page/collaborators/regiomontacosdonchepo.webp';
 import chilo from '@/assets/images/landing-page/collaborators/chilo.webp';
 import shakeshack from '@/assets/images/landing-page/collaborators/shakeshack.webp';
+import tacosPipe from '@/assets/images/landing-page/collaborators/tacos-pipe.webp';
+import polloLoco from '@/assets/images/landing-page/collaborators/pollo-loco.webp';
 
 /**
  * Imagen de cada restaurante en Zomak-Go. Primero su foto de portada
@@ -14,6 +16,8 @@ const LOGOS: [RegExp, StaticImageData][] = [
   [/regiomon\s*tacos/i, regiomontacos],
   [/chilo/i, chilo],
   [/shake\s*shack/i, shakeshack],
+  [/tacos\s*pipe/i, tacosPipe],
+  [/pollo\s*loco/i, polloLoco],
 ];
 
 /** Colores del diseño de Zomak-Go para banners y marcas de tarjeta. */

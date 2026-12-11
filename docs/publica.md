@@ -30,7 +30,7 @@ Pública envía el token nuevo por encabezado al consultar y por cuerpo al cance
 
 ## Imágenes de los restaurantes
 
-Cada restaurante puede tener una foto de portada (`imageUrl`). Se usa en su tarjeta del directorio, en su banner de «Novedades» y en la portada de su perfil cuando aún no publica página digital. Sin foto se sigue viendo como antes: el logo de la landing si el nombre coincide (Chilo, Regiomontacos, Shake Shack) o un color con la inicial.
+Cada restaurante puede tener una foto de portada (`imageUrl`). Se usa en su tarjeta del directorio, en su banner de «Novedades» y en la portada de su perfil cuando aún no publica página digital. Sin foto se sigue viendo como antes: el logo de la landing si el nombre coincide (Chilo, Regiomontacos, Shake Shack, Tacos Pipe, El Pollo Loco) o un color con la inicial. En el banner, la foto llena el banner y el color solo queda detrás del texto; el logo va en un círculo blanco a la derecha. En la tarjeta, el logo va sobre un fondo claro para que se lea completo.
 
 La foto se guarda en la tabla `restaurant_images` (migración `0020_restaurant_image`; sin fila = sin foto). Acepta dos formas:
 
