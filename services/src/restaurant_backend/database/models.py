@@ -44,7 +44,7 @@ class Restaurant(Base):
     address: Mapped[str] = mapped_column(String(300), default="")
     opening_time: Mapped[str] = mapped_column(String(5), default="09:00")
     closing_time: Mapped[str] = mapped_column(String(5), default="23:00")
-    threshold_seconds: Mapped[int] = mapped_column(default=60)
+    threshold_seconds: Mapped[int] = mapped_column(default=900)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
