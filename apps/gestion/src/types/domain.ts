@@ -249,11 +249,6 @@ export interface Frame {
   index: number;
   name: string;
 }
-export interface VideoSource {
-  kind: 'frames' | 'file' | 'camera';
-  label: string;
-  url: string;
-}
 export type Tab =
   | 'restaurants'
   | 'dashboard'
