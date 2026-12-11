@@ -784,7 +784,8 @@ def test_timeout_releases_concurrency_but_costs_one_attempt(client, headers):
     async def slow(**options):
         await asyncio.sleep(10)
 
-    fake = install(client, slow, DEFAULT, gemini_timeout_seconds=0.02, gemini_max_retries=1)
+    # Plazo holgado: el segundo pedido valida la propuesta dentro del mismo plazo y CI es lento.
+    fake = install(client, slow, DEFAULT, gemini_timeout_seconds=0.5, gemini_max_retries=1)
     auth = headers()
     assert client.post(ENDPOINT, headers=auth, json=PAGE).status_code == 504
     assert len(client.app.state.zomak_ai.attempts) == len(fake.calls) == 1
