@@ -55,7 +55,10 @@ function RestaurantSettings({ c }: { c: Workspace }) {
             Información pública
           </h3>
           <div className="form-grid">
-            <RestaurantIdentityFields profile={restaurant} />
+            <RestaurantIdentityFields
+              profile={restaurant}
+              uploadPhoto={c.uploadPhoto}
+            />
           </div>
           <label className="mt-4 flex items-center gap-2 text-sm">
             <input

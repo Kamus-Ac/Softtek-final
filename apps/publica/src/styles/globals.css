@@ -8,6 +8,8 @@
 }
 body {
   margin: 0;
+  /* La página digital ocupa 100vw, que incluye la barra de desplazamiento. */
+  overflow-x: clip;
 }
 a {
   color: #235638;
@@ -1359,8 +1361,11 @@ a.go-card:hover .go-card-media {
     height: 320px;
     border-radius: 12px;
   }
+  /* La página digital del restaurante ocupa todo el ancho de la ventana,
+     aunque el resto del perfil siga en la columna central. */
   .go-profile-page {
-    border-radius: 12px;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
   }
   .go-profile-body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

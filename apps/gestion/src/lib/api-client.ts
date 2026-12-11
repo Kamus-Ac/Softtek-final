@@ -54,7 +54,9 @@ export function createApiClient({
   ): Promise<T> {
     const session = getSession();
     const headers = new Headers(options.headers);
-    headers.set('content-type', 'application/json');
+    // Las subidas de fotos envían su propio tipo (image/webp…).
+    if (!headers.has('content-type'))
+      headers.set('content-type', 'application/json');
     if (session) headers.set('authorization', 'Bearer ' + session.accessToken);
     const reading =
       !options.method || ['GET', 'HEAD'].includes(options.method.toUpperCase());

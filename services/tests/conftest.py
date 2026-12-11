@@ -13,6 +13,7 @@ def client(tmp_path):
         environment="test",
         initialize_test_database=True,
         gemini_api_key=None,
+        uploads_directory=tmp_path / "uploads",
     )
     app = create_app(settings)
     with TestClient(app) as client:
