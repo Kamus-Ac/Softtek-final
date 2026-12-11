@@ -591,6 +591,39 @@ def test_provider_outage_falls_back_to_second_model(client, headers, kind):
     assert len(client.app.state.zomak_ai.attempts) == 2
 
 
+def test_outage_fallback_repairs_missing_widget_with_explicit_sections(client, headers, caplog):
+    section = '<section id="booking" class="builder-restaurant-widget"></section>'
+    existing = {
+        "elementId": "booking",
+        "type": "restaurant-reservation",
+        "options": {"heading": "Reserva", "description": "", "buttonText": "Reservar", "alignment": "left"},
+    }
+    fake = install(
+        client,
+        ProviderError("unavailable"),
+        DEFAULT,
+        {**DEFAULT, "html": DEFAULT["html"] + section},
+        gemini_max_retries=1,
+    )
+    request = {**PAGE, "html": PAGE["html"] + section, "widgets": [existing]}
+    with caplog.at_level(logging.INFO, logger="uvicorn.error.zomak_ai"):
+        response = client.post(ENDPOINT, headers=headers(), json=request)
+    assert response.status_code == 200
+    assert section in response.json()["html"]
+    models = [call["model"] for call in fake.calls]
+    assert models == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite"]
+    assert "Reformula" not in fake.calls[1]["system"]
+    assert section in fake.calls[2]["system"]
+    logs = attempt_logs(caplog)
+    assert [(log["attempt"], log["status"]) for log in logs] == [
+        (1, "unavailable"),
+        (2, "invalid_proposal"),
+        (3, "ok"),
+    ]
+    assert logs[1]["reason"] == "incompatible_widgets"
+    assert len(client.app.state.zomak_ai.attempts) == 3
+
+
 def test_provider_failure_on_both_models_counts_two_attempts(client, headers):
     fake = install(
         client,
