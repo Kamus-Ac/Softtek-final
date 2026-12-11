@@ -23,6 +23,7 @@ DEFAULT_THRESHOLD_SEC = 15 * 60
 DEFAULT_OCCUPY_AFTER_SEC = 10.0
 DEFAULT_FREE_AFTER_SEC = 60.0
 DEFAULT_MIN_OVERLAP = 0.15
+DEFAULT_ATTENDED_SHOW_SEC = 30.0
 LIVE_SOURCE = "sam2-live"
 
 
@@ -127,6 +128,14 @@ class TableMonitor:
     last_service: float | None = None
     alert_active: bool = False
     last_time: float | None = None
+    # Si al arrancar el análisis ya hay gente sentada, la mesa se marca ocupada en el
+    # primer cuadro, sin esperar `occupy_after_sec`. No sabemos cuándo se sentaron, así
+    # que el temporizador de atención cuenta desde ese primer cuadro.
+    occupy_on_start: bool = False
+    # Tras pasar un mesero, la mesa se muestra «atendida» mientras siga ahí y
+    # `attended_show_sec` segundos después; luego vuelve a «ocupada».
+    attended_show_sec: float = DEFAULT_ATTENDED_SHOW_SEC
+    last_waiter: float | None = None
 
     def seconds_since_service(self, now: float) -> float:
         if not self.occupied or self.last_service is None:
@@ -136,12 +145,13 @@ class TableMonitor:
     def observe(self, now: float, customers: int, waiters: int) -> list[dict]:
         if self.last_time is not None and now <= self.last_time:
             return []  # cuadro repetido o fuera de orden
+        first = self.last_time is None
         self.last_time = now
         self.customers, self.waiters = customers, waiters
         events: list[dict] = []
 
         if waiters > 0 and self.occupied:
-            self.last_service = now
+            self.last_service = self.last_waiter = now
             if self.alert_active:
                 self.alert_active = False
                 events.append(self._event("table_attended", now, reason="waiter_present"))
@@ -151,11 +161,13 @@ class TableMonitor:
             if not self.occupied:
                 if self.seen_since is None:
                     self.seen_since = now
-                if now - self.seen_since >= self.occupy_after_sec:
+                if (first and self.occupy_on_start) or now - self.seen_since >= self.occupy_after_sec:
                     self.occupied = True
                     self.occupied_since = self.seen_since
                     # El temporizador arranca al sentarse; si ya hay mesero, arranca ahora.
                     self.last_service = now if waiters > 0 else self.seen_since
+                    if waiters > 0:
+                        self.last_waiter = now
                     self.seen_since = None
                     events.append(self._event("table_occupied", now))
         else:
@@ -169,23 +181,31 @@ class TableMonitor:
                         events.append(self._event("table_attended", now, reason="table_empty"))
                     events.append(self._event("table_freed", now))
                     self.occupied = False
-                    self.occupied_since = self.last_service = self.empty_since = None
+                    self.occupied_since = self.last_service = self.empty_since = self.last_waiter = None
 
         if self.occupied and not self.alert_active and self.seconds_since_service(now) >= self.threshold_sec:
             self.alert_active = True
             events.append(self._event("table_unattended", now))
         return events
 
-    def state(self) -> str:
+    def state(self, now: float | None = None) -> str:
         if self.alert_active:
             return "unattended"
-        return "occupied" if self.occupied else "free"
+        if not self.occupied:
+            return "free"
+        if (
+            now is not None
+            and self.last_waiter is not None
+            and now - self.last_waiter <= self.attended_show_sec
+        ):
+            return "attended"
+        return "occupied"
 
     def snapshot(self, now: float) -> dict:
         item = {
             "tableId": self.table_id,
             "label": self.label,
-            "state": self.state(),
+            "state": self.state(now),
             "customers": self.customers,
             "waiters": self.waiters,
             "secondsSinceService": round(self.seconds_since_service(now), 1),
@@ -220,6 +240,8 @@ class RestaurantMonitor:
         occupy_after_sec: float = DEFAULT_OCCUPY_AFTER_SEC,
         free_after_sec: float = DEFAULT_FREE_AFTER_SEC,
         min_overlap: float = DEFAULT_MIN_OVERLAP,
+        occupy_on_start: bool = False,
+        attended_show_sec: float = DEFAULT_ATTENDED_SHOW_SEC,
     ) -> None:
         if not math.isfinite(threshold_sec) or threshold_sec <= 0:
             raise ValueError("El umbral debe ser positivo")
@@ -229,7 +251,15 @@ class RestaurantMonitor:
         self.threshold_sec = threshold_sec
         self.min_overlap = min_overlap
         self.tables = {
-            z.table_id: TableMonitor(z.table_id, z.label, threshold_sec, occupy_after_sec, free_after_sec)
+            z.table_id: TableMonitor(
+                z.table_id,
+                z.label,
+                threshold_sec,
+                occupy_after_sec,
+                free_after_sec,
+                occupy_on_start=occupy_on_start,
+                attended_show_sec=attended_show_sec,
+            )
             for z in zones
         }
         self.last_time: float | None = None

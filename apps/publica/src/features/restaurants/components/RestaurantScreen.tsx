@@ -17,7 +17,10 @@ import { ReservationForm } from '@/features/reservations/components/ReservationF
 import { money } from '@/lib/format';
 import { resolvePublishedWidgets } from '../services/published-widgets';
 import { PublishedPage } from './PublishedPage';
-import { restaurantWidgetCss } from '../../../../../gestion/src/features/page-builder/utils/restaurant-widget-preview';
+import {
+  menuPhotoSrc,
+  restaurantWidgetCss,
+} from '../../../../../gestion/src/features/page-builder/utils/restaurant-widget-preview';
 
 export async function RestaurantScreen({ slug }: { slug: string }) {
   let restaurant;
@@ -122,22 +125,32 @@ export async function RestaurantScreen({ slug }: { slug: string }) {
         <section className="go-profile-section go-dishes">
           <h2>Menú</h2>
           {restaurant.menu.length ? (
-            restaurant.menu.map((p) => (
-              <article className="menu-item" key={p.id}>
-                <div>
-                  <strong>{p.name}</strong>
-                  <small>{p.description || p.category}</small>
-                  <span className="go-price">{money(p.priceCents)}</span>
-                </div>
-                <span className="go-dish-art" style={{ color }} aria-hidden>
-                  {/bebida|drink/i.test(p.category) ? (
-                    <CupSoda size={34} />
-                  ) : (
-                    <Utensils size={34} />
-                  )}
-                </span>
-              </article>
-            ))
+            restaurant.menu.map((p) => {
+              // Foto del platillo (Gestión › Menú); sin foto, el ícono de siempre.
+              const photo = menuPhotoSrc(p.imageUrl);
+              return (
+                <article className="menu-item" key={p.id}>
+                  <div>
+                    <strong>{p.name}</strong>
+                    <small>{p.description || p.category}</small>
+                    <span className="go-price">{money(p.priceCents)}</span>
+                  </div>
+                  <span
+                    className={'go-dish-art' + (photo ? ' is-photo' : '')}
+                    style={{ color }}
+                    aria-hidden
+                  >
+                    {photo ? (
+                      <Image src={photo} alt="" fill sizes="88px" unoptimized />
+                    ) : /bebida|drink/i.test(p.category) ? (
+                      <CupSoda size={34} />
+                    ) : (
+                      <Utensils size={34} />
+                    )}
+                  </span>
+                </article>
+              );
+            })
           ) : (
             <p>El menú estará disponible próximamente.</p>
           )}

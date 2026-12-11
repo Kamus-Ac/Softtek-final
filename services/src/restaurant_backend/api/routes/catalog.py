@@ -108,18 +108,23 @@ async def delete_table(rid: str, tid: str, request: Request, db: DB, user: Curre
 @router.get("/{rid}/products")
 def products(rid: str, db: DB, user: CurrentUser):
     auth.authorize(user, rid)
-    return [serialize(p, exclude=("restaurant_id",)) for p in catalog.products(db, rid)]
+    return catalog.product_views(db, catalog.products(db, rid))
 
 
 @router.post("/{rid}/products", status_code=201)
 async def create_product(rid: str, data: ProductInput, request: Request, db: DB, user: CurrentUser):
     auth.authorize(user, rid, auth.MANAGE)
     catalog.restaurant(db, rid, lock=True)
-    row = Product(restaurant_id=rid, **data.model_dump())
+    fields = data.model_dump()
+    image_url = fields.pop("image_url")
+    row = Product(restaurant_id=rid, **fields)
     db.add(row)
     db.flush()
+    catalog.save_product_image(db, row.id, image_url)
+    db.flush()
+    result = catalog.product_views(db, [row])[0]
     await commit(request, db, rid, "products")
-    return serialize(row, exclude=("restaurant_id",))
+    return result
 
 
 @router.patch("/{rid}/products/{pid}")
@@ -128,10 +133,17 @@ async def update_product(rid: str, pid: str, data: ProductInput, request: Reques
     catalog.restaurant(db, rid, lock=True)
     row = next((p for p in catalog.products(db, rid) if p.id == pid), None)
     require(row is not None, "Producto no encontrado", 404)
-    for key, value in data.model_dump().items():
+    fields = data.model_dump()
+    image_url = fields.pop("image_url")
+    for key, value in fields.items():
         setattr(row, key, value)
+    # Sin imageUrl (None) se conserva la foto; "" la quita.
+    if image_url is not None:
+        catalog.save_product_image(db, pid, image_url)
+    db.flush()
+    result = catalog.product_views(db, [row])[0]
     await commit(request, db, rid, "products")
-    return serialize(row, exclude=("restaurant_id",))
+    return result
 
 
 @router.delete("/{rid}/products/{pid}")

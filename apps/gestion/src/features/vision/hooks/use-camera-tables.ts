@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Workspace } from '@/features/workspace/hooks/use-workspace';
 import { ApiError } from '@/lib/api-client';
 
-export type CameraTableState = 'free' | 'occupied' | 'unattended';
+export type CameraTableState = 'free' | 'occupied' | 'attended' | 'unattended';
 export interface CameraTable {
   tableId: string;
   label: string;
@@ -94,5 +94,6 @@ export const waitLabel = (seconds: number) => {
 export const cameraStateLabel: Record<CameraTableState, string> = {
   free: 'Libre',
   occupied: 'Ocupada',
+  attended: 'Atendida',
   unattended: 'Sin atender',
 };

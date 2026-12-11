@@ -66,7 +66,7 @@ export function RestaurantOperationFields({
         label="Umbral sin atención (segundos)"
         name="thresholdSeconds"
         type="number"
-        defaultValue={profile.thresholdSeconds || 90}
+        defaultValue={profile.thresholdSeconds || 900}
         min="15"
         max="3600"
         required

@@ -15,6 +15,8 @@ export interface Product {
   category: string;
   description: string;
   priceCents: number;
+  /** Foto del platillo (https://… o /platillos/…); vacía = ícono. */
+  imageUrl?: string;
 }
 export interface Restaurant {
   id: string;

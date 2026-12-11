@@ -8,11 +8,15 @@ export interface RestaurantPageContext {
   description: string;
   openingTime: string;
   closingTime: string;
+  /** Origen de la web pública, para fotos con ruta (/platillos/…) fuera de ella. */
+  photoOrigin?: string;
   menu?: readonly {
     name: string;
     category: string;
     description: string;
     priceCents: number;
+    /** https://… o ruta de la web pública (ver photoOrigin). */
+    imageUrl?: string;
   }[];
 }
 

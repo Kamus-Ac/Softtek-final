@@ -44,7 +44,7 @@ class Restaurant(Base):
     address: Mapped[str] = mapped_column(String(300), default="")
     opening_time: Mapped[str] = mapped_column(String(5), default="09:00")
     closing_time: Mapped[str] = mapped_column(String(5), default="23:00")
-    threshold_seconds: Mapped[int] = mapped_column(default=90)
+    threshold_seconds: Mapped[int] = mapped_column(default=900)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -169,6 +169,19 @@ class RestaurantImage(Base):
 
     __tablename__ = "restaurant_images"
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500))
+
+
+class ProductImage(Base):
+    """Foto de un platillo para el menú (Gestión, página digital y Zomak-Go).
+
+    Igual que ``RestaurantImage``: tabla aparte para no tocar ``products``.
+    ``url`` es https://… o una ruta de la web pública (p. ej.
+    /platillos/tacos.webp). Sin fila = ícono.
+    """
+
+    __tablename__ = "product_images"
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), primary_key=True)
     url: Mapped[str] = mapped_column(String(500))
 
 
