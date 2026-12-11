@@ -301,9 +301,7 @@ def _validate_proposal(raw, context, limit):
         local_ids = {selected.id, *(node.id for node in selected.walk() if node.id)}
         if fragment.ids.keys() & (context.source.ids.keys() - local_ids):
             raise ProposalError(Reason.SCOPE_MISMATCH)
-        expected = context.existing_widgets & local_ids
-    else:
-        expected = context.existing_widgets
+    expected = _expected_widgets(context)
 
     additions = prepare_widgets(fragment, context.source, expected)
     if any(
@@ -360,6 +358,27 @@ def _domain(error):
 
 
 FALLBACK_KINDS = {"unavailable", "quota", "model_unavailable"}
+
+
+def _expected_widgets(context):
+    selected = context.selected
+    if not selected:
+        return context.existing_widgets
+    return context.existing_widgets & {selected.id, *(node.id for node in selected.walk() if node.id)}
+
+
+def _repair_instructions(context, reason):
+    text = "\nReformula la propuesta desde el contexto original. " + REPAIR_INSTRUCTIONS[reason]
+    expected = sorted(_expected_widgets(context))
+    if reason == Reason.INCOMPATIBLE_WIDGETS and expected:
+        sections = " ".join(
+            f'<section id="{item_id}" class="builder-restaurant-widget"></section>' for item_id in expected
+        )
+        text += (
+            " Incluye en el HTML, vacías y una sola vez cada una, exactamente estas secciones de widgets"
+            f" existentes: {sections}"
+        )
+    return text
 
 
 def _can_repair(error):
@@ -440,8 +459,12 @@ class ZomakAI:
         if api_key in context.prompt:
             raise DomainError("Retira los datos sensibles de la instrucción", 422, "ai_private_input")
 
+        count = 0
+
         async def attempt(model, repair_reason=None):
-            return await self._attempt(context, restaurant, request_id, model, deadline, repair_reason)
+            nonlocal count
+            count += 1
+            return await self._attempt(context, restaurant, request_id, model, deadline, repair_reason, count)
 
         with self._generation_slot():
             try:
@@ -453,15 +476,21 @@ class ZomakAI:
                         raise
                     if primary.kind in FALLBACK_KINDS:
                         # Gemini saturado o sin cuota en el modelo principal: el respaldo
-                        # tiene capacidad y cuota propias, así que se intenta tal cual.
-                        return await attempt(fallback)
+                        # tiene capacidad y cuota propias, así que se intenta tal cual y,
+                        # si su propuesta no pasa la validación, se le pide corregirla una vez.
+                        try:
+                            return await attempt(fallback)
+                        except ProviderError as secondary:
+                            if not _can_repair(secondary):
+                                raise
+                            return await attempt(fallback, secondary.reason)
                     if not _can_repair(primary):
                         raise
                     return await attempt(fallback, primary.reason)
             except ProviderError as error:
                 raise _domain(error) from None
 
-    async def _attempt(self, context, restaurant, request_id, model, deadline, repair_reason):
+    async def _attempt(self, context, restaurant, request_id, model, deadline, repair_reason, number=1):
         settings = self.settings
         start = monotonic()
         usage = Usage()
@@ -470,9 +499,7 @@ class ZomakAI:
         reason = subreason = finish = None
         system = SYSTEM_PROMPT
         if repair_reason:
-            system += (
-                "\nReformula la propuesta desde el contexto original. " + REPAIR_INSTRUCTIONS[repair_reason]
-            )
+            system += _repair_instructions(context, repair_reason)
         clock = asyncio.get_running_loop().time
         try:
             async with asyncio.timeout_at(deadline):
@@ -547,7 +574,7 @@ class ZomakAI:
                     {
                         "request_id": request_id,
                         "model": model,
-                        "attempt": 2 if repair_reason else 1,
+                        "attempt": number,
                         "status": status,
                         "stage": stage,
                         "reason": reason,
