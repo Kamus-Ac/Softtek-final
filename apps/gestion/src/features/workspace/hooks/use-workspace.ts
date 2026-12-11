@@ -484,6 +484,16 @@ export function useWorkspace() {
     refresh();
     return result;
   }
+  /** Sube una foto (portada o platillo) y devuelve la URL para `imageUrl`. */
+  async function uploadPhoto(photo: Blob) {
+    if (offline) throw new Error('Esta acción requiere conexión con la API');
+    const { url } = await api.request<{ url: string }>(base + '/images', {
+      method: 'POST',
+      body: photo,
+      headers: { 'content-type': photo.type },
+    });
+    return url;
+  }
   const selectRestaurant = (id: string) => {
     orderLoadScope.current++;
     setRid(id);
@@ -559,6 +569,7 @@ export function useWorkspace() {
     logout,
     run,
     mutate,
+    uploadPhoto,
     selectRestaurant,
     newOrder,
     setRestaurants,

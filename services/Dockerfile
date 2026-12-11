@@ -12,7 +12,8 @@ ENV PYTHONUNBUFFERED=1 \
     UV_NO_CACHE=1 \
     PATH="/app/services/.venv/bin:$PATH" \
     ENVIRONMENT=production \
-    RECORDINGS_DIRECTORY=/data/recordings
+    RECORDINGS_DIRECTORY=/data/recordings \
+    UPLOADS_DIRECTORY=/data/uploads
 
 WORKDIR /app/services
 
@@ -26,7 +27,7 @@ COPY src ./src
 RUN uv sync --locked --no-dev \
     && chmod 0755 docker-entrypoint.sh \
     && useradd --system --uid 10001 --home-dir /app zomak \
-    && mkdir -p /data/recordings \
+    && mkdir -p /data/recordings /data/uploads \
     && chown -R zomak /data
 
 USER zomak

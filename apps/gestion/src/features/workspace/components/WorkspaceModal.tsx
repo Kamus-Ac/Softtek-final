@@ -4,6 +4,7 @@ import type { Workspace } from '../hooks/use-workspace';
 import type { Restaurant } from '@/types/domain';
 import { Modal } from '@/components/ui/Modal';
 import { Field } from '@/components/ui/Controls';
+import { ImageField } from '@/components/ui/ImageField';
 import { Notice } from '@/components/ui/Feedback';
 import { ProfileFields } from '@/features/restaurants/components/ProfileFields';
 import { labels } from '@/config/navigation';
@@ -151,14 +152,12 @@ export function WorkspaceModal({ c }: { c: Workspace }) {
               step="0.01"
               required
             />
-            <Field
-              label="Foto del platillo (URL)"
-              name="imageUrl"
+            <ImageField
+              label="Foto del platillo"
               defaultValue={m.product?.imageUrl ?? ''}
               placeholder="https://… o /platillos/mi-platillo.webp"
-              pattern="https://\S+|/\w\S*"
-              maxLength={500}
-              title="Enlace https:// a la foto, o ruta de la web pública como /platillos/mi-platillo.webp. Déjalo vacío para usar el ícono."
+              title="Sube una foto, o pega un enlace https:// o una ruta de la web pública como /platillos/mi-platillo.webp. Déjalo vacío para usar el ícono."
+              upload={c.uploadPhoto}
             />
           </>
         )}

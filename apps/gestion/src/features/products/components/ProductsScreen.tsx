@@ -7,15 +7,7 @@ import { InventoryPanel } from './InventoryPanel';
 import { ProductKitchenEditor } from '@/features/kitchen/components/ProductKitchenEditor';
 import { Panel } from '@/components/ui/Controls';
 import { money } from '@/lib/format';
-import { menuPhotoSrc } from '@/features/page-builder/utils/restaurant-widget-preview';
-
-const publicOrigin =
-  process.env.NEXT_PUBLIC_PUBLIC_ORIGIN || 'http://127.0.0.1:5175';
-/** Las rutas (/platillos/…) viven en la web pública, no en Gestión. */
-const photoSrc = (url?: string) => {
-  const photo = menuPhotoSrc(url);
-  return photo?.startsWith('/') ? publicOrigin + photo : photo;
-};
+import { photoPreviewSrc as photoSrc } from '@/components/ui/ImageField';
 export function ProductsScreen({ c }: { c: Workspace }) {
   const [optionsProduct, setOptionsProduct] = useState<Product | null>(null);
   const [kitchenProduct, setKitchenProduct] = useState<{

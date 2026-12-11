@@ -39,7 +39,7 @@ La foto se guarda en la tabla `restaurant_images` (migración `0020_restaurant_i
 
 Formas de ponerla:
 
-1. **Gestión** › Configuración › Restaurante › «Foto de portada en Zomak-Go (URL)» y «Guardar configuración». Lo hace el dueño o gerente; el administrador de plataforma puede cambiar de restaurante y repetirlo.
+1. **Gestión** › Configuración › Restaurante › «Foto de portada en Zomak-Go»: «Subir foto» (JPG, PNG o WebP desde el equipo; ver [Fotos subidas desde Gestión](#fotos-subidas-desde-gestión)) o pega la URL en el campo de abajo, y «Guardar configuración». Lo hace el dueño o gerente; el administrador de plataforma puede cambiar de restaurante y repetirlo.
 2. **API**: `PATCH /api/restaurants/{id}` con `{"imageUrl": "https://…"}` (vacío `""` la quita).
 3. **SQL** (Neon o PostgreSQL local), útil para cargar varias a la vez:
 
@@ -65,7 +65,7 @@ Se ve en el menú del perfil de Zomak-Go (en lugar del ícono), en el widget «M
 
 La foto se guarda en la tabla `product_images` (migración `0021_product_image`; sin fila = sin foto). Formas de ponerla:
 
-1. **Gestión** › Menú › «Editar» en el platillo › «Foto del platillo (URL)» y «Guardar».
+1. **Gestión** › Menú › «Editar» en el platillo › «Foto del platillo»: «Subir foto» o pega la URL, y «Guardar».
 2. **API**: `POST` o `PATCH /api/restaurants/{id}/products/{productId}` con `"imageUrl": "https://…"` (vacío `""` la quita; si no se envía, se conserva).
 3. **SQL**, útil para cargar varias a la vez:
 
@@ -99,3 +99,12 @@ Usa .env.example como referencia. NEXT*PUBLIC_BETA_API es pública; BETA_API_URL
     npm run typecheck
     npm run build
     npm start
+
+## Fotos subidas desde Gestión
+
+«Subir foto» (portada y platillos) no necesita Cloudinary ni deploy de Pública:
+
+- Gestión reduce la foto a 1600 px por lado y la convierte a WebP en el navegador, y la envía a `POST /api/restaurants/{id}/images` (cuerpo crudo `image/jpeg`, `image/png` o `image/webp`, máx. 1.9 MB; solo dueño, gerente o administrador). La API revisa la firma del archivo, no solo el tipo.
+- La API la guarda en `UPLOADS_DIRECTORY/<restaurante>/<aleatorio>.webp` y devuelve `{"url": "/media/<restaurante>/<archivo>"}`. Esa ruta se guarda en `restaurant_images` o `product_images` como cualquier otra: **no hay migración nueva**.
+- `GET /media/<restaurante>/<archivo>` es público (las fotos se ven en Zomak-Go) y se cachea un año, porque el nombre nunca se reutiliza. La web pública reenvía `/media/*` a `BETA_API_URL`, así que la ruta funciona igual que `/platillos/…` en Zomak-Go, Gestión y la página digital.
+- En local el directorio es `services/data/uploads/` (fuera de Git). En Railway el Dockerfile usa `/data/uploads`, dentro del volumen montado en `/data`: sin volumen las fotos se pierden en cada deploy. Cambiar o quitar una foto no borra el archivo anterior.
