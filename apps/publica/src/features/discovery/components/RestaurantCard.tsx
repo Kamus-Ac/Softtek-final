@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, Star } from 'lucide-react';
@@ -27,7 +28,14 @@ export function RestaurantCard({ restaurant: r }: { restaurant: Restaurant }) {
     .join(' • ');
   const body = (
     <>
-      <div className="go-card-media" style={{ background: color }}>
+      <div
+        className={'go-card-media' + (logo ? ' is-logo' : '')}
+        style={
+          logo
+            ? ({ '--card-color': color } as CSSProperties)
+            : { background: color }
+        }
+      >
         {photo ? (
           <Image
             src={photo}
@@ -37,7 +45,7 @@ export function RestaurantCard({ restaurant: r }: { restaurant: Restaurant }) {
             unoptimized
           />
         ) : logo ? (
-          <Image src={logo} alt="" fill sizes="200px" />
+          <Image src={logo} alt="" fill sizes="300px" />
         ) : (
           <span aria-hidden>{r.name.slice(0, 1)}</span>
         )}

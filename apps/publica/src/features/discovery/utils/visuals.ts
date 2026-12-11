@@ -16,6 +16,22 @@ const LOGOS: [RegExp, StaticImageData][] = [
   [/shake\s*shack/i, shakeshack],
 ];
 
+/**
+ * Portadas fijas para restaurantes de la demo que aún no suben foto desde
+ * Gestión. Fotos de Unsplash (licencia libre, sin marcas) servidas por su CDN.
+ * La foto subida en Gestión siempre tiene prioridad.
+ */
+const unsplash = (id: string) =>
+  'https://images.unsplash.com/' +
+  id +
+  '?w=1200&h=675&fit=crop&q=70&auto=format';
+const DEMO_PHOTOS: [RegExp, string][] = [
+  // Tacos de res con cebolla y cilantro: unsplash.com/photos/z_PfaGzeN9E
+  [/tacos\s*pipe/i, unsplash('photo-1599974579688-8dbdd335c77f')],
+  // Pollo asado a la parrilla: unsplash.com/photos/e_A-SFvqV08
+  [/pollo\s*loco/i, unsplash('photo-1630564510761-a560db92a09b')],
+];
+
 /** Colores del diseño de Zomak-Go para banners y marcas de tarjeta. */
 export const BANNER_COLORS = ['#f72b83', '#97de15', '#2bcaf7'];
 const DOT_COLORS = ['#f72b83', '#0878e0', '#e00870', '#7b08e0', '#97de15'];
@@ -23,10 +39,16 @@ const DOT_COLORS = ['#f72b83', '#0878e0', '#e00870', '#7b08e0', '#97de15'];
 export const restaurantLogo = (name: string) =>
   LOGOS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
 
-/** Foto subida desde Gestión: https://… o una ruta de la web pública. */
-export function restaurantPhoto(r: Pick<Restaurant, 'imageUrl'>) {
+/**
+ * Foto subida desde Gestión (https://… o una ruta de la web pública) o, si no
+ * hay, la portada fija de la demo para ese nombre.
+ */
+export function restaurantPhoto(r: Pick<Restaurant, 'imageUrl' | 'name'>) {
   const url = r.imageUrl?.trim() ?? '';
-  return /^(https:\/\/|\/[^/])/.test(url) ? url : null;
+  if (/^(https:\/\/|\/[^/])/.test(url)) return url;
+  return (
+    DEMO_PHOTOS.find(([pattern]) => pattern.test(r.name ?? ''))?.[1] ?? null
+  );
 }
 
 export function restaurantColor(seed: string) {

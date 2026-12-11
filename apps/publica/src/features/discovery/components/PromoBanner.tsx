@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Restaurant } from '@/types/domain';
@@ -33,12 +34,18 @@ export function PromoBanner({
         unoptimized
       />
     </div>
-  ) : (
+  ) : logo ? (
     <div className="go-banner-art" aria-hidden>
-      {logo ? <Image src={logo} alt="" fill sizes="200px" /> : null}
+      <Image src={logo} alt="" fill sizes="128px" />
     </div>
+  ) : (
+    <div className="go-banner-deco" aria-hidden />
   );
-  const style = { background: BANNER_COLORS[index % BANNER_COLORS.length] };
+  const color = BANNER_COLORS[index % BANNER_COLORS.length];
+  const style = {
+    background: color,
+    '--banner-color': color,
+  } as CSSProperties;
   return (
     <Link
       href={'/' + r.slug}
